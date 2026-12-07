@@ -4,6 +4,7 @@
 $ErrorActionPreference = "Stop"
 $RepoName = "badger-air-sport-brain"
 $GitHubUser = "WynandRoos"
+$env:Path = "$env:Path;$env:LOCALAPPDATA\Programs\Git\cmd;C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI"
 
 Write-Host "=== Step 1: Checking Git & GitHub CLI ===" -ForegroundColor Yellow
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
