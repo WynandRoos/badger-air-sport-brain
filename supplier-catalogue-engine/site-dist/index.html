@@ -1,0 +1,347 @@
+﻿<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BadgerShooting.co.za | Precision Optics, Reloading, Tactical &amp; Blades Catalogue SA</title>
+  <meta name="description" content="BadgerShooting.co.za — Search 5 775 South African special-order shooting, reloading, optics, airgun, holster, and knife SKUs across 124 global brands (Incl. 15% VAT)." />
+  <link rel="icon" type="image/png" href="https://static.wixstatic.com/media/22b6d4_68909a023e1246f68d959b8a422093e4~mv2.png" />
+  <meta property="og:title" content="BadgerShooting.co.za — SA Direct-Importer Shooting, Reloading &amp; Blades Armoury" />
+  <meta property="og:image" content="https://static.wixstatic.com/media/22b6d4_2c5599cec7484ceca7ae6aeea355da72~mv2.png" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div id="toastMsg" class="toast-msg"></div>
+
+  <nav class="site-nav">
+    <div class="nav-inner">
+      <a href="/index.html" class="nav-brand">
+        <img src="https://static.wixstatic.com/media/22b6d4_2c5599cec7484ceca7ae6aeea355da72~mv2.png" alt="BadgerShooting.co.za Tactical Emblem" />
+        <div class="nav-wordmark">
+          <strong>BADGER <em>SHOOTING</em></strong>
+          <span>BadgerShooting.co.za &bull; SA Importer Armoury</span>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="/index.html#departments">Departments</a>
+        <a href="/index.html#armoury">SKU Search</a>
+        <a href="/index.html#brands">124 Brands (A–Z)</a>
+      </div>
+      <div class="nav-cta-group">
+        <a href="https://www.badgerairsport.co.za" target="_blank" rel="noopener" class="nav-sister-pill">Sister Store: Badger Air Sport &rarr;</a>
+        <a href="https://wa.me/27816050700" target="_blank" rel="noopener" class="nav-wa-btn">WhatsApp Desk</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero-section">
+    <div class="hero-copy">
+      <div class="eyebrow-tag">
+        <span class="eyebrow-dot"></span>
+        Direct SA Importer Catalogue &bull; Sister Company to Badger Air Sport
+      </div>
+      <h1>LOCK ONTO <span>5 775+</span> SHOOTING, RELOADING, OPTICS &amp; BLADE SKUs</h1>
+      <p>Welcome to <strong>BadgerShooting.co.za</strong>. Instead of hiding importer catalogues behind trade counters, we index live South African retail pricing across <strong>124 international brands</strong>—from Lee &amp; Lyman reloading gear to Nightforce &amp; Sightron optics, Timney triggers, Gamo spares, and Boker blades.</p>
+
+      <div class="hero-metrics">
+        <div class="metric-tile">
+          <strong>5 775</strong>
+          <span>Verified SKUs</span>
+        </div>
+        <div class="metric-tile">
+          <strong>124</strong>
+          <span>Global Brands</span>
+        </div>
+        <div class="metric-tile">
+          <strong>15% VAT</strong>
+          <span>Included in All Prices</span>
+        </div>
+        <div class="metric-tile">
+          <strong>2–5 Days</strong>
+          <span>Importer Dispatch</span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <a href="#armoury" class="btn-primary-ember" onclick="setTimeout(()=>document.getElementById('searchInput').focus(),250)">Search Part # or Brand &darr;</a>
+        <a href="#departments" class="btn-ghost-steel">Browse 12 Departments</a>
+        <a href="#brands" class="btn-ghost-steel">A–Z Brand Price Lists</a>
+      </div>
+    </div>
+
+    <div class="hero-logo-stage">
+      <div class="reticle-backdrop"></div>
+      <img src="https://static.wixstatic.com/media/22b6d4_2c5599cec7484ceca7ae6aeea355da72~mv2.png" alt="BadgerShooting.co.za Official Honey Badger Emblem" class="hero-logo-img" />
+    </div>
+  </section>
+
+  <section class="process-strip">
+    <div class="process-inner">
+      <div class="proc-step">
+        <div class="proc-num">01</div>
+        <div>
+          <strong>Search Exact SKU, Calibre or Brand</strong>
+          <span>Press <code>/</code> anytime to filter 5 775 unregulated importer items instantaneously.</span>
+        </div>
+      </div>
+      <div class="proc-step">
+        <div class="proc-num">02</div>
+        <div>
+          <strong>Load Your Quote Armoury Crate</strong>
+          <span>Combine reloading dies, cleaning rods, rings, and spares into one multi-item list.</span>
+        </div>
+      </div>
+      <div class="proc-step">
+        <div class="proc-num">03</div>
+        <div>
+          <strong>Verified Stock Before You Pay</strong>
+          <span>1-click WhatsApp to Northcliff desk (081 605 0700). Zero backorder surprises.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dept-section" id="departments">
+    <div class="sec-head">
+      <h2>Tactical Departments</h2>
+      <span>Click any department to lock filter &bull; Click again to show all</span>
+    </div>
+    <div class="dept-grid" id="deptGrid"></div>
+  </section>
+
+  <main class="armoury-wrap" id="armoury">
+    <div class="cat-shell">
+      <section class="controls-bar">
+        <div class="search-wrap">
+          <input type="text" id="searchInput" class="search-input" placeholder="Search Brand, Model, Calibre (.308, 5.5mm, 1/2x20) or Exact Manufacturer SKU..." autocomplete="off" />
+          <span class="kbd-hint" id="kbdHint">Press /</span>
+          <button type="button" id="clearSearchBtn" class="clear-btn">Clear</button>
+        </div>
+        <select id="brandSelect" class="select-input">
+          <option value="">All 124 Brands</option>
+        </select>
+        <select id="sortSelect" class="select-input">
+          <option value="brand">Sort: Brand (A–Z)</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="View Mode">
+          <button type="button" class="view-btn active" id="viewGridBtn">Cards</button>
+          <button type="button" class="view-btn" id="viewTableBtn">Pro Table</button>
+        </div>
+      </section>
+
+      <section class="filter-strip">
+        <div class="pill-row" id="calibrePills"></div>
+        <div class="pill-row" id="topBrandPills"></div>
+      </section>
+
+      <div class="brand-hub-banner" id="brandBanner">
+        <div>
+          <strong id="brandBannerTitle" style="color:#fff;font-family:var(--font-display);font-size:16px;text-transform:uppercase;"></strong>
+          <span id="brandBannerMeta" style="color:var(--text-muted);font-size:13px;"></span>
+        </div>
+        <a href="#" id="brandSeoPageLink" style="font-weight:700;font-size:13px;">Open Dedicated Brand Price-List Page &rarr;</a>
+      </div>
+
+      <div class="results-meta">
+        <span id="resultsCountText">Loading armoury...</span>
+        <span>Click any SKU code to copy &bull; Nationwide courier from Randburg or collect at Northcliff</span>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid"></div>
+
+      <div class="table-wrap" id="tableWrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-brand">Brand &amp; SKU</th>
+              <th>Product Description</th>
+              <th class="col-price">Retail (Incl. VAT)</th>
+              <th class="col-actions">Quote Crate / WhatsApp</th>
+            </tr>
+          </thead>
+          <tbody id="catalogueBody"></tbody>
+        </table>
+      </div>
+
+      <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
+        <button type="button" class="btn-load-more" id="loadMoreBtn">Load More Products</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="brand-directory" id="brands">
+    <div class="brand-dir-box">
+      <h2>Official South African Brand Price Lists (124 Brands A–Z)</h2>
+      <p>Every brand below has its own dedicated, fast-loading price-list page with full SKU tables and instant WhatsApp stock checks.</p>
+      <div class="brand-grid">
+<a class="brand-link-card" href="/brands/aimsport.html"><span><strong>Aimsport</strong></span><small>56 SKUs</small></a>
+<a class="brand-link-card" href="/brands/allen.html"><span><strong>Allen</strong></span><small>95 SKUs</small></a>
+<a class="brand-link-card" href="/brands/atn-optics.html"><span><strong>ATN Optics</strong></span><small>16 SKUs</small></a>
+<a class="brand-link-card" href="/brands/audere.html"><span><strong>Audere</strong></span><small>10 SKUs</small></a>
+<a class="brand-link-card" href="/brands/axil.html"><span><strong>Axil</strong></span><small>9 SKUs</small></a>
+<a class="brand-link-card" href="/brands/ballistol.html"><span><strong>Ballistol</strong></span><small>17 SKUs</small></a>
+<a class="brand-link-card" href="/brands/barrett.html"><span><strong>Barrett</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/bergara.html"><span><strong>Bergara</strong></span><small>25 SKUs</small></a>
+<a class="brand-link-card" href="/brands/bianchi.html"><span><strong>Bianchi</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/birchwood-casey.html"><span><strong>Birchwood Casey</strong></span><small>82 SKUs</small></a>
+<a class="brand-link-card" href="/brands/bog-gear.html"><span><strong>Bog Gear</strong></span><small>6 SKUs</small></a>
+<a class="brand-link-card" href="/brands/boito.html"><span><strong>Boito</strong></span><small>12 SKUs</small></a>
+<a class="brand-link-card" href="/brands/boker.html"><span><strong>Boker</strong></span><small>22 SKUs</small></a>
+<a class="brand-link-card" href="/brands/bore-tech.html"><span><strong>Bore Tech</strong></span><small>114 SKUs</small></a>
+<a class="brand-link-card" href="/brands/breakthrough.html"><span><strong>Breakthrough</strong></span><small>70 SKUs</small></a>
+<a class="brand-link-card" href="/brands/brk-brocock.html"><span><strong>BRK / Brocock</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/browning.html"><span><strong>Browning</strong></span><small>76 SKUs</small></a>
+<a class="brand-link-card" href="/brands/browning-clothing.html"><span><strong>Browning Clothing</strong></span><small>35 SKUs</small></a>
+<a class="brand-link-card" href="/brands/burris.html"><span><strong>Burris</strong></span><small>46 SKUs</small></a>
+<a class="brand-link-card" href="/brands/butch-s.html"><span><strong>Butch's</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/byrna.html"><span><strong>Byrna</strong></span><small>25 SKUs</small></a>
+<a class="brand-link-card" href="/brands/caa-tactical.html"><span><strong>CAA Tactical</strong></span><small>62 SKUs</small></a>
+<a class="brand-link-card" href="/brands/caldwell.html"><span><strong>Caldwell</strong></span><small>53 SKUs</small></a>
+<a class="brand-link-card" href="/brands/cat-laser.html"><span><strong>CAT Laser</strong></span><small>4 SKUs</small></a>
+<a class="brand-link-card" href="/brands/dalman-scales.html"><span><strong>Dalman Scales</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/daystate.html"><span><strong>Daystate</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/deejo.html"><span><strong>Deejo</strong></span><small>47 SKUs</small></a>
+<a class="brand-link-card" href="/brands/dembart.html"><span><strong>Dembart</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/emiliana-clays.html"><span><strong>Emiliana Clays</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/fab-defense.html"><span><strong>FAB Defense</strong></span><small>10 SKUs</small></a>
+<a class="brand-link-card" href="/brands/fabarm.html"><span><strong>Fabarm</strong></span><small>101 SKUs</small></a>
+<a class="brand-link-card" href="/brands/faulk-s-game-calls.html"><span><strong>Faulk's Game Calls</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/fiery-deer.html"><span><strong>Fiery Deer</strong></span><small>7 SKUs</small></a>
+<a class="brand-link-card" href="/brands/fobus.html"><span><strong>Fobus</strong></span><small>158 SKUs</small></a>
+<a class="brand-link-card" href="/brands/franchi.html"><span><strong>Franchi</strong></span><small>39 SKUs</small></a>
+<a class="brand-link-card" href="/brands/frankford-arsenal.html"><span><strong>Frankford Arsenal</strong></span><small>40 SKUs</small></a>
+<a class="brand-link-card" href="/brands/gamo.html"><span><strong>Gamo</strong></span><small>609 SKUs</small></a>
+<a class="brand-link-card" href="/brands/garipani.html"><span><strong>Garipani</strong></span><small>23 SKUs</small></a>
+<a class="brand-link-card" href="/brands/gb-wads.html"><span><strong>GB Wads</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/gerber.html"><span><strong>Gerber</strong></span><small>39 SKUs</small></a>
+<a class="brand-link-card" href="/brands/glock.html"><span><strong>Glock</strong></span><small>24 SKUs</small></a>
+<a class="brand-link-card" href="/brands/grovtec.html"><span><strong>Grovtec</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/grs-riflestocks.html"><span><strong>GRS Riflestocks</strong></span><small>41 SKUs</small></a>
+<a class="brand-link-card" href="/brands/gsm-cyclops.html"><span><strong>GSM / Cyclops</strong></span><small>16 SKUs</small></a>
+<a class="brand-link-card" href="/brands/gunline-tools.html"><span><strong>Gunline Tools</strong></span><small>6 SKUs</small></a>
+<a class="brand-link-card" href="/brands/handn-sport.html"><span><strong>H&amp;N Sport</strong></span><small>25 SKUs</small></a>
+<a class="brand-link-card" href="/brands/helle.html"><span><strong>Helle</strong></span><small>11 SKUs</small></a>
+<a class="brand-link-card" href="/brands/hks-speedloaders.html"><span><strong>HKS Speedloaders</strong></span><small>15 SKUs</small></a>
+<a class="brand-link-card" href="/brands/hornady.html"><span><strong>Hornady</strong></span><small>306 SKUs</small></a>
+<a class="brand-link-card" href="/brands/humphry-s.html"><span><strong>Humphry's</strong></span><small>85 SKUs</small></a>
+<a class="brand-link-card" href="/brands/hunt-group.html"><span><strong>Hunt Group</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/hunter.html"><span><strong>Hunter</strong></span><small>4 SKUs</small></a>
+<a class="brand-link-card" href="/brands/inferno.html"><span><strong>Inferno</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/iosso.html"><span><strong>Iosso</strong></span><small>5 SKUs</small></a>
+<a class="brand-link-card" href="/brands/isotunes.html"><span><strong>ISOtunes</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/jpw.html"><span><strong>JPW</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/jsb-match-diabolo.html"><span><strong>JSB Match Diabolo</strong></span><small>16 SKUs</small></a>
+<a class="brand-link-card" href="/brands/kahr-arms.html"><span><strong>Kahr Arms</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/labradar.html"><span><strong>Labradar</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/lapua.html"><span><strong>Lapua</strong></span><small>8 SKUs</small></a>
+<a class="brand-link-card" href="/brands/laserlyte.html"><span><strong>Laserlyte</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/lee-precision.html"><span><strong>Lee Precision</strong></span><small>1093 SKUs</small></a>
+<a class="brand-link-card" href="/brands/lockdown.html"><span><strong>Lockdown</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/lyman.html"><span><strong>Lyman</strong></span><small>372 SKUs</small></a>
+<a class="brand-link-card" href="/brands/maglula.html"><span><strong>Maglula</strong></span><small>22 SKUs</small></a>
+<a class="brand-link-card" href="/brands/magnum-research.html"><span><strong>Magnum Research</strong></span><small>14 SKUs</small></a>
+<a class="brand-link-card" href="/brands/magpul.html"><span><strong>Magpul</strong></span><small>48 SKUs</small></a>
+<a class="brand-link-card" href="/brands/magview.html"><span><strong>Magview</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/mec-gar.html"><span><strong>Mec-Gar</strong></span><small>47 SKUs</small></a>
+<a class="brand-link-card" href="/brands/meprolight.html"><span><strong>Meprolight</strong></span><small>77 SKUs</small></a>
+<a class="brand-link-card" href="/brands/mre.html"><span><strong>MRE</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/mtm-case-gard.html"><span><strong>MTM Case-Gard</strong></span><small>37 SKUs</small></a>
+<a class="brand-link-card" href="/brands/negrini-cases.html"><span><strong>Negrini Cases</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/nicholas-yale.html"><span><strong>Nicholas Yale</strong></span><small>34 SKUs</small></a>
+<a class="brand-link-card" href="/brands/nightforce.html"><span><strong>Nightforce</strong></span><small>37 SKUs</small></a>
+<a class="brand-link-card" href="/brands/nordiske.html"><span><strong>Nordiske</strong></span><small>67 SKUs</small></a>
+<a class="brand-link-card" href="/brands/nosler.html"><span><strong>Nosler</strong></span><small>59 SKUs</small></a>
+<a class="brand-link-card" href="/brands/osg-holsters.html"><span><strong>OSG Holsters</strong></span><small>18 SKUs</small></a>
+<a class="brand-link-card" href="/brands/pachmayr.html"><span><strong>Pachmayr</strong></span><small>81 SKUs</small></a>
+<a class="brand-link-card" href="/brands/panzer-arms.html"><span><strong>Panzer Arms</strong></span><small>54 SKUs</small></a>
+<a class="brand-link-card" href="/brands/peterson-brass.html"><span><strong>Peterson Brass</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/promag.html"><span><strong>Promag</strong></span><small>19 SKUs</small></a>
+<a class="brand-link-card" href="/brands/puma.html"><span><strong>Puma</strong></span><small>43 SKUs</small></a>
+<a class="brand-link-card" href="/brands/pyramex.html"><span><strong>Pyramex</strong></span><small>12 SKUs</small></a>
+<a class="brand-link-card" href="/brands/quinetics.html"><span><strong>Quinetics</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/radians-eye-pro.html"><span><strong>Radians / Eye Pro</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/ram-line.html"><span><strong>Ram-Line</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/raza-khalid.html"><span><strong>Raza Khalid</strong></span><small>8 SKUs</small></a>
+<a class="brand-link-card" href="/brands/red-moose.html"><span><strong>Red Moose</strong></span><small>8 SKUs</small></a>
+<a class="brand-link-card" href="/brands/rossi.html"><span><strong>Rossi</strong></span><small>28 SKUs</small></a>
+<a class="brand-link-card" href="/brands/rounded-gear.html"><span><strong>Rounded Gear</strong></span><small>32 SKUs</small></a>
+<a class="brand-link-card" href="/brands/samyang.html"><span><strong>Samyang</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/sar-firearms.html"><span><strong>SAR Firearms</strong></span><small>28 SKUs</small></a>
+<a class="brand-link-card" href="/brands/savage.html"><span><strong>Savage</strong></span><small>15 SKUs</small></a>
+<a class="brand-link-card" href="/brands/schrade.html"><span><strong>Schrade</strong></span><small>14 SKUs</small></a>
+<a class="brand-link-card" href="/brands/shooting-chrony.html"><span><strong>Shooting Chrony</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/sightron.html"><span><strong>Sightron</strong></span><small>82 SKUs</small></a>
+<a class="brand-link-card" href="/brands/skb-cases.html"><span><strong>SKB Cases</strong></span><small>2 SKUs</small></a>
+<a class="brand-link-card" href="/brands/smith-and-wesson.html"><span><strong>Smith &amp; Wesson</strong></span><small>139 SKUs</small></a>
+<a class="brand-link-card" href="/brands/speed-beez.html"><span><strong>Speed Beez</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/sportear.html"><span><strong>Sportear</strong></span><small> SKUs</small></a>
+<a class="brand-link-card" href="/brands/springfield-armory.html"><span><strong>Springfield Armory</strong></span><small>25 SKUs</small></a>
+<a class="brand-link-card" href="/brands/stealth-silencers.html"><span><strong>Stealth Silencers</strong></span><small>16 SKUs</small></a>
+<a class="brand-link-card" href="/brands/steiner.html"><span><strong>Steiner</strong></span><small>21 SKUs</small></a>
+<a class="brand-link-card" href="/brands/steyr.html"><span><strong>Steyr</strong></span><small>66 SKUs</small></a>
+<a class="brand-link-card" href="/brands/sticky-holsters.html"><span><strong>Sticky Holsters</strong></span><small>40 SKUs</small></a>
+<a class="brand-link-card" href="/brands/streamlight.html"><span><strong>Streamlight</strong></span><small>25 SKUs</small></a>
+<a class="brand-link-card" href="/brands/sun-optics.html"><span><strong>Sun Optics</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/swampfox-optics.html"><span><strong>Swampfox Optics</strong></span><small>22 SKUs</small></a>
+<a class="brand-link-card" href="/brands/swift-bullets.html"><span><strong>Swift Bullets</strong></span><small>11 SKUs</small></a>
+<a class="brand-link-card" href="/brands/tacstar.html"><span><strong>TacStar</strong></span><small>21 SKUs</small></a>
+<a class="brand-link-card" href="/brands/taurus.html"><span><strong>Taurus</strong></span><small>151 SKUs</small></a>
+<a class="brand-link-card" href="/brands/timber-creek.html"><span><strong>Timber Creek</strong></span><small>34 SKUs</small></a>
+<a class="brand-link-card" href="/brands/timney-triggers.html"><span><strong>Timney Triggers</strong></span><small>72 SKUs</small></a>
+<a class="brand-link-card" href="/brands/tipton.html"><span><strong>Tipton</strong></span><small>27 SKUs</small></a>
+<a class="brand-link-card" href="/brands/trius-traps.html"><span><strong>Trius Traps</strong></span><small>3 SKUs</small></a>
+<a class="brand-link-card" href="/brands/troy-industries.html"><span><strong>Troy Industries</strong></span><small>21 SKUs</small></a>
+<a class="brand-link-card" href="/brands/umarex.html"><span><strong>Umarex</strong></span><small>8 SKUs</small></a>
+<a class="brand-link-card" href="/brands/warne.html"><span><strong>Warne</strong></span><small>82 SKUs</small></a>
+<a class="brand-link-card" href="/brands/weatherby.html"><span><strong>Weatherby</strong></span><small>4 SKUs</small></a>
+<a class="brand-link-card" href="/brands/weihrauch.html"><span><strong>Weihrauch</strong></span><small>47 SKUs</small></a>
+<a class="brand-link-card" href="/brands/wheeler.html"><span><strong>Wheeler</strong></span><small>24 SKUs</small></a>
+<a class="brand-link-card" href="/brands/winchester.html"><span><strong>Winchester</strong></span><small>36 SKUs</small></a>
+<a class="brand-link-card" href="/brands/yellow-jacket.html"><span><strong>Yellow Jacket</strong></span><small>4 SKUs</small></a>
+
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <img src="https://static.wixstatic.com/media/22b6d4_2c5599cec7484ceca7ae6aeea355da72~mv2.png" alt="BadgerShooting.co.za Logo" />
+      <div>
+        <h3>BadgerShooting.co.za</h3>
+        <p>South Africa's direct-importer special-order catalogue for precision optics, reloading gear, brass, projectiles, tactical accessories, airguns, and blades. Sister division of <a href="https://www.badgerairsport.co.za" target="_blank" rel="noopener">Badger Air Sport</a> (Northcliff Country Club, Randburg).</p>
+      </div>
+    </div>
+    <div>
+      <h3>Zero-Risk Special Orders</h3>
+      <p>All listed prices include <strong>15% SA VAT</strong>. Because importer stock moves daily, we verify live availability and 2–5 working day dispatch <strong>before</strong> sending an invoice or taking payment.</p>
+    </div>
+    <div>
+      <h3>Direct Armoury Desk</h3>
+      <p><strong>WhatsApp / Phone:</strong> <a href="https://wa.me/27816050700">081 605 0700</a><br/>
+      <strong>Quotes &amp; Trade:</strong> <a href="mailto:sales@badgerairsport.co.za">sales@badgerairsport.co.za</a><br/>
+      <strong>Collection / Range:</strong> 1 Fir Drive, Northcliff, Randburg</p>
+    </div>
+  </footer>
+
+  <div class="quote-bar" id="quoteBar">
+    <div class="quote-bar-top">
+      <div class="quote-summary">
+        Quote Armoury Crate (<span id="quoteCount" style="font-size:15px;margin:0;">0</span> items):
+        <span id="quoteTotal">R0</span> <small style="color:var(--text-muted);font-weight:400;text-transform:none;">Incl. 15% VAT</small>
+      </div>
+      <div class="quote-actions">
+        <button type="button" class="btn-secondary" id="toggleDrawerBtn">Inspect / Edit Crate</button>
+        <a href="#" target="_blank" rel="noopener" class="btn-wa-send" id="sendWhatsappQuoteBtn">Verify Stock via WhatsApp &rarr;</a>
+        <a href="#" class="btn-secondary" id="sendEmailQuoteBtn">Email Quote</a>
+      </div>
+    </div>
+    <div class="quote-items-drawer" id="quoteDrawer"></div>
+  </div>
+
+  <script>window.DEFAULT_VIEW_MODE = "grid";</script>
+  <script src="/assets/full-data.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

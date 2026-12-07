@@ -1,0 +1,21 @@
+# Impeccable local caches & heavy screenshot renders
+.impeccable/shots/
+.impeccable/hook.cache.json
+.impeccable/config.local.json
+
+# Secrets, tokens & environment files (NEVER commit to GitHub)
+.env
+.env.*
+*.pem
+*.key
+*cookie*
+*secret*
+*credentials*
+
+# OS & build artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+node_modules/
+*.zip
+*.tmp

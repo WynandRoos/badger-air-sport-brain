@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air Rifle Scope Ring Height, Bore Height &amp; 100m Elevation Matcher | Badger Air Sport</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-primary: #0f1216;
+      --bg-card: #171b22;
+      --bg-panel: #11151b;
+      --bg-input: #0b0e12;
+      --bg-elevated: #1e242e;
+      --border: #2a313d;
+      --border-subtle: #222833;
+      --border-focus: #e59819;
+      --accent: #e59819;
+      --accent-hover: #f5ad32;
+      --accent-subtle: rgba(229, 152, 25, 0.12);
+      --accent-border: rgba(229, 152, 25, 0.38);
+      --text-main: #f3f5f8;
+      --text-secondary: #d5dbe6;
+      --text-muted: #9ba3b0;
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.11);
+      --success-border: rgba(52, 211, 153, 0.36);
+      --success-text: #bcf4de;
+      --success-meta: #72e3b9;
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.12);
+      --warning-border: rgba(251, 191, 36, 0.4);
+      --warning-text: #feebb4;
+      --warning-meta: #fcd468;
+      --clash: #f5ad32;
+      --clash-bg: rgba(229, 152, 25, 0.16);
+      --clash-border: rgba(245, 173, 50, 0.48);
+      --clash-text: #fbe1b0;
+      --clash-meta: #f5b84d;
+      --info: #38bdf8;
+      --neutral-bg: rgba(155, 163, 176, 0.08);
+      --neutral-border: rgba(155, 163, 176, 0.28);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(229, 152, 25, 0.3);
+      color: var(--text-main);
+    }
+
+    html {
+      scrollbar-color: #2f3746 #0f1216;
+      scrollbar-width: thin;
+    }
+
+    body {
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bas-widget {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Header */
+    .bas-header {
+      background: linear-gradient(135deg, #1e242e 0%, #11151b 100%);
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px 20px;
+    }
+
+    .bas-title-wrap {
+      flex: 1 1 480px;
+      min-width: 0;
+    }
+
+    .bas-title-wrap h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    /* Pure CSS precision reticle icon (Wix WAF-safe: zero inline SVG / data URIs) */
+    .bas-reticle-icon {
+      position: relative;
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-reticle-icon::before,
+    .bas-reticle-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+    }
+
+    .bas-reticle-icon::before {
+      top: 50%;
+      left: 2px;
+      right: 2px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .bas-reticle-icon::after {
+      left: 50%;
+      top: 2px;
+      bottom: 2px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .bas-subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+      max-width: 68ch;
+    }
+
+    .bas-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    /* Body & Two-Column Grid */
+    .bas-body {
+      padding: 24px 28px;
+    }
+
+    .bas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .bas-form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-section-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .bas-section-group + .bas-section-group {
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .bas-section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .bas-field {
+      min-width: 0;
+    }
+
+    .bas-form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .bas-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 12px;
+      margin-bottom: 8px;
+    }
+
+    .bas-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bas-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-input,
+    .bas-select {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      caret-color: var(--accent);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .bas-input:hover,
+    .bas-select:hover {
+      border-color: #3d4758;
+    }
+
+    .bas-input:focus,
+    .bas-select:focus {
+      border-color: var(--border-focus);
+      outline: none;
+    }
+
+    .bas-input:focus-visible,
+    .bas-select:focus-visible,
+    .bas-check-row input:focus-visible,
+    .bas-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Pure CSS select chevron wrapper */
+    .bas-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .bas-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-muted);
+      border-bottom: 2px solid var(--text-muted);
+      transform: translateY(-65%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .bas-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 38px;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+
+    /* Checkbox Option Row */
+    .bas-check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 150ms ease;
+    }
+
+    .bas-check-row:hover {
+      border-color: #3d4758;
+    }
+
+    .bas-check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .bas-check-row span {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Results Panel (Single-Bay Rule: hairline divisions, zero nested cards) */
+    .bas-results-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bas-kpi-grid.secondary-row {
+      padding-bottom: 16px;
+    }
+
+    .bas-kpi-item {
+      min-width: 0;
+    }
+
+    .bas-kpi-item + .bas-kpi-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 16px;
+    }
+
+    .bas-kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .bas-kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .bas-kpi-val .bas-unit-inline {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0;
+    }
+
+    .bas-kpi-item.primary .bas-kpi-val {
+      color: var(--accent);
+    }
+
+    .bas-kpi-item.primary .bas-kpi-val .bas-unit-inline {
+      color: var(--accent);
+    }
+
+    .bas-kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Diagnostic Verdict & Elevation Box */
+    .bas-legal-box {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .bas-legal-box.exempt {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .bas-legal-box.licence {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .bas-legal-box.clash {
+      background: var(--clash-bg);
+      border-color: var(--clash-border);
+    }
+
+    .bas-legal-box.neutral {
+      background: var(--neutral-bg);
+      border-color: var(--neutral-border);
+    }
+
+    .bas-legal-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px 12px;
+      margin-bottom: 6px;
+    }
+
+    .bas-legal-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.35;
+    }
+
+    .bas-gap-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* Pure CSS semantic status icon */
+    .bas-status-mark {
+      position: relative;
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .bas-legal-box.exempt .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 2px;
+      width: 4px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(42deg);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2.5px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.clash .bas-status-mark::before,
+    .bas-legal-box.clash .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 8px;
+      background: currentColor;
+    }
+
+    .bas-legal-box.clash .bas-status-mark::before {
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .bas-legal-box.clash .bas-status-mark::after {
+      transform: translateX(-50%) rotate(-45deg);
+    }
+
+    .bas-legal-box.neutral .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.neutral .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.exempt .bas-legal-title {
+      color: var(--success);
+    }
+
+    .bas-legal-box.exempt .bas-gap-pill {
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .bas-legal-box.licence .bas-legal-title {
+      color: var(--warning);
+    }
+
+    .bas-legal-box.licence .bas-gap-pill {
+      color: var(--warning);
+      border-color: var(--warning-border);
+    }
+
+    .bas-legal-box.clash .bas-legal-title {
+      color: var(--clash);
+    }
+
+    .bas-legal-box.clash .bas-gap-pill {
+      color: var(--clash);
+      border-color: var(--clash-border);
+    }
+
+    .bas-legal-box.neutral .bas-legal-title {
+      color: var(--text-secondary);
+    }
+
+    .bas-legal-box.neutral .bas-gap-pill {
+      color: var(--text-secondary);
+      border-color: var(--neutral-border);
+    }
+
+    .bas-legal-desc {
+      font-size: 0.85rem;
+      line-height: 1.48;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-legal-box.exempt .bas-legal-desc {
+      color: var(--success-text);
+    }
+
+    .bas-legal-box.licence .bas-legal-desc {
+      color: var(--warning-text);
+    }
+
+    .bas-legal-box.clash .bas-legal-desc {
+      color: var(--clash-text);
+    }
+
+    .bas-legal-box.neutral .bas-legal-desc {
+      color: var(--text-muted);
+    }
+
+    .bas-legal-meta {
+      margin-top: 10px;
+      padding-top: 10px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-legal-box.exempt .bas-legal-meta {
+      border-top: 1px solid rgba(52, 211, 153, 0.22);
+      color: var(--success-meta);
+    }
+
+    .bas-legal-box.licence .bas-legal-meta {
+      border-top: 1px solid rgba(251, 191, 36, 0.24);
+      color: var(--warning-meta);
+    }
+
+    .bas-legal-box.clash .bas-legal-meta {
+      border-top: 1px solid rgba(245, 173, 50, 0.28);
+      color: var(--clash-meta);
+    }
+
+    .bas-legal-box.neutral .bas-legal-meta {
+      border-top: 1px solid rgba(155, 163, 176, 0.2);
+      color: var(--text-muted);
+    }
+
+    /* Matched Hardware Hairline List inside Readout Bay */
+    .bas-rec-section {
+      padding-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bas-rec-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bas-rec-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-rec-list li span.bas-rec-label {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    /* Buttons & CTA Strip */
+    .bas-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--accent);
+      color: #0b0e12;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.76rem;
+      line-height: 1.25;
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .bas-btn:hover {
+      background: var(--accent-hover);
+      color: #0b0e12;
+    }
+
+    .bas-btn.secondary {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .bas-btn.secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    /* Pure CSS button chevron arrow */
+    .bas-arrow {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+
+    .bas-cta-strip {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .bas-cta-text {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .bas-cta-text strong {
+      color: var(--text-main);
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .bas-cta-text span {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .bas-cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bas-cta-links .bas-btn {
+      padding: 10px 14px;
+    }
+
+    @media (pointer: coarse) {
+      .bas-input,
+      .bas-select,
+      .bas-check-row,
+      .bas-btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .bas-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .bas-header,
+      .bas-body {
+        padding: 20px;
+      }
+    }
+
+    /* Wix 320px-560px Mobile & Iframe Adaptation */
+    @media (max-width: 560px) {
+      html,
+      body {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-x: hidden;
+      }
+
+      .bas-widget {
+        border-radius: 12px;
+        box-shadow: none;
+      }
+
+      .bas-header {
+        padding: 16px 14px;
+        gap: 10px;
+      }
+
+      .bas-title-wrap {
+        flex: 1 1 100%;
+      }
+
+      .bas-title-wrap h2 {
+        font-size: 0.95rem;
+      }
+
+      .bas-subtitle {
+        font-size: 0.85rem;
+      }
+
+      .bas-badge {
+        white-space: normal;
+        max-width: 100%;
+      }
+
+      .bas-body {
+        padding: 14px;
+      }
+
+      .bas-form-col {
+        gap: 14px;
+      }
+
+      .bas-form-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .bas-input,
+      .bas-select {
+        font-size: 0.95rem;
+        padding: 10px 12px;
+      }
+
+      .bas-select {
+        padding-right: 34px;
+      }
+
+      .bas-results-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .bas-kpi-grid {
+        gap: 12px;
+        padding-bottom: 14px;
+      }
+
+      .bas-kpi-item + .bas-kpi-item {
+        padding-left: 12px;
+      }
+
+      .bas-kpi-val {
+        font-size: 1.35rem;
+      }
+
+      .bas-legal-box {
+        padding: 12px 13px;
+      }
+
+      .bas-rec-list li {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .bas-rec-list li .bas-btn {
+        width: 100%;
+      }
+
+      .bas-cta-strip {
+        margin-top: 16px;
+        padding-top: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .bas-cta-text {
+        flex: 0 0 auto;
+      }
+
+      .bas-cta-links {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .bas-cta-links .bas-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bas-widget" id="bas-mount-widget">
+  <div class="bas-header">
+    <div class="bas-title-wrap">
+      <h2>
+        <span class="bas-reticle-icon" aria-hidden="true"></span>
+        <span>Scope Mount, Bore Height &amp; 100m Rig Matcher</span>
+      </h2>
+      <p class="bas-subtitle">Calculate exact ring height, rotary magazine clearance, ballistic app bore-height, and 100m turret travel for your PCP rifle.</p>
+    </div>
+    <span class="bas-badge">Live SA Catalog Presets</span>
+  </div>
+
+  <div class="bas-body">
+    <div class="bas-grid">
+      <!-- LEFT INPUT COLUMN -->
+      <div class="bas-form-col">
+        <div class="bas-section-group">
+          <h3 class="bas-section-title">1. PCP Air Rifle &amp; Rail Configuration</h3>
+
+          <div class="bas-field">
+            <div class="bas-label-row">
+              <label class="bas-label" for="riflePreset">PCP Rifle Preset (Badger Air Sport Catalog)</label>
+            </div>
+            <div class="bas-select-wrap">
+              <select class="bas-select" id="riflePreset" onchange="applyRiflePreset()">
+                <option value="impact_m4" selected>FX Impact M4 Standard / Sniper / Copper (Picatinny 30 MOA · High Mag)</option>
+                <option value="fx_leopard">FX Leopard Sniper Bottle (Picatinny 20 MOA · Over-Barrel Plenum)</option>
+                <option value="fx_panthera">FX Panthera 700 / FX Dynamic / FX King 600 (Picatinny 20 MOA)</option>
+                <option value="fx_drs_classic">FX DRS Classic Walnut / Synthetic 500/600/700 (11mm Dovetail · Shroud)</option>
+                <option value="fx_drs_tactical">FX DRS Tactical / MKII / Pro Chassis (Full-Length Picatinny Rail)</option>
+                <option value="fx_crown">FX Crown MKII Walnut / Continuum (Picatinny · High Side-Shot Mag)</option>
+                <option value="daystate_wolf">Daystate Alpha Wolf / Delta Wolf HP (Picatinny Rail · Raised Cheek)</option>
+                <option value="daystate_redwolf">Daystate Red Wolf HP / Wolverine R (11mm Dovetail Breech)</option>
+                <option value="hw100">Weihrauch HW100 T / S FAC &amp; HW110 ST (Picatinny / 11mm · Flush Mag)</option>
+                <option value="air_arms_s510">Air Arms S510 XS Xtra / Ultimate Sporter (11mm Dovetail Breech)</option>
+                <option value="air_arms_s510t">Air Arms S510T Tactical (Picatinny Chassis)</option>
+                <option value="avenge_x">Air Venturi Avenge-X Tube / Bottle (Picatinny · High Magazine)</option>
+                <option value="rti_prophet">RTI Prophet 3 / Priest 2 &amp; Karma EQ (Picatinny 20 MOA Bullpup)</option>
+                <option value="bsa_r12">BSA R12 CLX Pro / R-10 SE (11mm Dovetail · 12-Shot Monoblock)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bas-form-row">
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="railType">Scope Rail Standard</label>
+              </div>
+              <div class="bas-select-wrap">
+                <select class="bas-select" id="railType" onchange="calculateMount()">
+                  <option value="picatinny" selected>Picatinny / Weaver (21mm)</option>
+                  <option value="dovetail">11mm Dovetail</option>
+                </select>
+              </div>
+            </div>
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="railCant">Built-In Rail Cant</label>
+              </div>
+              <div class="bas-select-wrap">
+                <select class="bas-select" id="railCant" onchange="calculateMount()">
+                  <option value="0">0 MOA (Flat Rail)</option>
+                  <option value="20">20 MOA (~5.8 MIL Cant)</option>
+                  <option value="30" selected>30 MOA (~8.7 MIL Cant)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bas-form-row">
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="magHeight">Mag Above Rail</label>
+                <span class="bas-hint">mm</span>
+              </div>
+              <input class="bas-input" type="number" inputmode="decimal" id="magHeight" value="16.5" step="0.5" min="0" max="30" oninput="calculateMount()" />
+            </div>
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="railStep">Rail Above Shroud</label>
+                <span class="bas-hint">mm</span>
+              </div>
+              <input class="bas-input" type="number" inputmode="decimal" id="railStep" value="18.0" step="0.5" min="0" max="45" oninput="calculateMount()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bas-section-group">
+          <h3 class="bas-section-title">2. Rifle Scope &amp; Ring Profile</h3>
+
+          <div class="bas-field">
+            <div class="bas-label-row">
+              <label class="bas-label" for="scopePreset">Rifle Scope Preset (Badger Air Sport Catalog)</label>
+            </div>
+            <div class="bas-select-wrap">
+              <select class="bas-select" id="scopePreset" onchange="applyScopePreset()">
+                <option value="arken_ep5_735" selected>Arken EP5 7-35x56 Gen 2 FFP (34mm · 65mm Bell · 32 MIL)</option>
+                <option value="arken_ep5_525">Arken EP5 5-25x56 FFP (34mm · 65mm Bell · 32 MIL)</option>
+                <option value="arken_epl4">Arken EPL4 / SH4J 6-24x50 FFP (30mm · 58mm Bell · 20 MIL)</option>
+                <option value="element_helix">Element Helix Gen 2 6-24x50 FFP / SFP (30mm · 58mm Bell · 18.9 MIL)</option>
+                <option value="element_titan">Element Titan 5-25x56 FFP (34mm · 65mm Bell · 26.2 MIL)</option>
+                <option value="delta_stryker">Delta Stryker HD 5-50x56 SFP (34mm · 65mm Bell · 30 MIL)</option>
+                <option value="dnt_theone">DNT Optics TheOne 7-35x56 FFP TOR-MIL (34mm · 65mm Bell · 32 MIL)</option>
+                <option value="sightron_832">Sightron SIII 8-32x56 LR (30mm · 63.5mm Bell · 20.4 MIL)</option>
+                <option value="sightron_624">Sightron SIII 6-24x50 (30mm · 58.4mm Bell · 29 MIL)</option>
+                <option value="vector_continental">Vector Continental x8 6-48x56 ED (30mm · 64mm Bell · 23 MIL)</option>
+                <option value="vector_minotaur">Vector Minotaur 12-60x60 Gen II SFP (34mm · 69mm Bell · 11.6 MIL)</option>
+                <option value="vector_tauron">Vector Tauron 5-30x56 / 5-40x56 ED FFP (30mm · 64mm Bell · 20 MIL)</option>
+                <option value="vector_sentinel">Vector Sentinel-X Pro 10-40x50 Benchrest (30mm · 58mm Bell · 14.5 MIL)</option>
+                <option value="hawke_sidewinder">Hawke Sidewinder 30 SF/FFP 6-24x56 &amp; 8-32x56 (30mm · 64mm Bell)</option>
+                <option value="hawke_airmax">Hawke Airmax 30 SF Compact 6-24x50 (30mm · 58mm Bell)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bas-form-row">
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="tubeDia">Scope Tube Diameter</label>
+              </div>
+              <div class="bas-select-wrap">
+                <select class="bas-select" id="tubeDia" onchange="calculateMount()">
+                  <option value="30">30mm Main Tube</option>
+                  <option value="34" selected>34mm Main Tube</option>
+                </select>
+              </div>
+            </div>
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="bellDia">Objective Bell OD</label>
+                <span class="bas-hint">mm</span>
+              </div>
+              <input class="bas-input" type="number" inputmode="decimal" id="bellDia" value="65.0" step="0.5" min="40" max="78" oninput="calculateMount()" />
+            </div>
+          </div>
+
+          <div class="bas-form-row">
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="ringProfile">Test Ring Profile</label>
+              </div>
+              <div class="bas-select-wrap">
+                <select class="bas-select" id="ringProfile" onchange="calculateMount()">
+                  <option value="24">Low (24mm Center · 7 to 9mm Saddle)</option>
+                  <option value="29">Medium (29mm Center · 12 to 14mm Saddle)</option>
+                  <option value="34" selected>High (34mm Center · 17 to 19mm Saddle)</option>
+                  <option value="38">Extra-High / Adj. (38mm Center · 21mm+)</option>
+                </select>
+              </div>
+            </div>
+            <div class="bas-field">
+              <div class="bas-label-row">
+                <label class="bas-label" for="scopeTravel">Internal Elevation</label>
+                <span class="bas-hint">MIL</span>
+              </div>
+              <input class="bas-input" type="number" inputmode="decimal" id="scopeTravel" value="32.0" step="0.5" min="8" max="50" oninput="calculateMount()" />
+            </div>
+          </div>
+
+          <label class="bas-check-row" for="flipCovers">
+            <input type="checkbox" id="flipCovers" checked onchange="calculateMount()" />
+            <span>Include Flip-Up Scope Covers (+2.5mm Radial Cap Thickness)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- RIGHT OUTPUT COLUMN -->
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">Min Centerline Height</div>
+            <div class="bas-kpi-val" id="minCenterVal">35.0 <span class="bas-unit-inline">mm</span></div>
+            <div class="bas-kpi-sub" id="minSaddleSub">Min Saddle Height: 18.0 mm</div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Ballistic App Bore Height</div>
+            <div class="bas-kpi-val" id="boreHeightVal">66.0 <span class="bas-unit-inline">mm</span></div>
+            <div class="bas-kpi-sub" id="boreHeightInch">2.60 in (Strelok / Element)</div>
+          </div>
+        </div>
+
+        <div class="bas-kpi-grid secondary-row">
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Bell-to-Shroud Gap</div>
+            <div class="bas-kpi-val" id="bellGapVal">+17.0 <span class="bas-unit-inline">mm</span></div>
+            <div class="bas-kpi-sub" id="bellGapSub">Includes +2.5mm flip-up cap</div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Magazine-to-Tube Gap</div>
+            <div class="bas-kpi-val" id="magGapVal">+0.5 <span class="bas-unit-inline">mm</span></div>
+            <div class="bas-kpi-sub" id="magGapSub">Above 16.5mm magazine protrusion</div>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="bas-legal-box licence">
+          <div class="bas-legal-header">
+            <div class="bas-legal-title">
+              <span class="bas-status-mark" aria-hidden="true"></span>
+              <span id="statusTitle">Tight Clearance: Step Up Ring Height</span>
+            </div>
+            <span class="bas-gap-pill" id="statusGap">+0.5mm Gap</span>
+          </div>
+          <div class="bas-legal-desc" id="statusDesc"></div>
+          <div class="bas-legal-meta" id="elevationBox"></div>
+        </div>
+
+        <div class="bas-rec-section">
+          <h3 class="bas-section-title">Matched In-Stock Mounts &amp; Optics</h3>
+          <ul class="bas-rec-list" id="recList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="bas-cta-strip">
+      <div class="bas-cta-text">
+        <strong>Need Scope Mounting, Leveling &amp; 50m Range Zeroing?</strong>
+        <span>Visit Badger Air Sport at Northcliff Country Club, Randburg or message our workshop on WhatsApp (081 605 0700).</span>
+      </div>
+      <div class="bas-cta-links">
+        <a href="https://www.badgerairsport.co.za/shootingrange" target="_top" class="bas-btn">
+          <span>Book 50m Range Zeroing</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+        <a href="https://wa.me/27816050700?text=Hi%20Badger%20Air%20Sport%2C%20please%20confirm%20scope%20ring%20fitment%20for%20my%20PCP%20setup." target="_blank" rel="noopener" class="bas-btn secondary">WhatsApp 081 605 0700</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const riflePresets = {
+    impact_m4:       { rail: 'picatinny', cant: 30, mag: 16.5, step: 18.0, boreToRail: 32.0, name: 'FX Impact M4' },
+    fx_leopard:      { rail: 'picatinny', cant: 20, mag: 12.0, step: 14.0, boreToRail: 30.0, name: 'FX Leopard Sniper' },
+    fx_panthera:     { rail: 'picatinny', cant: 20, mag: 11.5, step: 12.0, boreToRail: 28.0, name: 'FX Panthera 700 / King' },
+    fx_drs_classic:  { rail: 'dovetail',  cant: 0,  mag: 14.5, step: 8.5,  boreToRail: 20.5, name: 'FX DRS Classic' },
+    fx_drs_tactical: { rail: 'picatinny', cant: 0,  mag: 9.0,  step: 6.0,  boreToRail: 25.0, name: 'FX DRS Tactical / Pro' },
+    fx_crown:        { rail: 'picatinny', cant: 20, mag: 15.5, step: 14.0, boreToRail: 26.0, name: 'FX Crown MKII' },
+    daystate_wolf:   { rail: 'picatinny', cant: 0,  mag: 11.0, step: 15.0, boreToRail: 29.0, name: 'Daystate Alpha/Delta Wolf' },
+    daystate_redwolf:{ rail: 'dovetail',  cant: 0,  mag: 11.0, step: 14.0, boreToRail: 24.0, name: 'Daystate Red Wolf / Wolverine' },
+    hw100:           { rail: 'picatinny', cant: 0,  mag: 2.0,  step: 13.0, boreToRail: 23.5, name: 'Weihrauch HW100 / HW110' },
+    air_arms_s510:   { rail: 'dovetail',  cant: 0,  mag: 9.5,  step: 13.5, boreToRail: 23.0, name: 'Air Arms S510 XS' },
+    air_arms_s510t:  { rail: 'picatinny', cant: 0,  mag: 9.5,  step: 12.0, boreToRail: 25.5, name: 'Air Arms S510T Tactical' },
+    avenge_x:        { rail: 'picatinny', cant: 0,  mag: 13.5, step: 13.0, boreToRail: 26.0, name: 'Air Venturi Avenge-X' },
+    rti_prophet:     { rail: 'picatinny', cant: 20, mag: 10.0, step: 15.0, boreToRail: 30.0, name: 'RTI Prophet 3 / Karma EQ' },
+    bsa_r12:         { rail: 'dovetail',  cant: 0,  mag: 8.5,  step: 14.0, boreToRail: 23.5, name: 'BSA R12 CLX Pro' }
+  };
+
+  const scopePresets = {
+    arken_ep5_735:      { tube: 34, bell: 65.0, travel: 32.0, url: 'https://www.badgerairsport.co.za/product-page/ep-5-7-35x56-gen-2-ffp-illuminated-vpr-zero-stop-34mm-tube', name: 'Arken EP5 7-35x56 Gen 2' },
+    arken_ep5_525:      { tube: 34, bell: 65.0, travel: 32.0, url: 'https://www.badgerairsport.co.za/product-page/arken-optics-ep-5-5-25x56-ffp-vpr-illuminated-zero-stop-34mm-tube-4df2a9', name: 'Arken EP5 5-25x56 FFP' },
+    arken_epl4:         { tube: 30, bell: 58.0, travel: 20.0, url: 'https://www.badgerairsport.co.za/product-page/arken-epl4-6-24x50-ffp-mil-vhr-illuminated-reticle-with-zero-stop-30mm-tube', name: 'Arken EPL4 6-24x50 FFP' },
+    element_helix:      { tube: 30, bell: 58.0, travel: 18.9, url: 'https://www.badgerairsport.co.za/product-page/helix-gen-2-6-24-50-ffp', name: 'Element Helix Gen 2 6-24x50' },
+    element_titan:      { tube: 34, bell: 65.0, travel: 26.2, url: 'https://www.badgerairsport.co.za/product-page/titan-5-25-56-ffp-4b5cf4', name: 'Element Titan 5-25x56 FFP' },
+    delta_stryker:      { tube: 34, bell: 65.0, travel: 30.0, url: 'https://www.badgerairsport.co.za/product-page/delta-stryker-hd-5-50x56-sfp', name: 'Delta Stryker HD 5-50x56' },
+    dnt_theone:         { tube: 34, bell: 65.0, travel: 32.0, url: 'https://www.badgerairsport.co.za/product-page/dnt-optics-theone-7-35x56-ffp-tor-mil', name: 'DNT TheOne 7-35x56 FFP' },
+    sightron_832:       { tube: 30, bell: 63.5, travel: 20.4, url: 'https://www.badgerairsport.co.za/product-page/sightron-siii-8-32x56-lr-3fe8b1', name: 'Sightron SIII 8-32x56 LR' },
+    sightron_624:       { tube: 30, bell: 58.4, travel: 29.0, url: 'https://www.badgerairsport.co.za/product-page/sightron-siii-6-24x50-riflescope-moa-reticle-81da2e', name: 'Sightron SIII 6-24x50' },
+    vector_continental: { tube: 30, bell: 64.0, travel: 23.0, url: 'https://www.badgerairsport.co.za/product-page/vector-continental-x8-6-48x56-ed-moa-tactical-rifle-scope', name: 'Vector Continental 6-48x56' },
+    vector_minotaur:    { tube: 34, bell: 69.0, travel: 11.6, url: 'https://www.badgerairsport.co.za/product-page/vector-optics-minotaur-12-60x60-genii-mfl-sfp-riflescope', name: 'Vector Minotaur 12-60x60' },
+    vector_tauron:      { tube: 30, bell: 64.0, travel: 20.0, url: 'https://www.badgerairsport.co.za/product-page/tauron-5-30x56-genii-ffp-rifle-scope-scff-66', name: 'Vector Tauron 5-30x56 FFP' },
+    vector_sentinel:    { tube: 30, bell: 58.0, travel: 14.5, url: 'https://www.badgerairsport.co.za/product-page/sentinel-x-pro10-40x50-center-dot-riflescope', name: 'Vector Sentinel-X Pro 10-40x50' },
+    hawke_sidewinder:   { tube: 30, bell: 64.0, travel: 19.5, url: 'https://www.badgerairsport.co.za/product-page/hawke-sidewinder-30-sf-6-24x56-sr-pro-ii-reticle', name: 'Hawke Sidewinder 30 SF' },
+    hawke_airmax:       { tube: 30, bell: 58.0, travel: 21.8, url: 'https://www.badgerairsport.co.za/product-page/hawke-airmax-30-sf-compact-6-24x50-model-13-220', name: 'Hawke Airmax 30 Compact' }
+  };
+
+  function applyRiflePreset() {
+    const key = document.getElementById('riflePreset').value;
+    const r = riflePresets[key];
+    if (!r) return;
+    document.getElementById('railType').value = r.rail;
+    document.getElementById('railCant').value = String(r.cant);
+    document.getElementById('magHeight').value = r.mag;
+    document.getElementById('railStep').value = r.step;
+    calculateMount();
+  }
+
+  function applyScopePreset() {
+    const key = document.getElementById('scopePreset').value;
+    const s = scopePresets[key];
+    if (!s) return;
+    document.getElementById('tubeDia').value = String(s.tube);
+    document.getElementById('bellDia').value = s.bell;
+    document.getElementById('scopeTravel').value = s.travel;
+    calculateMount();
+  }
+
+  function renderRecommendations(railType, tubeDia, minRequiredCenter, scope) {
+    const recs = [];
+    if (railType === 'dovetail') {
+      recs.push({
+        label: 'Vector X-Accu 30mm Adjustable Elevation 11mm Dovetail Rings',
+        url: 'https://www.badgerairsport.co.za/product-page/vector-optics-x-accu-30mm-adjustable-elevation-dovetail-rings',
+        cta: 'View Dovetail Rings',
+        primary: true
+      });
+    } else if (tubeDia === 30) {
+      recs.push({
+        label: 'Vector X-Accu 30mm Adjustable Elevation Picatinny Rings',
+        url: 'https://www.badgerairsport.co.za/product-page/vector-optics-x-accu-30mm-adjustable-elevation-picatinny-rings',
+        cta: 'View Adj. Rings',
+        primary: true
+      });
+      recs.push({
+        label: minRequiredCenter >= 33
+          ? 'Vector Optics 30mm Weaver High / Extreme High Rings'
+          : 'Element Optics Accu-Lite / XT Precision Mounts',
+        url: minRequiredCenter >= 33
+          ? 'https://www.badgerairsport.co.za/product-page/vector-optics-30mm-weaver-high'
+          : 'https://www.badgerairsport.co.za/product-page/element-accu-lite-mounts',
+        cta: 'View Mounts',
+        primary: false
+      });
+    } else {
+      recs.push({
+        label: 'Element Optics XT / Accu-Lite Precision Mounts (34mm Ready)',
+        url: 'https://www.badgerairsport.co.za/product-page/element-xt-mounts',
+        cta: 'View 34mm Mounts',
+        primary: true
+      });
+    }
+
+    if (tubeDia === 34) {
+      recs.push({
+        label: 'Vector 34mm Offset Anti-Cant Bubble Level Gen II',
+        url: 'https://www.badgerairsport.co.za/product-page/34mm-offset-bubble-genii-model-scacd-27',
+        cta: 'Add 34mm Level',
+        primary: false
+      });
+    } else {
+      recs.push({
+        label: 'Vector 30mm Offset Anti-Cant Bubble Level Gen II',
+        url: 'https://www.badgerairsport.co.za/product-page/30mm-offset-bubble-genii-model-scacd-26',
+        cta: 'Add 30mm Level',
+        primary: false
+      });
+    }
+
+    recs.push({
+      label: 'Selected Scope: ' + scope.name,
+      url: scope.url,
+      cta: 'View Scope',
+      primary: false
+    });
+    recs.push({
+      label: 'Precision Scope Leveling Kit & Torque Screwdriver',
+      url: 'https://www.badgerairsport.co.za/product-page/torque-screwdriver',
+      cta: 'View Tool',
+      primary: false
+    });
+
+    const recListEl = document.getElementById('recList');
+    recListEl.innerHTML = recs.map(item => `
+      <li>
+        <span class="bas-rec-label">${item.label}</span>
+        <a class="bas-btn${item.primary ? '' : ' secondary'}" href="${item.url}" target="_top">
+          <span>${item.cta}</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+      </li>
+    `).join('');
+  }
+
+  function calculateMount() {
+    const rifleKey = document.getElementById('riflePreset').value;
+    const scopeKey = document.getElementById('scopePreset').value;
+    const rifle = riflePresets[rifleKey] || riflePresets.impact_m4;
+    const scope = scopePresets[scopeKey] || scopePresets.arken_ep5_735;
+
+    const railType = document.getElementById('railType').value;
+    const railCantMOA = parseFloat(document.getElementById('railCant').value) || 0;
+    const rawMagHeight = parseFloat(document.getElementById('magHeight').value);
+    const rawRailStep = parseFloat(document.getElementById('railStep').value);
+    const tubeDia = parseFloat(document.getElementById('tubeDia').value) || 30;
+    const rawBellDia = parseFloat(document.getElementById('bellDia').value);
+    const ringCenter = parseFloat(document.getElementById('ringProfile').value) || 34;
+    const rawScopeTravel = parseFloat(document.getElementById('scopeTravel').value);
+    const flipCapRad = document.getElementById('flipCovers').checked ? 2.5 : 0;
+
+    const banner = document.getElementById('statusBanner');
+    const titleEl = document.getElementById('statusTitle');
+    const gapEl = document.getElementById('statusGap');
+    const descEl = document.getElementById('statusDesc');
+    const elevBox = document.getElementById('elevationBox');
+
+    if (
+      isNaN(rawMagHeight) || rawMagHeight < 0 ||
+      isNaN(rawRailStep) || rawRailStep < 0 ||
+      isNaN(rawBellDia) || rawBellDia <= 0 ||
+      isNaN(rawScopeTravel) || rawScopeTravel <= 0
+    ) {
+      document.getElementById('minCenterVal').innerHTML = '0.0 <span class="bas-unit-inline">mm</span>';
+      document.getElementById('minSaddleSub').textContent = 'Enter dimensions above 0';
+      document.getElementById('boreHeightVal').innerHTML = '0.0 <span class="bas-unit-inline">mm</span>';
+      document.getElementById('boreHeightInch').textContent = 'Awaiting valid input';
+      document.getElementById('bellGapVal').innerHTML = '0.0 <span class="bas-unit-inline">mm</span>';
+      document.getElementById('bellGapSub').textContent = 'Enter objective bell OD above 0';
+      document.getElementById('magGapVal').innerHTML = '0.0 <span class="bas-unit-inline">mm</span>';
+      document.getElementById('magGapSub').textContent = 'Enter rail & magazine heights';
+
+      banner.className = 'bas-legal-box neutral';
+      titleEl.textContent = 'Enter Rail, Bell & Elevation Dimensions';
+      gapEl.textContent = 'Awaiting Input';
+      descEl.textContent = 'Provide non-negative rail/magazine heights, an objective bell outer diameter above zero, and internal scope travel in MIL to verify mechanical clearance.';
+      elevBox.textContent = 'Tip: Select any rifle and scope preset on the left to populate factory measurements automatically.';
+      renderRecommendations(railType, tubeDia, 30, scope);
+      notifyHeight();
+      return;
+    }
+
+    const magHeight = rawMagHeight;
+    const railStep = rawRailStep;
+    const bellDia = rawBellDia;
+    const scopeTravelMIL = rawScopeTravel;
+
+    const tubeRad = tubeDia / 2.0;
+    const bellRadWithCap = (bellDia / 2.0) + flipCapRad;
+
+    const minCenterForBell = Math.max(tubeRad + 5, (bellRadWithCap - railStep) + 2.0);
+    const minCenterForMag = magHeight + tubeRad + 1.5;
+
+    const minRequiredCenter = Math.max(minCenterForBell, minCenterForMag);
+    const minRequiredSaddle = Math.max(0, minRequiredCenter - tubeRad);
+
+    const actualBellGap = (ringCenter + railStep) - bellRadWithCap;
+    const actualMagGap = (ringCenter - tubeRad) - magHeight;
+    const worstGap = Math.min(actualBellGap, actualMagGap);
+
+    const boreHeightMM = rifle.boreToRail + ringCenter;
+    const boreHeightIn = boreHeightMM / 25.4;
+
+    document.getElementById('minCenterVal').innerHTML = `${minRequiredCenter.toFixed(1)} <span class="bas-unit-inline">mm</span>`;
+    document.getElementById('minSaddleSub').textContent = `Min Saddle Height: ${minRequiredSaddle.toFixed(1)} mm (${tubeDia}mm Tube)`;
+
+    document.getElementById('boreHeightVal').innerHTML = `${boreHeightMM.toFixed(1)} <span class="bas-unit-inline">mm</span>`;
+    document.getElementById('boreHeightInch').textContent = `${boreHeightIn.toFixed(2)} in (Enter in Ballistic App)`;
+
+    document.getElementById('bellGapVal').innerHTML = `${actualBellGap >= 0 ? '+' : ''}${actualBellGap.toFixed(1)} <span class="bas-unit-inline">mm</span>`;
+    document.getElementById('bellGapSub').textContent = flipCapRad > 0 ? 'Includes +2.5mm flip-up lens cap' : 'Bare objective bell (no cap)';
+
+    document.getElementById('magGapVal').innerHTML = `${actualMagGap >= 0 ? '+' : ''}${actualMagGap.toFixed(1)} <span class="bas-unit-inline">mm</span>`;
+    document.getElementById('magGapSub').textContent = magHeight > 0 ? `Above ${magHeight.toFixed(1)}mm magazine protrusion` : 'Flush rotary magazine';
+
+    if (actualBellGap < 0.5) {
+      banner.className = 'bas-legal-box clash';
+      titleEl.textContent = 'Objective Bell Hits Shroud: Step Up Ring Height';
+      gapEl.textContent = `${actualBellGap.toFixed(1)}mm Clash`;
+      descEl.textContent = `Selected ${ringCenter.toFixed(0)}mm centerline leaves ${actualBellGap.toFixed(1)}mm at the objective bell. Choose rings with at least ${minRequiredCenter.toFixed(1)}mm centerline height.`;
+    } else if (actualMagGap < 0.5) {
+      banner.className = 'bas-legal-box clash';
+      titleEl.textContent = 'Magazine Blocked by Tube: Select Higher Rings';
+      gapEl.textContent = `${actualMagGap.toFixed(1)}mm Clash`;
+      descEl.textContent = `Selected ${ringCenter.toFixed(0)}mm centerline interferes with the ${magHeight.toFixed(1)}mm magazine protrusion. Step up to at least ${minRequiredCenter.toFixed(1)}mm centerline rings.`;
+    } else if (worstGap < 2.2) {
+      banner.className = 'bas-legal-box licence';
+      titleEl.textContent = 'Tight Clearance (< 2.2mm): High or Extra-High Recommended';
+      gapEl.textContent = `+${worstGap.toFixed(1)}mm Tight`;
+      descEl.textContent = `Tightest clearance is +${worstGap.toFixed(1)}mm on ${rifle.name}. Stepping up one ring profile gives comfortable room for turret saddles and flip-up caps.`;
+    } else {
+      banner.className = 'bas-legal-box exempt';
+      titleEl.textContent = 'Clearance Verified: Bell & Magazine Clear Safely';
+      gapEl.textContent = `+${worstGap.toFixed(1)}mm Min Gap`;
+      descEl.textContent = `Both the objective bell (+${actualBellGap.toFixed(1)}mm) and rotary magazine (+${actualMagGap.toFixed(1)}mm) clear cleanly on ${rifle.name} with ${ringCenter.toFixed(0)}mm centerline rings.`;
+    }
+
+    const railCantMIL = railCantMOA * 0.2909;
+    const usableUpMIL = (scopeTravelMIL / 2.0) + railCantMIL;
+    if (usableUpMIL < 9.5) {
+      elevBox.innerHTML = `<strong>Long-Range Elevation Advisory (${usableUpMIL.toFixed(1)} MIL Upward Dial):</strong> Your scope and rail provide ${usableUpMIL.toFixed(1)} MIL upward travel. For 100m to 150m shooting (~4.5 to 9.0 MIL drop), pair with <strong>Vector X-Accu Adjustable Elevation Rings</strong> so you keep full turret travel.`;
+    } else {
+      elevBox.innerHTML = `<strong>100m &amp; 150m Elevation Verified (${usableUpMIL.toFixed(1)} MIL Upward Dial):</strong> ${scopeTravelMIL.toFixed(1)} MIL internal travel plus ${railCantMOA} MOA (${railCantMIL.toFixed(1)} MIL) rail cant comfortably covers 100m (~3.0 MIL) and 150m (~8.2 MIL) slug hold-ups.`;
+    }
+
+    renderRecommendations(railType, tubeDia, minRequiredCenter, scope);
+    notifyHeight();
+  }
+
+  function notifyHeight() {
+    try {
+      const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+      window.parent.postMessage({ type: 'bas-resize', height: h }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', () => {
+    calculateMount();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => notifyHeight());
+      ro.observe(document.body);
+    }
+  });
+</script>
+</body>
+</html>

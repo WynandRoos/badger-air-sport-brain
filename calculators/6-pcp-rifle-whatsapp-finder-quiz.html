@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3-Step PCP Air Rifle &amp; Rig Spec-Match Finder | Badger Air Sport</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-primary: #0f1216;
+      --bg-card: #171b22;
+      --bg-panel: #11151b;
+      --bg-input: #0b0e12;
+      --bg-elevated: #1e242e;
+      --border: #2a313d;
+      --border-subtle: #222833;
+      --border-focus: #e59819;
+      --accent: #e59819;
+      --accent-hover: #f5ad32;
+      --accent-subtle: rgba(229, 152, 25, 0.12);
+      --accent-border: rgba(229, 152, 25, 0.38);
+      --whatsapp: #22c55e;
+      --whatsapp-hover: #52d681;
+      --text-main: #f3f5f8;
+      --text-secondary: #d5dbe6;
+      --text-muted: #9ba3b0;
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.11);
+      --success-border: rgba(52, 211, 153, 0.36);
+      --success-text: #bcf4de;
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.12);
+      --warning-border: rgba(251, 191, 36, 0.4);
+      --warning-text: #feebb4;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(229, 152, 25, 0.3);
+      color: var(--text-main);
+    }
+
+    html {
+      scrollbar-color: #2f3746 #0f1216;
+      scrollbar-width: thin;
+    }
+
+    body {
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bas-widget {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Header */
+    .bas-header {
+      background: linear-gradient(135deg, #1e242e 0%, #11151b 100%);
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px 20px;
+    }
+
+    .bas-title-wrap {
+      flex: 1 1 480px;
+      min-width: 0;
+    }
+
+    .bas-title-wrap h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    /* Pure CSS precision reticle icon (Wix WAF-safe) */
+    .bas-reticle-icon {
+      position: relative;
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-reticle-icon::before,
+    .bas-reticle-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+    }
+
+    .bas-reticle-icon::before {
+      top: 50%;
+      left: 2px;
+      right: 2px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .bas-reticle-icon::after {
+      left: 50%;
+      top: 2px;
+      bottom: 2px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .bas-subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+      max-width: 68ch;
+    }
+
+    .bas-badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      align-self: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Body & Step Groups */
+    .bas-body {
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .step-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .step-block + .step-block {
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 12px;
+    }
+
+    .step-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .step-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .option-grid.three-col {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .opt-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+      font-family: inherit;
+      min-width: 0;
+    }
+
+    .opt-btn:hover:not(.selected) {
+      border-color: #3d4758;
+      background: var(--bg-panel);
+    }
+
+    .opt-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+    }
+
+    .opt-btn:focus-visible,
+    .rec-link:focus-visible,
+    .wa-btn:focus-visible,
+    .range-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .opt-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: block;
+      color: var(--text-main);
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .opt-btn.selected .opt-title {
+      color: var(--accent);
+    }
+
+    .opt-desc {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: block;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .opt-btn.selected .opt-desc {
+      color: var(--text-secondary);
+    }
+
+    /* Recessed Results Bay (Single-Bay Rule: hairline divisions, zero nested cards) */
+    .results-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .results-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .results-header h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .rec-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .rec-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .rec-item + .rec-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 18px;
+    }
+
+    .rec-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .rec-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .rec-price {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .rec-item.primary .rec-price {
+      color: var(--accent);
+    }
+
+    .rec-price-note {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--success);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rec-why {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rec-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      align-self: flex-start;
+    }
+
+    .rec-item.primary .rec-link {
+      background: var(--accent);
+      color: #0b0e12;
+      border-color: transparent;
+    }
+
+    .rec-item.primary .rec-link:hover {
+      background: var(--accent-hover);
+      color: #0b0e12;
+    }
+
+    .rec-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    /* Pure CSS button chevron arrow */
+    .bas-arrow {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+
+    /* SA FCA Legal Status Box (Full 1px border, zero side-tab) */
+    .bas-legal-box {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .bas-legal-box.exempt {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .bas-legal-box.licence {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .bas-legal-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .bas-status-mark {
+      position: relative;
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .bas-legal-box.exempt .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 2px;
+      width: 4px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(42deg);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2.5px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.exempt .bas-legal-title {
+      color: var(--success);
+    }
+
+    .bas-legal-box.licence .bas-legal-title {
+      color: var(--warning);
+    }
+
+    .bas-legal-desc {
+      font-size: 0.85rem;
+      line-height: 1.48;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-legal-box.exempt .bas-legal-desc {
+      color: var(--success-text);
+    }
+
+    .bas-legal-box.licence .bas-legal-desc {
+      color: var(--warning-text);
+    }
+
+    /* CTA Row: High-Contrast WhatsApp Button (>8.8:1 rest & >10:1 hover) */
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .wa-btn {
+      flex: 1 1 280px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: var(--whatsapp);
+      color: #0b0e12;
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-decoration: none;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: background-color 150ms ease, color 150ms ease;
+      text-align: center;
+    }
+
+    .wa-btn:hover {
+      background: var(--whatsapp-hover);
+      color: #0b0e12;
+    }
+
+    .range-btn {
+      flex: 0 1 auto;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-decoration: none;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+      text-align: center;
+    }
+
+    .range-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    @media (pointer: coarse) {
+      .opt-btn,
+      .rec-link,
+      .wa-btn,
+      .range-btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .option-grid,
+      .option-grid.three-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bas-header,
+      .bas-body {
+        padding: 20px;
+      }
+    }
+
+    /* Wix 320px-560px Mobile & Iframe Adaptation */
+    @media (max-width: 560px) {
+      html,
+      body {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-x: hidden;
+      }
+
+      .bas-widget {
+        border-radius: 12px;
+        box-shadow: none;
+      }
+
+      .bas-header {
+        padding: 16px 14px;
+        gap: 10px;
+      }
+
+      .bas-title-wrap {
+        flex: 1 1 100%;
+      }
+
+      .bas-title-wrap h2 {
+        font-size: 0.95rem;
+      }
+
+      .bas-subtitle {
+        font-size: 0.85rem;
+      }
+
+      .bas-badge {
+        white-space: normal;
+        max-width: 100%;
+      }
+
+      .bas-body {
+        padding: 14px;
+        gap: 16px;
+      }
+
+      .option-grid,
+      .option-grid.three-col {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .results-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .rec-cards {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding-bottom: 14px;
+      }
+
+      .rec-item + .rec-item {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 16px;
+      }
+
+      .rec-price {
+        font-size: 1.35rem;
+      }
+
+      .rec-link {
+        width: 100%;
+      }
+
+      .bas-legal-box {
+        padding: 12px 13px;
+      }
+
+      .cta-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .wa-btn,
+      .range-btn {
+        flex: 0 0 auto;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="bas-widget" id="finder-root">
+  <div class="bas-header">
+    <div class="bas-title-wrap">
+      <h2>
+        <span class="bas-reticle-icon" aria-hidden="true"></span>
+        <span>3-Step PCP Air Rifle &amp; Rig Spec-Match Finder</span>
+      </h2>
+      <p class="bas-subtitle">Match your shooting discipline and ZAR budget to live Randburg stock, or send your spec sheet straight to Wynand on WhatsApp (081 605 0700).</p>
+    </div>
+    <span class="bas-badge">Live SA Stock · 0% Payflex</span>
+  </div>
+
+  <div class="bas-body">
+    <div class="step-block">
+      <div class="step-header">
+        <h3 class="step-heading" id="lbl-step-discipline">Step 1 · Primary Shooting Discipline</h3>
+        <span class="step-hint">Select primary application</span>
+      </div>
+      <div class="option-grid" id="step-discipline" role="radiogroup" aria-labelledby="lbl-step-discipline">
+        <button type="button" class="opt-btn selected" role="radio" aria-checked="true" tabindex="0" data-val="slugs100" onclick="pick('discipline','slugs100',this)">
+          <span class="opt-title">100m+ Long-Range Slugs &amp; PRS</span>
+          <span class="opt-desc">High-BC .22 slugs (25 to 36gr), steel gongs &amp; wind bucking</span>
+        </button>
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="bench50" onclick="pick('discipline','bench50',this)">
+          <span class="opt-title">25m to 50m Target &amp; Benchrest</span>
+          <span class="opt-desc">One-hole pellet accuracy, club benchrest &amp; HFT</span>
+        </button>
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="compact" onclick="pick('discipline','compact',this)">
+          <span class="opt-title">Compact Walk &amp; Stalk / Farm Utility</span>
+          <span class="opt-desc">Lightweight bullpups, folding stocks &amp; quiet shrouds</span>
+        </button>
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="exempt" onclick="pick('discipline','exempt',this)">
+          <span class="opt-title">4.5mm (.177) Licence-Exempt Setup</span>
+          <span class="opt-desc">Strictly under 5.5mm calibre, exempt at any energy under SA FCA</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-header">
+        <h3 class="step-heading" id="lbl-step-budget">Step 2 · Rifle Budget Tier (ZAR)</h3>
+        <span class="step-hint">Excludes optional optics &amp; air</span>
+      </div>
+      <div class="option-grid three-col" id="step-budget" role="radiogroup" aria-labelledby="lbl-step-budget">
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="entry" onclick="pick('budget','entry',this)">
+          <span class="opt-title">Entry Regulated (R7,000 to R14,500)</span>
+          <span class="opt-desc">Best value regulated multi-shot PCP platforms</span>
+        </button>
+        <button type="button" class="opt-btn selected" role="radio" aria-checked="true" tabindex="0" data-val="mid" onclick="pick('budget','mid',this)">
+          <span class="opt-title">Mid-Tier Sweet Spot (R18,000 to R28,500)</span>
+          <span class="opt-desc">FX DRS MKII, Weihrauch HW100, Air Arms S510 &amp; Pro Chassis</span>
+        </button>
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="flagship" onclick="pick('budget','flagship',this)">
+          <span class="opt-title">Competition &amp; Flagship (R29,000 to R66,000)</span>
+          <span class="opt-desc">FX Impact M4, Panthera, AirMaks KRAiT/Katran, Alpha Wolf &amp; RTI Mora</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-header">
+        <h3 class="step-heading" id="lbl-step-rig">Step 3 · Optics, Air Supply &amp; Zeroing Needed</h3>
+        <span class="step-hint">Northcliff CC 50m Range or SA courier</span>
+      </div>
+      <div class="option-grid three-col" id="step-rig" role="radiogroup" aria-labelledby="lbl-step-rig">
+        <button type="button" class="opt-btn selected" role="radio" aria-checked="true" tabindex="0" data-val="Complete Tuned Rig (Rifle + Scope/Rings + 300-Bar Air Advice)" onclick="pick('rig',this.dataset.val,this)">
+          <span class="opt-title">Complete Range-Ready Rig</span>
+          <span class="opt-desc">Quote rifle + matched FFP scope, rings, slugs &amp; air fill setup</span>
+        </button>
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="Rifle + Matched Optics Only (Already Have 300-Bar Air)" onclick="pick('rig',this.dataset.val,this)">
+          <span class="opt-title">Rifle + Scope Only (Have Air)</span>
+          <span class="opt-desc">Already own a 300-bar scuba cylinder or PCP compressor</span>
+        </button>
+        <button type="button" class="opt-btn" role="radio" aria-checked="false" tabindex="-1" data-val="Rifle Only + Trade-In / 50m Randburg Zeroing" onclick="pick('rig',this.dataset.val,this)">
+          <span class="opt-title">Rifle Only (or Trade-In Upgrade)</span>
+          <span class="opt-desc">Bare rifle with optional Randburg 50m range handover or SA courier</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="results-panel" aria-live="polite" aria-atomic="false">
+      <div class="results-header">
+        <h3>Recommended Badger Air Sport Matches</h3>
+        <span class="bas-badge" id="match-summary-badge">100m+ Slugs · R18k to R28.5k</span>
+      </div>
+
+      <div class="rec-cards" id="rec-cards"></div>
+
+      <div class="bas-legal-box licence" id="fca-box">
+        <div class="bas-legal-title">
+          <span class="bas-status-mark" aria-hidden="true"></span>
+          <span id="fca-title">SA Firearms Control Act (Act 60 of 2000) Notice</span>
+        </div>
+        <div class="bas-legal-desc" id="fca-note"></div>
+      </div>
+
+      <div class="cta-row">
+        <a id="wa-cta" class="wa-btn" href="https://wa.me/27816050700" target="_blank" rel="noopener">
+          <span>Send Spec Sheet on WhatsApp (081&nbsp;605&nbsp;0700)</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+        <a class="range-btn" href="https://www.badgerairsport.co.za/category/pre-loved-rifles-equipment" target="_top">
+          <span>Check Pre-Loved &amp; Trade-Ins</span>
+        </a>
+        <a class="range-btn" href="https://www.badgerairsport.co.za/shootingrange" target="_top">
+          <span>50m Randburg Range</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = {
+    discipline: 'slugs100',
+    budget: 'mid',
+    rig: 'Complete Tuned Rig (Rifle + Scope/Rings + 300-Bar Air Advice)'
+  };
+
+  const catalog = {
+    slugs100: {
+      label: '100m+ Long-Range Slugs & PRS',
+      entry: [
+        {
+          tag: 'Best Modular Value',
+          name: 'Air Venturi Avenge-X X1-BT Tactical Bottle 5.5mm',
+          price: 'R10,300',
+          why: 'Externally adjustable regulator, high-capacity bottle and AR tactical chassis ready for light .22 slugs and heavy pellets.',
+          url: 'https://www.badgerairsport.co.za/product-page/avenge-x-x1-bt-tactical-bottle-5-5mm'
+        },
+        {
+          tag: 'Dual-Bottle Shot Count',
+          name: 'Kral Puncher BigMax X Dual-Bottle 5.5mm',
+          price: 'R14,100',
+          why: 'Massive dual-bottle air reserve for extended long-range plinking and farm sessions.',
+          url: 'https://www.badgerairsport.co.za/product-page/kral-puncher-bigmax-x-5-5mm-black'
+        }
+      ],
+      mid: [
+        {
+          tag: '#1 SA 100m Slug Seller',
+          name: 'FX DRS MKII Tactical Sniper 700mm',
+          price: 'R23,395',
+          why: '700mm STX Superior barrel, SHP plenum and full Picatinny rail purpose-built for .2175" Forge & Field 26 to 32gr slugs.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-drs-mkii-tactical-sniper-air-rifle-84b08c'
+        },
+        {
+          tag: 'Save R7,500 PRS Special',
+          name: 'FX DRS Delta Force Pro Chassis 700mm',
+          price: 'R28,000 (Was R35,500)',
+          why: 'Full competition PRS chassis balance with SHP slug plenum at an unbeatable R7,500 saving.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-drs-delta-force-pro-chassis-black-700-5-5mm'
+        }
+      ],
+      flagship: [
+        {
+          tag: 'Modular Benchmark',
+          name: 'FX Impact M4 Sniper Black 700mm',
+          price: 'R39,995',
+          why: 'Quick-Tune system, 30 MOA rail, 700mm heavy slug capability and unmatched South African spare-parts backing.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-impact-m4-black-sniper-airrifle'
+        },
+        {
+          tag: 'PRS Purpose-Built',
+          name: 'FX Panthera 700mm / RTI Mora Sniper 700mm',
+          price: 'R39,995 to R66,000',
+          why: 'Dedicated heavy-slug competition platforms engineered for 100m to 200m extreme ballistic consistency.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-panthera-700-airrifle'
+        }
+      ]
+    },
+    bench50: {
+      label: '25m to 50m Target & Benchrest',
+      entry: [
+        {
+          tag: 'Regulated Entry Pick',
+          name: 'Nova Vista Leviathan PS-R2 Regulated Wood 5.5mm',
+          price: 'R7,000',
+          why: 'Regulated consistency, wooden stock stability and side-lever action at an entry-level R7,000 price.',
+          url: 'https://www.badgerairsport.co.za/product-page/nova-vista-leviathan-pcp-air-rifle-5-5mm-ps-r2-wooden-stock'
+        },
+        {
+          tag: 'Classic Bottle Sporter',
+          name: 'Air Venturi Avenge-X Classic Synthetic Bottle',
+          price: 'R10,250',
+          why: 'High shot count per fill with externally adjustable regulator for 25m to 50m bench practice.',
+          url: 'https://www.badgerairsport.co.za/product-page/air-venturi-model-avenge-x-classic-synthetic-bottle-x1-bs'
+        }
+      ],
+      mid: [
+        {
+          tag: 'German Match Trigger',
+          name: 'Weihrauch HW100 T / S FAC 5.5mm',
+          price: 'R27,750 to R27,995',
+          why: 'Legendary German two-stage match trigger, anti-double-feed 14-shot rotary mags and whisper-quiet silencer.',
+          url: 'https://www.badgerairsport.co.za/product-page/weihrauch-hw-100-t-fac-5-5mm-22-silencer'
+        },
+        {
+          tag: 'Italian Minelli Walnut',
+          name: 'FX DRS MKII Classic Walnut Standard 600mm',
+          price: 'R22,795',
+          why: 'Traditional sporter balance over front bench rests (such as Ginklas Octo/Prestige) with STX pellet precision.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-drs-mkii-classic-walnut-standard-airrifle-58907a'
+        }
+      ],
+      flagship: [
+        {
+          tag: 'Electronic Chronograph',
+          name: 'Daystate Alpha Wolf Performance 23" (Sale)',
+          price: 'R51,125 (Save R7,775)',
+          why: 'Built-in barrel chronograph and touchscreen electronic valve tuning for ultra-low extreme spread on the bench.',
+          url: 'https://www.badgerairsport.co.za/product-page/daystate-alpha-wolf-performance-23-air-rifle-c3f45a'
+        },
+        {
+          tag: 'GRS Ergonomic Stock',
+          name: 'FX King 600 Synthetic PCP Air Rifle',
+          price: 'R31,995',
+          why: 'Bench-ready stock geometry, dual angled gauges and effortless 50m to 100m pellet and slug accuracy.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-king-600-synthetic-air-rifle-6bb7df'
+        }
+      ]
+    },
+    compact: {
+      label: 'Compact Walk & Stalk / Farm Utility',
+      entry: [
+        {
+          tag: 'Compact Bullpup',
+          name: 'Kral Puncher Empire / Canas Walnut Bullpup 5.5mm',
+          price: 'R7,100 to R9,660',
+          why: 'Ultra-short Turkish walnut bullpup handling for tight hides and vehicle carry.',
+          url: 'https://www.badgerairsport.co.za/product-page/kral-puncher-canas-walnut-bullpup-5-5mm'
+        },
+        {
+          tag: 'Folding Tactical',
+          name: 'Kral Puncher Mortal Folding Tactical 5.5mm',
+          price: 'R12,400',
+          why: 'Side-folding AR buttstock and adjustable cheekpiece for backpack or bakkie storage.',
+          url: 'https://www.badgerairsport.co.za/product-page/kral-puncher-mortal-tactical-pcp-5-5mm'
+        }
+      ],
+      mid: [
+        {
+          tag: 'Featherweight 500mm',
+          name: 'FX DRS MKII Classic Synthetic Compact 500mm',
+          price: 'R19,795',
+          why: 'Sleekest, lightest FX PCP ever built: shoulders like a rimfire sporter with zero front bottle bulk.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-drs-mkii-classic-synthetic-compact-airrifle-b29e2d'
+        },
+        {
+          tag: 'Tactical Carbine + Carbon',
+          name: 'FX DRS MKII Tactical Carbon Bottle 600mm',
+          price: 'R25,500',
+          why: 'Combines compact Tactical AR ergonomics with high-capacity carbon bottle shot count.',
+          url: 'https://www.badgerairsport.co.za/product-page/fx-drs-mkii-tactical-cb'
+        }
+      ],
+      flagship: [
+        {
+          tag: 'Czech Folding Carbine',
+          name: 'AirMaks Katran L / B Folding 5.5mm PCP',
+          price: 'R29,000 to R35,300',
+          why: 'CNC aluminium folding chassis, CZ precision barrel and anti-double-feed mechanism.',
+          url: 'https://www.badgerairsport.co.za/product-page/airmaks-katran-l-5-5mm'
+        },
+        {
+          tag: 'Ultra-Compact Bullpup',
+          name: 'AirMaks KRAiT-2 Compact 5.5mm (.22)',
+          price: 'R31,200',
+          why: '605mm overall length with 20 MOA top rail, external reg adjustment and match trigger.',
+          url: 'https://www.badgerairsport.co.za/product-page/airmaks-krait-2-compact-5-5mm'
+        }
+      ]
+    },
+    exempt: {
+      label: '4.5mm (.177) SA Licence-Exempt Setup',
+      entry: [
+        {
+          tag: '4.5mm (.177) Multi-Shot PCP',
+          name: 'Kral Puncher S Synthetic 4.5mm (.177) PCP',
+          price: 'R8,000',
+          why: 'Under-5.5mm (.177) calibre: 100% licence-exempt under SA Firearms Control Act at full PCP velocity.',
+          url: 'https://www.badgerairsport.co.za/product-page/kral-puncher-s-synthetic-pcp-4-5mm'
+        },
+        {
+          tag: 'Browse All .177 Options',
+          name: '4.5mm (.177) Spring, CO2 & PCP Air Rifles',
+          price: 'From R2,650',
+          why: 'Ideal for 10m to 50m target shooting, HFT/FT competition and backyard training with no SAPS licence required.',
+          url: 'https://www.badgerairsport.co.za/category/air-rifles'
+        }
+      ],
+      mid: [
+        {
+          tag: 'Custom .177 Order / Conversion',
+          name: '4.5mm (.177) Match & HFT PCP Configurations',
+          price: 'R10,500 to R28,000',
+          why: 'Ask Wynand on WhatsApp for current 4.5mm (.177) barrel kits and HFT-ready regulated rifles in stock.',
+          url: 'https://www.badgerairsport.co.za/category/pcp-air-rifles'
+        },
+        {
+          tag: '4.5mm Multi-Shot Ready',
+          name: 'Kral Puncher S 4.5mm (.177) + FFP Scope Package',
+          price: 'R8,000 + Optics',
+          why: 'Pair a licence-exempt 4.5mm PCP with JSB Exact 8.44gr / 10.34gr Heavy pellets for flat 50m groups.',
+          url: 'https://www.badgerairsport.co.za/product-page/kral-puncher-s-synthetic-pcp-4-5mm'
+        }
+      ],
+      flagship: [
+        {
+          tag: 'FT / Benchrest .177 Consultation',
+          name: 'Competition 4.5mm (.177) FT & WRABF 25m Rigs',
+          price: 'Custom Spec',
+          why: 'We supply and tune 4.5mm (.177) FX, Weihrauch, Air Arms and Daystate target setups with Ginklas coaxial rests.',
+          url: 'https://www.badgerairsport.co.za/product-page/ginklas-prestige-front-rest'
+        },
+        {
+          tag: '50m Randburg Testing',
+          name: 'Book a 50m Range Consultation in Northcliff',
+          price: 'Northcliff CC',
+          why: 'Test optics, rests and pellet batch consistency at our 50m outdoor range at Northcliff Country Club, Randburg.',
+          url: 'https://www.badgerairsport.co.za/shootingrange'
+        }
+      ]
+    }
+  };
+
+  function formatPriceHtml(priceStr) {
+    const idx = priceStr.indexOf(' (');
+    if (idx === -1) {
+      return `<div class="rec-price">${priceStr}</div>`;
+    }
+    const main = priceStr.slice(0, idx);
+    const note = priceStr.slice(idx + 2, priceStr.endsWith(')') ? -1 : undefined);
+    return `<div class="rec-price">${main}</div><span class="rec-price-note">${note}</span>`;
+  }
+
+  function pick(group, val, btn) {
+    state[group] = val;
+    btn.parentElement.querySelectorAll('.opt-btn').forEach(b => {
+      const active = b === btn;
+      b.classList.toggle('selected', active);
+      b.setAttribute('aria-checked', active ? 'true' : 'false');
+      b.setAttribute('tabindex', active ? '0' : '-1');
+    });
+    render();
+  }
+
+  function render() {
+    const disc = catalog[state.discipline];
+    const items = disc[state.budget] || disc.mid;
+    const budgetNames = {
+      entry: 'R7k to R14.5k',
+      mid: 'R18k to R28.5k',
+      flagship: 'R29k to R66k'
+    };
+
+    document.getElementById('match-summary-badge').textContent = disc.label + ' · ' + budgetNames[state.budget];
+
+    const cardsHtml = items.map((item, idx) => `
+      <div class="rec-item${idx === 0 ? ' primary' : ''}">
+        <div>
+          <div class="rec-tag">${item.tag}</div>
+          <div class="rec-name">${item.name}</div>
+          ${formatPriceHtml(item.price)}
+          <p class="rec-why">${item.why}</p>
+        </div>
+        <a class="rec-link" href="${item.url}" target="_top">
+          <span>View Live Stock &amp; Specs</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+      </div>
+    `).join('');
+    document.getElementById('rec-cards').innerHTML = cardsHtml;
+
+    const fcaBox = document.getElementById('fca-box');
+    const fcaTitle = document.getElementById('fca-title');
+    const fcaEl = document.getElementById('fca-note');
+
+    if (state.discipline === 'exempt') {
+      fcaBox.className = 'bas-legal-box exempt';
+      fcaTitle.textContent = 'Licence-Exempt Under SA Firearms Control Act (Under 5.5mm)';
+      fcaEl.innerHTML = 'Air rifles strictly under <strong>5.5mm calibre</strong> (4.5mm / .177 and 5.0mm / .20) are exempt from SAPS firearm licensing at any muzzle energy under Act 60 of 2000.';
+    } else {
+      fcaBox.className = 'bas-legal-box licence';
+      fcaTitle.textContent = 'SA Firearms Control Act Notice (5.5mm+ Over 8 Joules)';
+      fcaEl.innerHTML = 'High-power <strong>5.5mm (.22)</strong> PCP rifles exceeding <strong>8 Joules (5.90 FPE)</strong> fall under Act 60 of 2000 licensing provisions. Need a licence-exempt high-power alternative? Select <strong>4.5mm (.177) Licence-Exempt Setup</strong> in Step 1.';
+    }
+
+    const recNames = items.map(i => `${i.name} (${i.price})`).join(' OR ');
+    const waText = [
+      'Hi Wynand / Badger Air Sport! I used your 3-Step PCP Rig Finder:',
+      '- Discipline: ' + disc.label,
+      '- Budget Tier: ' + budgetNames[state.budget],
+      '- Setup Needed: ' + state.rig,
+      '- Matched Rifles: ' + recNames,
+      'Please advise on live stock & your best matched rig recommendation!'
+    ].join('\n');
+
+    document.getElementById('wa-cta').href = 'https://wa.me/27816050700?text=' + encodeURIComponent(waText);
+    notifyHeight();
+  }
+
+  function notifyHeight() {
+    try {
+      const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+      window.parent.postMessage({ type: 'bas-resize', height: h }, '*');
+    } catch (e) {}
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const activeEl = document.activeElement;
+    if (!activeEl || activeEl.getAttribute('role') !== 'radio') return;
+    const groupEl = activeEl.parentElement;
+    if (!groupEl) return;
+    const btns = Array.from(groupEl.querySelectorAll('.opt-btn'));
+    const idx = btns.indexOf(activeEl);
+    if (idx === -1) return;
+
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % btns.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + btns.length) % btns.length;
+    if (nextIdx !== -1) {
+      e.preventDefault();
+      btns[nextIdx].click();
+      btns[nextIdx].focus();
+    }
+  });
+
+  window.addEventListener('load', () => {
+    render();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => notifyHeight());
+      ro.observe(document.body);
+    }
+  });
+</script>
+</body>
+</html>

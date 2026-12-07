@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air Rifle Slug &amp; Pellet Twist-Rate Stability Calculator | Badger Air Sport</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-primary: #0f1216;
+      --bg-card: #171b22;
+      --bg-panel: #11151b;
+      --bg-input: #0b0e12;
+      --bg-elevated: #1e242e;
+      --border: #2a313d;
+      --border-subtle: #222833;
+      --border-hover: #3d4758;
+      --border-focus: #e59819;
+      --accent: #e59819;
+      --accent-hover: #f5ad32;
+      --accent-subtle: rgba(229, 152, 25, 0.12);
+      --accent-border: rgba(229, 152, 25, 0.38);
+      --text-main: #f3f5f8;
+      --text-secondary: #d5dbe6;
+      --text-muted: #9ba3b0;
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.11);
+      --success-border: rgba(52, 211, 153, 0.36);
+      --success-text: #bcf4de;
+      --success-meta: #72e3b9;
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.11);
+      --warning-border: rgba(251, 191, 36, 0.38);
+      --warning-text: #feebb4;
+      --warning-meta: #fcd468;
+      --alert: #f5ad32;
+      --alert-bg: #301f04;
+      --alert-border: rgba(245, 173, 50, 0.48);
+      --alert-text: #fde6bc;
+      --alert-meta: #f9c870;
+      --neutral-bg: rgba(155, 163, 176, 0.08);
+      --neutral-border: rgba(155, 163, 176, 0.28);
+      --radius: 12px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --radius-xs: 5px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(229, 152, 25, 0.3);
+      color: var(--text-main);
+    }
+
+    html {
+      scrollbar-color: #2f3746 #0f1216;
+      scrollbar-width: thin;
+    }
+
+    body {
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bas-widget {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Header */
+    .bas-header {
+      background: linear-gradient(135deg, #1a2029 0%, #11151b 100%);
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px 20px;
+    }
+
+    .bas-title-wrap {
+      flex: 1 1 480px;
+      min-width: 0;
+    }
+
+    .bas-title-wrap h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    /* Pure CSS precision reticle icon (Wix WAF-safe: zero inline vector tags or data URIs) */
+    .bas-reticle-icon {
+      position: relative;
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-reticle-icon::before,
+    .bas-reticle-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .bas-reticle-icon::before {
+      top: 50%;
+      left: 2px;
+      right: 2px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .bas-reticle-icon::after {
+      left: 50%;
+      top: 2px;
+      bottom: 2px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .bas-subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+      max-width: 68ch;
+    }
+
+    .bas-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    /* Focus rings */
+    .bas-unit-btn:focus-visible,
+    .bas-btn:focus-visible,
+    .bas-input:focus-visible,
+    .bas-select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Body & Grid */
+    .bas-body {
+      padding: 24px 28px;
+    }
+
+    .bas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .bas-form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-field {
+      min-width: 0;
+    }
+
+    .bas-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .bas-row-2 > div {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .bas-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 12px;
+      margin-bottom: 8px;
+    }
+
+    .bas-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bas-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-input-group {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .bas-input,
+    .bas-select {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      caret-color: var(--accent);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .bas-input:hover,
+    .bas-select:hover {
+      border-color: var(--border-hover);
+    }
+
+    .bas-input:focus,
+    .bas-select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    /* Pure CSS select chevron wrapper */
+    .bas-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .bas-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-muted);
+      border-bottom: 2px solid var(--text-muted);
+      transform: translateY(-65%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .bas-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 38px;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+
+    /* Segmented Unit Toggle (4px inset) */
+    .bas-unit-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+
+    .bas-unit-btn {
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-xs);
+      color: var(--text-muted);
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+      min-height: 32px;
+    }
+
+    .bas-unit-btn:hover:not(.active) {
+      color: var(--text-main);
+      background: rgba(243, 245, 248, 0.05);
+    }
+
+    .bas-unit-btn.active {
+      background: var(--accent);
+      color: var(--bg-input);
+    }
+
+    /* Single-Bay Readout Panel */
+    .bas-results-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bas-kpi-item {
+      min-width: 0;
+    }
+
+    .bas-kpi-item + .bas-kpi-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 16px;
+    }
+
+    .bas-kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .bas-kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .bas-kpi-item.primary .bas-kpi-val {
+      color: var(--accent);
+    }
+
+    .bas-kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-kpi-sub strong {
+      color: var(--text-secondary);
+    }
+
+    /* Stability Meter */
+    .bas-meter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bas-meter-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 14px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-meter-header strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .bas-meter-bar {
+      position: relative;
+      height: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bas-meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f5ad32 0%, #fbbf24 38%, #34d399 68%);
+      width: 0%;
+      border-radius: 999px;
+      transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Flattened 100m DOPE Telemetry Strip (1px hairline seams, zero nested card) */
+    .bas-dope-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-dope-item {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bas-dope-item + .bas-dope-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 12px;
+    }
+
+    .bas-dope-label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .bas-dope-val {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Single Tinted Diagnostic Verdict Box */
+    .bas-status-box {
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      border: 1px solid;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .bas-status-box.optimal {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .bas-status-box.marginal {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .bas-status-box.unstable {
+      background: var(--alert-bg);
+      border-color: var(--alert-border);
+    }
+
+    .bas-status-box.neutral {
+      background: var(--neutral-bg);
+      border-color: var(--neutral-border);
+    }
+
+    .bas-status-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Pure CSS semantic status icon */
+    .bas-status-mark {
+      position: relative;
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .bas-status-box.optimal .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 2px;
+      width: 4px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(42deg);
+    }
+
+    .bas-status-box.marginal .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 2.5px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      border-radius: 999px;
+      transform: translateX(-50%);
+    }
+
+    .bas-status-box.marginal .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-status-box.unstable .bas-status-mark::before,
+    .bas-status-box.unstable .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 999px;
+    }
+
+    .bas-status-box.unstable .bas-status-mark::before {
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    .bas-status-box.unstable .bas-status-mark::after {
+      transform: translate(-50%, -50%) rotate(-45deg);
+    }
+
+    .bas-status-box.neutral .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 2.5px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-status-box.neutral .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2.5px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      border-radius: 999px;
+      transform: translateX(-50%);
+    }
+
+    .bas-status-box.optimal .bas-status-title {
+      color: var(--success);
+    }
+
+    .bas-status-box.marginal .bas-status-title {
+      color: var(--warning);
+    }
+
+    .bas-status-box.unstable .bas-status-title {
+      color: var(--alert);
+    }
+
+    .bas-status-box.neutral .bas-status-title {
+      color: var(--text-secondary);
+    }
+
+    .bas-status-desc {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-status-box.optimal .bas-status-desc {
+      color: var(--success-text);
+    }
+
+    .bas-status-box.marginal .bas-status-desc {
+      color: var(--warning-text);
+    }
+
+    .bas-status-box.unstable .bas-status-desc {
+      color: var(--alert-text);
+    }
+
+    .bas-status-box.neutral .bas-status-desc {
+      color: var(--text-muted);
+    }
+
+    /* Product CTA Strip */
+    .bas-cta-strip {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .bas-cta-text {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .bas-cta-text strong {
+      color: var(--text-main);
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .bas-cta-text span {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      display: block;
+      margin-top: 2px;
+      max-width: 66ch;
+    }
+
+    .bas-cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bas-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent);
+      color: var(--bg-input);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1.25;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .bas-btn:hover {
+      background: var(--accent-hover);
+      color: var(--bg-input);
+    }
+
+    /* Pure CSS button chevron arrow */
+    .bas-arrow {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+
+    .bas-btn.secondary {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .bas-btn.secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    @media (pointer: coarse) {
+      .bas-btn,
+      .bas-input,
+      .bas-select {
+        min-height: 44px;
+      }
+      .bas-unit-btn {
+        min-height: 36px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .bas-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .bas-header,
+      .bas-body {
+        padding: 20px;
+      }
+    }
+
+    /* Wix 320px to 560px Mobile & Iframe Adaptation */
+    @media (max-width: 560px) {
+      html,
+      body {
+        padding: 0;
+        margin: 0;
+        overflow-x: hidden;
+      }
+
+      .bas-widget {
+        border-radius: 12px;
+        box-shadow: none;
+      }
+
+      .bas-header {
+        padding: 16px 14px;
+        gap: 10px;
+      }
+
+      .bas-title-wrap {
+        flex: 1 1 100%;
+      }
+
+      .bas-body {
+        padding: 14px;
+      }
+
+      .bas-form-col {
+        gap: 14px;
+      }
+
+      .bas-row-2 {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .bas-input,
+      .bas-select {
+        font-size: max(16px, 0.95rem);
+        padding: 10px 12px;
+      }
+
+      .bas-select {
+        padding-right: 34px;
+      }
+
+      .bas-unit-toggle {
+        padding: 4px;
+        gap: 4px;
+      }
+
+      .bas-unit-btn {
+        padding: 7px 9px;
+      }
+
+      .bas-results-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .bas-kpi-grid {
+        gap: 12px;
+        padding-bottom: 14px;
+      }
+
+      .bas-kpi-item + .bas-kpi-item {
+        padding-left: 12px;
+      }
+
+      .bas-kpi-val {
+        font-size: 1.35rem;
+      }
+
+      .bas-meter-section {
+        padding-bottom: 14px;
+      }
+
+      .bas-dope-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding-bottom: 14px;
+      }
+
+      .bas-dope-item {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .bas-dope-item + .bas-dope-item {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 8px;
+      }
+
+      .bas-dope-val {
+        margin-top: 0;
+      }
+
+      .bas-status-box {
+        padding: 12px 14px;
+      }
+
+      .bas-cta-strip {
+        margin-top: 16px;
+        padding-top: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .bas-cta-text {
+        flex: 0 0 auto;
+      }
+
+      .bas-cta-links {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .bas-btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bas-meter-fill {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bas-widget" id="bas-twist-widget">
+  <div class="bas-header">
+    <div class="bas-title-wrap">
+      <h2>
+        <span class="bas-reticle-icon" aria-hidden="true"></span>
+        <span>Air Rifle Slug &amp; Pellet Twist-Rate Stability Matcher</span>
+      </h2>
+      <p class="bas-subtitle">Check Miller gyroscopic stability (Sg), spin RPM, and 100m Highveld vs. coastal ballistics for FX, Daystate, RTI, and AirMaks barrels.</p>
+    </div>
+    <span class="bas-badge">Badger Air Sport Pro Tool</span>
+  </div>
+
+  <div class="bas-body">
+    <div class="bas-grid">
+      <!-- INPUTS -->
+      <div class="bas-form-col">
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="slug-preset">Slug or Heavy Pellet Preset (.22 / 5.5mm)</label>
+            <span class="bas-hint">Loads weight, length &amp; BC</span>
+          </div>
+          <div class="bas-select-wrap">
+            <select class="bas-select" id="slug-preset" onchange="applySlugPreset()">
+              <option value="">Custom slug or pellet specs</option>
+              <option value="30.0|8.72|0.170|https://www.badgerairsport.co.za/product-page/forge-field-apex-hp-2175-30gr-boat-tail-slugs-200-pcs|Forge &amp; Field Apex HP 30gr (.2175)">Forge &amp; Field Apex HP .2175 Boat-Tail · 30.0 gr (8.72mm · 0.170 BC)</option>
+              <option value="33.0|9.72|0.188|https://www.badgerairsport.co.za/product-page/forge-field-apex-hp-2175-33gr-boat-tail-slugs-200-pcs|Forge &amp; Field Apex HP 33gr (.2175)">Forge &amp; Field Apex HP .2175 Boat-Tail · 33.0 gr (9.72mm · 0.188 BC)</option>
+              <option value="36.0|10.53|0.195|https://www.badgerairsport.co.za/product-page/forge-field-apex-hp-2175-36gr-boat-tail-slugs-200-pcs|Forge &amp; Field Apex HP 36gr (.2175)">Forge &amp; Field Apex HP .2175 Boat-Tail · 36.0 gr (10.53mm · 0.195 BC)</option>
+              <option value="38.0|11.14|0.210|https://www.badgerairsport.co.za/product-page/forge-field-apex-hp-2175-38gr-boat-tail-slugs-200-pcs|Forge &amp; Field Apex HP 38gr (.2175)">Forge &amp; Field Apex HP .2175 Boat-Tail · 38.0 gr (11.14mm · 0.210 BC)</option>
+              <option value="40.0|11.25|0.235|https://www.badgerairsport.co.za/product-page/forge-field-apex-elr-2175-40gr-boat-tail-slugs-200-pcs|Forge &amp; Field Apex ELR 40gr (.2175)">Forge &amp; Field Apex ELR .2175 Solid Boat-Tail · 40.0 gr (11.25mm · 0.235 BC)</option>
+              <option value="25.0|7.2|0.082|https://www.badgerairsport.co.za/product-page/h-n-slug-hpii-217-25gr-200s|H&amp;N Slug HP II 25gr">H&amp;N Slug HP II (.217 / .218) · 25.0 gr (7.2mm · 0.082 BC)</option>
+              <option value="27.0|7.7|0.088|https://www.badgerairsport.co.za/product-page/hn-slug-hp-ii-22-27gr|H&amp;N Slug HP II 27gr" selected>H&amp;N Slug HP II (.217 / .218) · 27.0 gr (7.7mm · 0.088 BC)</option>
+              <option value="30.0|8.4|0.095|https://www.badgerairsport.co.za/product-page/hn-slug-sampler-pack-217-cal-5-51mm-30pcs-each-21gr-23gr-25gr-27gr-30gr|H&amp;N Slug Sampler Pack 21-30gr">H&amp;N Slug HP II · 30.0 gr (8.4mm · 0.095 BC)</option>
+              <option value="33.0|9.1|0.108|https://www.badgerairsport.co.za/product-page/h-n-precision-slug-22-caliber-33gr-217|H&amp;N Precision Slug 33gr">H&amp;N Precision Heavy Slug · 33.0 gr (9.1mm · 0.108 BC)</option>
+              <option value="39.0|10.3|0.128|https://www.badgerairsport.co.za/product-page/delta-force-lood-pille-2175-39gr-slug|Delta Force Lood Pille 39gr Slug">Delta Force Lood Pille .2175 · 39.0 gr (10.3mm · 0.128 BC)</option>
+              <option value="40.1|10.5|0.134|https://www.badgerairsport.co.za/product-page/airmarksman-ace-target-slugs-22-cal-125-tin-0-2175-40-1-grain-418577|AirMarksman Ace Target 40.1gr Slug">AirMarksman Ace Target Slug .2175 · 40.1 gr (10.5mm · 0.134 BC)</option>
+              <option value="25.39|8.7|0.055|https://www.badgerairsport.co.za/product-page/jsb-exact-jumbo-monster-redesigned-5-52mm-25-39gr|JSB Monster Redesigned 25.39gr">JSB Monster Redesigned Pellet · 25.39 gr (8.7mm · 0.055 BC)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="liner-preset">Barrel or FX STX Liner Twist Rate</label>
+            <span class="bas-hint">Faster twist stabilizes longer slugs</span>
+          </div>
+          <div class="bas-select-wrap">
+            <select class="bas-select" id="liner-preset" onchange="applyLinerPreset()">
+              <option value="16">FX STX Superior Heavy Slug Liner · 1:16&quot; Twist (Fastest)</option>
+              <option value="17.7" selected>Daystate ART / Lothar Walther / FX Heavy · 1:17.7&quot; Twist</option>
+              <option value="20">Medium Hybrid Slug / Pellet Liner · 1:20&quot; Twist</option>
+              <option value="24">FX STX Superior Standard Liner · 1:24&quot; Twist</option>
+              <option value="27">Traditional Smooth Twist Pellet Liner · 1:27&quot; Twist</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bas-row-2 bas-field">
+          <div>
+            <div class="bas-label-row">
+              <label class="bas-label" for="slug-weight">Weight (Grains)</label>
+              <span class="bas-hint" id="slug-weight-hint">1.750 g</span>
+            </div>
+            <input type="number" inputmode="decimal" step="0.1" min="5" max="150" class="bas-input" id="slug-weight" value="27.0" aria-describedby="slug-weight-hint" oninput="onSlugManualInput()" />
+          </div>
+          <div>
+            <div class="bas-label-row">
+              <label class="bas-label" for="slug-len">Length (mm)</label>
+              <span class="bas-hint" id="slug-len-hint">0.303 in</span>
+            </div>
+            <input type="number" inputmode="decimal" step="0.1" min="3" max="25" class="bas-input" id="slug-len" value="7.7" aria-describedby="slug-len-hint" oninput="onSlugManualInput()" />
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="slug-fps">Muzzle Velocity (Chronograph Speed)</label>
+            <span class="bas-hint" id="slug-vel-hint">286.5 m/s</span>
+          </div>
+          <div class="bas-input-group">
+            <input type="number" inputmode="decimal" step="5" min="100" max="1400" class="bas-input" id="slug-fps" value="940" aria-describedby="slug-vel-hint" oninput="calculateStability()" />
+            <div class="bas-unit-toggle" role="group" aria-label="Muzzle velocity unit">
+              <button type="button" class="bas-unit-btn active" id="btn-vel-fps" aria-pressed="true" onclick="setTwistVelUnit('fps')">FPS</button>
+              <button type="button" class="bas-unit-btn" id="btn-vel-ms" aria-pressed="false" onclick="setTwistVelUnit('ms')">m/s</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="sa-altitude">South African Shooting Altitude</label>
+            <span class="bas-hint" id="alt-rho-hint">84% sea-level air density</span>
+          </div>
+          <div class="bas-select-wrap">
+            <select class="bas-select" id="sa-altitude" onchange="calculateStability()">
+              <option value="0.84" selected>Gauteng Highveld · Randburg (1,450m to 1,700m ASL)</option>
+              <option value="0.89">Free State / KZN Midlands (1,000m ASL)</option>
+              <option value="1.00">Coastal · Cape Town / Durban / Gqeberha (0m ASL)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">Gyroscopic Stability (Sg)</div>
+            <div class="bas-kpi-val" id="res-sg">2.93</div>
+            <div class="bas-kpi-sub">Target window: <strong>1.40 to 2.20</strong></div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Projectile Spin Rate</div>
+            <div class="bas-kpi-val" id="res-rpm">38,237</div>
+            <div class="bas-kpi-sub">Revolutions / Min (RPM)</div>
+          </div>
+        </div>
+
+        <div class="bas-meter-section">
+          <div class="bas-meter-header">
+            <span>Stability Band: <strong id="stab-band-label">Optimal Benchrest Stability</strong></span>
+            <span>G1 BC: <strong id="stab-bc-label">0.088</strong></span>
+          </div>
+          <div class="bas-meter-bar" aria-hidden="true">
+            <div class="bas-meter-fill" id="stab-meter-fill" style="width: 72.8%;"></div>
+          </div>
+        </div>
+
+        <div class="bas-dope-grid">
+          <div class="bas-dope-item">
+            <span class="bas-dope-label">Muzzle Energy</span>
+            <strong class="bas-dope-val" id="dope-fpe">53.0 FPE</strong>
+          </div>
+          <div class="bas-dope-item">
+            <span class="bas-dope-label">100m Retained</span>
+            <strong class="bas-dope-val" id="dope-100m-fpe">24.7 FPE</strong>
+          </div>
+          <div class="bas-dope-item">
+            <span class="bas-dope-label">100m Drop (50m)</span>
+            <strong class="bas-dope-val" id="dope-drop">-4.6 MIL (18&quot;)</strong>
+          </div>
+        </div>
+
+        <div class="bas-status-box optimal" id="stab-status-box">
+          <div class="bas-status-title">
+            <span class="bas-status-mark" aria-hidden="true"></span>
+            <span id="stab-status-title">Optimal Gyroscopic Stability (Sg = 2.93)</span>
+          </div>
+          <div class="bas-status-desc" id="stab-status-desc"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bas-cta-strip">
+      <div class="bas-cta-text">
+        <strong>Upgrade Your Slug Liner or Test Groups at Our 50m Randburg Range</strong>
+        <span>Stocked at Northcliff Country Club, Randburg: Forge &amp; Field Boat-Tail Slugs, FX STX Superior Heavy 1:16 Liners, H&amp;N, Delta Force &amp; AirMarksman.</span>
+      </div>
+      <div class="bas-cta-links">
+        <a href="https://www.badgerairsport.co.za/product-page/hn-slug-hp-ii-22-27gr" target="_top" class="bas-btn" id="cta-slug-btn">
+          <span id="cta-slug-label">Shop H&amp;N Slug HP II 27gr</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+        <a href="https://www.badgerairsport.co.za/product-page/fx-stx-superior-heavy-slug-liner-1-16-twist" target="_top" class="bas-btn secondary">FX 1:16 Heavy Slug Liner</a>
+        <a href="https://www.badgerairsport.co.za/product-page/hn-slug-sampler-pack-217-cal-5-51mm-30pcs-each-21gr-23gr-25gr-27gr-30gr" target="_top" class="bas-btn secondary">H&amp;N Slug Sampler Pack</a>
+        <a href="https://www.badgerairsport.co.za/shootingrange" target="_top" class="bas-btn secondary">Book 50m Range Lane</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SLUG_FALLBACK = {
+    url: 'https://www.badgerairsport.co.za/category/pellets',
+    label: 'Shop Slugs & Match Pellets'
+  };
+
+  let currentBC = 0.088;
+  let twistVelUnit = 'fps';
+
+  function applySlugPreset() {
+    const val = document.getElementById('slug-preset').value;
+    const btn = document.getElementById('cta-slug-btn');
+    const lbl = document.getElementById('cta-slug-label');
+    if (!val) {
+      btn.href = SLUG_FALLBACK.url;
+      lbl.textContent = SLUG_FALLBACK.label;
+      calculateStability();
+      return;
+    }
+    const [gr, len, bc, url, label] = val.split('|');
+    document.getElementById('slug-weight').value = gr;
+    document.getElementById('slug-len').value = len;
+    currentBC = parseFloat(bc);
+    btn.href = url;
+    lbl.textContent = 'Shop ' + label;
+    calculateStability();
+  }
+
+  function onSlugManualInput() {
+    const presetEl = document.getElementById('slug-preset');
+    if (presetEl.value) {
+      const [pGr, pLen] = presetEl.value.split('|').map(Number);
+      const curGr = parseFloat(document.getElementById('slug-weight').value);
+      const curLen = parseFloat(document.getElementById('slug-len').value);
+      if (isNaN(curGr) || isNaN(curLen) || Math.abs(curGr - pGr) > 0.05 || Math.abs(curLen - pLen) > 0.05) {
+        presetEl.value = '';
+        document.getElementById('cta-slug-btn').href = SLUG_FALLBACK.url;
+        document.getElementById('cta-slug-label').textContent = SLUG_FALLBACK.label;
+      }
+    }
+    calculateStability();
+  }
+
+  function applyLinerPreset() {
+    calculateStability();
+  }
+
+  function setTwistVelUnit(unit) {
+    if (twistVelUnit === unit) return;
+    const input = document.getElementById('slug-fps');
+    const val = parseFloat(input.value);
+    if (!isNaN(val) && val > 0) {
+      input.value = unit === 'ms' ? (val * 0.3048).toFixed(1) : Math.round(val / 0.3048);
+    }
+    twistVelUnit = unit;
+    document.getElementById('btn-vel-fps').classList.toggle('active', unit === 'fps');
+    document.getElementById('btn-vel-fps').setAttribute('aria-pressed', unit === 'fps' ? 'true' : 'false');
+    document.getElementById('btn-vel-ms').classList.toggle('active', unit === 'ms');
+    document.getElementById('btn-vel-ms').setAttribute('aria-pressed', unit === 'ms' ? 'true' : 'false');
+    calculateStability();
+  }
+
+  function calculateStability() {
+    const gr = parseFloat(document.getElementById('slug-weight').value);
+    const lenMm = parseFloat(document.getElementById('slug-len').value);
+    const rawVel = parseFloat(document.getElementById('slug-fps').value);
+    const twistIn = parseFloat(document.getElementById('liner-preset').value) || 17.7;
+    const relRho = parseFloat(document.getElementById('sa-altitude').value) || 0.84;
+
+    document.getElementById('slug-weight-hint').textContent = (!isNaN(gr) && gr > 0)
+      ? `${(gr / 15.4323584).toFixed(3)} g`
+      : 'Enter grains above 0';
+    document.getElementById('slug-len-hint').textContent = (!isNaN(lenMm) && lenMm > 0)
+      ? `${(lenMm / 25.4).toFixed(3)} in`
+      : 'Enter mm above 0';
+    document.getElementById('alt-rho-hint').textContent = `${Math.round(relRho * 100)}% sea-level air density`;
+    document.getElementById('stab-bc-label').textContent = currentBC.toFixed(3);
+
+    const sBox = document.getElementById('stab-status-box');
+    const sTitle = document.getElementById('stab-status-title');
+    const sDesc = document.getElementById('stab-status-desc');
+
+    if (isNaN(gr) || gr <= 0 || isNaN(lenMm) || lenMm <= 0 || isNaN(rawVel) || rawVel <= 0) {
+      document.getElementById('slug-vel-hint').textContent = (!isNaN(rawVel) && rawVel > 0)
+        ? (twistVelUnit === 'fps' ? `${(rawVel * 0.3048).toFixed(1)} m/s` : `${Math.round(rawVel / 0.3048)} FPS`)
+        : 'Enter speed above 0';
+
+      document.getElementById('res-sg').textContent = '0.00';
+      document.getElementById('res-rpm').textContent = '0';
+      document.getElementById('stab-band-label').textContent = 'Awaiting Input';
+      document.getElementById('stab-meter-fill').style.width = '0%';
+      document.getElementById('dope-fpe').textContent = '0.0 FPE';
+      document.getElementById('dope-100m-fpe').textContent = '0.0 FPE';
+      document.getElementById('dope-drop').textContent = '0.0 MIL';
+
+      sBox.className = 'bas-status-box neutral';
+      sTitle.textContent = 'Enter Projectile Specs & Velocity';
+      sDesc.textContent = 'Provide projectile weight, length, and muzzle velocity above zero to calculate Miller gyroscopic stability (Sg), spin rate, and 100m downrange ballistics.';
+      notifyHeight();
+      return;
+    }
+
+    const fps = twistVelUnit === 'fps' ? rawVel : rawVel / 0.3048;
+    const ms = fps * 0.3048;
+    document.getElementById('slug-vel-hint').textContent = twistVelUnit === 'fps'
+      ? `${ms.toFixed(1)} m/s`
+      : `${Math.round(fps)} FPS`;
+
+    const calIn = 0.2175;
+    const lenCal = (lenMm / 25.4) / calIn; // length in calibres
+    const twistCal = twistIn / calIn;      // twist in calibres per turn
+
+    // Miller Stability Formula with velocity & atmospheric density correction
+    const baseSg = (30 * gr) / (Math.pow(twistCal, 2) * Math.pow(calIn, 3) * lenCal * (1 + Math.pow(lenCal, 2)));
+    const velFactor = Math.pow(fps / 2800, 1 / 3);
+    const atmFactor = 1 / relRho; // thinner air at Highveld increases stability
+    // Hollow-point cup-base airgun slugs have forward CG shift factor (~1.22x over solid spire)
+    const sg = baseSg * velFactor * atmFactor * 1.22;
+
+    const rpm = Math.round((fps * 720) / twistIn);
+
+    document.getElementById('res-sg').textContent = sg.toFixed(2);
+    document.getElementById('res-rpm').textContent = rpm.toLocaleString();
+
+    const meterPct = Math.min(100, Math.max(5, (sg / 2.5) * 100));
+    document.getElementById('stab-meter-fill').style.width = meterPct.toFixed(1) + '%';
+
+    const fpe = (gr * fps * fps) / 450240;
+    const effBC = currentBC / relRho;
+    const v100m = fps * Math.exp(-328 / (effBC * 8200));
+    const fpe100m = (gr * v100m * v100m) / 450240;
+    const tof100 = 328 / ((fps + v100m) / 2);
+    const dropInches = 0.5 * 386.09 * Math.pow(tof100, 2) * 0.55; // relative to 50m zero
+    const dropMil = (dropInches * 2.54) / 10;
+
+    document.getElementById('dope-fpe').textContent = `${fpe.toFixed(1)} FPE`;
+    document.getElementById('dope-100m-fpe').textContent = `${fpe100m.toFixed(1)} FPE`;
+    document.getElementById('dope-drop').textContent = `-${dropMil.toFixed(1)} MIL (${Math.round(dropInches)}")`;
+
+    if (sg < 1.15) {
+      document.getElementById('stab-band-label').textContent = 'Under-Stabilized (Below 1.15)';
+      sBox.className = 'bas-status-box unstable';
+      sTitle.textContent = `Under-Stabilized (Sg = ${sg.toFixed(2)}) · Keyholing or Spiralling Likely`;
+      sDesc.innerHTML = `A ${lenMm}mm (${gr}gr) projectile is too long for a 1:${twistIn}" twist at ${Math.round(fps)} FPS. Upgrade to the <strong>FX STX Superior Heavy 1:16" Slug Liner</strong> or step down to a shorter 23gr to 27gr slug.`;
+    } else if (sg < 1.40) {
+      document.getElementById('stab-band-label').textContent = 'Marginal Stability (1.15 to 1.39)';
+      sBox.className = 'bas-status-box marginal';
+      sTitle.textContent = `Marginally Stabilized (Sg = ${sg.toFixed(2)}) · Wind & Velocity Sensitive`;
+      sDesc.textContent = `Stability sits between 1.15 and 1.40. It may group at 50m on the Highveld, but effective BC drops by ~15% out at 100m. Increase speed toward 950 FPS or switch to a 1:16" or 1:17.7" Heavy Liner.`;
+    } else {
+      document.getElementById('stab-band-label').textContent = 'Optimal Benchrest Stability';
+      sBox.className = 'bas-status-box optimal';
+      sTitle.textContent = `Optimal Gyroscopic Stability (Sg = ${sg.toFixed(2)})`;
+      sDesc.textContent = `Your 1:${twistIn}" twist stabilizes this ${gr}gr (${lenMm}mm) projectile cleanly at ${Math.round(fps)} FPS (${rpm.toLocaleString()} RPM), delivering full Ballistic Coefficient out to 100m+.`;
+    }
+    notifyHeight();
+  }
+
+  function notifyHeight() {
+    try {
+      const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+      window.parent.postMessage({ type: 'bas-resize', height: h }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', () => {
+    calculateStability();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => notifyHeight());
+      ro.observe(document.body);
+    }
+  });
+</script>
+</body>
+</html>

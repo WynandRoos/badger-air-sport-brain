@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://headless-frhwhvkavdp-wynandroos-140a.wix-site-host.com/sitemap.xml

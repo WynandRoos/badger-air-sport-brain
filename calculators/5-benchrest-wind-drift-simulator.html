@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchrest Wind Drift Clock &amp; Flag Simulator | Badger Air Sport</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-primary: #0f1216;
+      --bg-card: #171b22;
+      --bg-panel: #11151b;
+      --bg-input: #0b0e12;
+      --bg-elevated: #1e242e;
+      --border: #2a313d;
+      --border-subtle: #222833;
+      --border-focus: #e59819;
+      --accent: #e59819;
+      --accent-hover: #f5ad32;
+      --accent-subtle: rgba(229, 152, 25, 0.12);
+      --accent-border: rgba(229, 152, 25, 0.38);
+      --text-main: #f3f5f8;
+      --text-secondary: #d5dbe6;
+      --text-muted: #9ba3b0;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.1);
+      --info-border: rgba(56, 189, 248, 0.36);
+      --info-text: #bfeafd;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(229, 152, 25, 0.3);
+      color: var(--text-main);
+    }
+
+    html {
+      scrollbar-color: #2f3746 #0f1216;
+      scrollbar-width: thin;
+    }
+
+    body {
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bas-widget {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Header */
+    .bas-header {
+      background: linear-gradient(135deg, #1e242e 0%, #11151b 100%);
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px 20px;
+    }
+
+    .bas-title-wrap {
+      flex: 1 1 480px;
+      min-width: 0;
+    }
+
+    .bas-title-wrap h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    /* Pure CSS precision reticle icon (Wix WAF-safe) */
+    .bas-reticle-icon {
+      position: relative;
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-reticle-icon::before,
+    .bas-reticle-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+    }
+
+    .bas-reticle-icon::before {
+      top: 50%;
+      left: 2px;
+      right: 2px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .bas-reticle-icon::after {
+      left: 50%;
+      top: 2px;
+      bottom: 2px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .bas-subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+      max-width: 66ch;
+    }
+
+    /* Pure CSS Play / Pause geometric icon */
+    .bas-play-icon {
+      position: relative;
+      display: inline-block;
+      width: 10px;
+      height: 11px;
+      flex-shrink: 0;
+    }
+
+    .bas-btn[data-playing="true"] .bas-play-icon::before,
+    .bas-btn[data-playing="true"] .bas-play-icon::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 3px;
+      height: 11px;
+      background: currentColor;
+    }
+
+    .bas-btn[data-playing="true"] .bas-play-icon::before {
+      left: 1px;
+    }
+
+    .bas-btn[data-playing="true"] .bas-play-icon::after {
+      right: 1px;
+    }
+
+    .bas-btn[data-playing="false"] .bas-play-icon::before {
+      content: "";
+      position: absolute;
+      left: 1px;
+      top: 0;
+      width: 0;
+      height: 0;
+      border-top: 5.5px solid transparent;
+      border-bottom: 5.5px solid transparent;
+      border-left: 9px solid currentColor;
+    }
+
+    /* Controls Strip */
+    .bas-controls-bar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    .bas-field {
+      min-width: 0;
+    }
+
+    .bas-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 10px;
+      margin-bottom: 8px;
+    }
+
+    .bas-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bas-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-select {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 38px 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      text-overflow: ellipsis;
+      transition: border-color 150ms ease;
+    }
+
+    .bas-select:hover,
+    .bas-range-wrap:hover {
+      border-color: #3d4758;
+    }
+
+    .bas-select:focus {
+      border-color: var(--border-focus);
+      outline: none;
+    }
+
+    .bas-select:focus-visible,
+    .bas-range:focus-visible,
+    .bas-btn:focus-visible,
+    canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .bas-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .bas-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-muted);
+      border-bottom: 2px solid var(--text-muted);
+      transform: translateY(-65%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .bas-range-wrap {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      transition: border-color 150ms ease;
+    }
+
+    .bas-range {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      background: transparent;
+    }
+
+    /* Main Body & Simulation Grid */
+    .bas-body {
+      padding: 24px 28px;
+    }
+
+    .bas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .bas-results-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .bas-bay-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 12px;
+    }
+
+    .bas-section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .bas-canvas-well {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #scopeCanvas {
+      cursor: default;
+    }
+
+    /* Single-Bay Hairline KPI Grid (Zero side-tab borders, zero nested cards) */
+    .bas-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bas-kpi-item {
+      min-width: 0;
+    }
+
+    .bas-kpi-item + .bas-kpi-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 16px;
+    }
+
+    .bas-kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Pure CSS leading telemetry dots */
+    .bas-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-dot.impact {
+      background: var(--accent);
+    }
+
+    .bas-dot.hold {
+      border: 2px solid var(--info);
+      background: transparent;
+    }
+
+    .bas-kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .bas-kpi-val .bas-unit-inline {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0;
+    }
+
+    .bas-kpi-item.primary .bas-kpi-val {
+      color: var(--accent);
+    }
+
+    .bas-kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-kpi-sub strong {
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    /* Single Tinted Aerodynamic Physics Banner (Full 1px border, zero side-tab) */
+    .bas-legal-box {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--info-border);
+      background: var(--info-bg);
+    }
+
+    .bas-legal-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--info);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .bas-status-mark {
+      position: relative;
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-desc {
+      font-size: 0.85rem;
+      line-height: 1.48;
+      color: var(--info-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Buttons & CTA Strip */
+    .bas-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #0b0e12;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.76rem;
+      line-height: 1.25;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .bas-btn:hover {
+      background: var(--accent-hover);
+      color: #0b0e12;
+    }
+
+    .bas-btn.secondary {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .bas-btn.secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    .bas-arrow {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+
+    .bas-cta-strip {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .bas-cta-text {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .bas-cta-text strong {
+      color: var(--text-main);
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .bas-cta-text span {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .bas-cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (pointer: coarse) {
+      .bas-select,
+      .bas-range-wrap,
+      .bas-btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .bas-controls-bar {
+        grid-template-columns: 1fr;
+        padding: 18px 20px;
+        gap: 14px;
+      }
+      .bas-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .bas-header,
+      .bas-body {
+        padding: 20px;
+      }
+    }
+
+    /* Wix 320px-560px Mobile & Iframe Adaptation */
+    @media (max-width: 560px) {
+      html,
+      body {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-x: hidden;
+      }
+
+      .bas-widget {
+        border-radius: 12px;
+        box-shadow: none;
+      }
+
+      .bas-header {
+        padding: 16px 14px;
+        gap: 10px;
+      }
+
+      .bas-title-wrap {
+        flex: 1 1 100%;
+      }
+
+      .bas-title-wrap h2 {
+        font-size: 0.95rem;
+      }
+
+      .bas-subtitle {
+        font-size: 0.85rem;
+      }
+
+      .bas-header .bas-btn {
+        width: 100%;
+      }
+
+      .bas-controls-bar {
+        padding: 14px;
+        gap: 12px;
+      }
+
+      .bas-select {
+        font-size: 0.95rem;
+        padding: 10px 34px 10px 12px;
+      }
+
+      .bas-body {
+        padding: 14px;
+      }
+
+      .bas-grid {
+        gap: 14px;
+      }
+
+      .bas-results-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .bas-kpi-grid {
+        gap: 12px;
+        padding-bottom: 14px;
+      }
+
+      .bas-kpi-item + .bas-kpi-item {
+        padding-left: 12px;
+      }
+
+      .bas-kpi-val {
+        font-size: 1.35rem;
+      }
+
+      .bas-legal-box {
+        padding: 12px 13px;
+      }
+
+      .bas-cta-strip {
+        margin-top: 16px;
+        padding-top: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .bas-cta-text {
+        flex: 0 0 auto;
+      }
+
+      .bas-cta-links {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .bas-cta-links .bas-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bas-widget" id="bas-wind-widget">
+  <div class="bas-header">
+    <div class="bas-title-wrap">
+      <h2>
+        <span class="bas-reticle-icon" aria-hidden="true"></span>
+        <span>Benchrest Wind Drift Clock &amp; Flag Simulator</span>
+      </h2>
+      <p class="bas-subtitle">Tap any clock circle (12:00 to 11:00) or run the 360° tour to see how wind direction and right-hand barrel twist displace your pellet.</p>
+    </div>
+    <button type="button" id="playBtn" class="bas-btn" data-playing="true" onclick="toggleAutoPlay()">
+      <span class="bas-play-icon" aria-hidden="true"></span>
+      <span id="playBtnLabel">Pause 360° Wind Tour</span>
+    </button>
+  </div>
+
+  <div class="bas-controls-bar">
+    <div class="bas-field">
+      <div class="bas-label-row">
+        <label class="bas-label" for="selClock">Wind Clock</label>
+        <span class="bas-hint" id="lblClock">3:00 Full Crosswind (R to L)</span>
+      </div>
+      <div class="bas-select-wrap">
+        <select class="bas-select" id="selClock" onchange="onSelectClock(parseInt(this.value, 10))">
+          <option value="0">12:00 · Direct Headwind</option>
+          <option value="1">1:00 · Oblique Headwind (R to L)</option>
+          <option value="2">2:00 · Quartering Headwind (R to L)</option>
+          <option value="3" selected>3:00 · Full 90° Crosswind (R to L)</option>
+          <option value="4">4:00 · Quartering Tailwind (R to L)</option>
+          <option value="5">5:00 · Oblique Tailwind (R to L)</option>
+          <option value="6">6:00 · Direct Tailwind</option>
+          <option value="7">7:00 · Oblique Tailwind (L to R)</option>
+          <option value="8">8:00 · Quartering Tailwind (L to R)</option>
+          <option value="9">9:00 · Full 90° Crosswind (L to R)</option>
+          <option value="10">10:00 · Quartering Headwind (L to R)</option>
+          <option value="11">11:00 · Oblique Headwind (L to R)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bas-field">
+      <div class="bas-label-row">
+        <label class="bas-label" for="rngSpeed">Wind Speed</label>
+        <span class="bas-hint" id="lblSpeed">15 km/h (4.2 m/s) · 42° Ribbon</span>
+      </div>
+      <div class="bas-range-wrap">
+        <input class="bas-range" type="range" id="rngSpeed" min="3" max="35" value="15" oninput="updateSim()" />
+      </div>
+    </div>
+
+    <div class="bas-field">
+      <div class="bas-label-row">
+        <label class="bas-label" for="selRig">Distance &amp; Projectile</label>
+        <span class="bas-hint" id="lblRigBc">50m · BC 0.036</span>
+      </div>
+      <div class="bas-select-wrap">
+        <select class="bas-select" id="selRig" onchange="updateSim()">
+          <option value="25_light">25m Benchrest · .177 JSB Exact 8.44gr / 10.34gr (BC 0.031)</option>
+          <option value="50_heavy" selected>50m Benchrest · .22 JSB Jumbo Heavy 18.13gr (BC 0.036)</option>
+          <option value="50_monster">50m Benchrest · .22 JSB Monster Redesigned 25.39gr (BC 0.052)</option>
+          <option value="100_slug">100m Extreme Benchrest · .22 Heavy Slug 33gr to 40gr (BC 0.125)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="bas-body">
+    <div class="bas-grid">
+      <!-- Left Column: 12-Clock Wind Drift Chart -->
+      <div class="bas-results-panel">
+        <div class="bas-bay-header">
+          <h3 class="bas-section-title">360° Wind Clock Drift Chart</h3>
+          <span class="bas-hint">Tap any clock ring to inspect</span>
+        </div>
+        <div class="bas-canvas-well">
+          <canvas id="clockCanvas" width="540" height="540" aria-label="12-hour benchrest wind drift target chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right Column: Magnified Scope Reticle + 3 Staggered Flags + Single-Bay Readout -->
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-bay-header">
+          <h3 class="bas-section-title">Scope Hold-Off &amp; Staggered Flags</h3>
+          <span class="bas-hint">10m · 25m · 40m</span>
+        </div>
+        <div class="bas-canvas-well">
+          <canvas id="scopeCanvas" width="480" height="330" aria-label="Magnified scope target hold-off and animated wind flags"></canvas>
+        </div>
+
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">
+              <span class="bas-dot impact" aria-hidden="true"></span>
+              <span>Pellet Impact Shift</span>
+            </div>
+            <div class="bas-kpi-val" id="txtImpactMm">24.3 <span class="bas-unit-inline">mm</span></div>
+            <div class="bas-kpi-sub"><strong id="txtImpact">10:30 High-Left</strong></div>
+            <div class="bas-kpi-sub" id="txtImpactSub">Horizontal: 22.0 mm Left · Vertical: 10.3 mm Up</div>
+          </div>
+
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">
+              <span class="bas-dot hold" aria-hidden="true"></span>
+              <span>Required Hold-Off</span>
+            </div>
+            <div class="bas-kpi-val" id="txtHoldClock">4:30</div>
+            <div class="bas-kpi-sub"><strong id="txtHold">Hold 4:30 Low-Right</strong></div>
+            <div class="bas-kpi-sub" id="txtHoldSub">Place cyan ring on 10X bull</div>
+          </div>
+        </div>
+
+        <div class="bas-legal-box">
+          <div class="bas-legal-title">
+            <span class="bas-status-mark" aria-hidden="true"></span>
+            <span>Spin-Wind Physics (Right-Hand Twist Barrel)</span>
+          </div>
+          <div class="bas-legal-desc" id="txtPhysics"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bas-cta-strip">
+      <div class="bas-cta-text">
+        <strong>Practice Wind Reading on Our 50m Range in Randburg</strong>
+        <span>Test coaxial benchrest rests, match pellets, and flag reading at Northcliff Country Club, Randburg or chat on WhatsApp (081 605 0700).</span>
+      </div>
+      <div class="bas-cta-links">
+        <a href="https://www.badgerairsport.co.za/product-page/ginklas-prestige-front-rest" target="_top" class="bas-btn">
+          <span>Shop Ginklas Coaxial Rests</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+        <a href="https://www.badgerairsport.co.za/shootingrange" target="_top" class="bas-btn secondary">Visit Our 50m Range</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DISP_X = [0.00, -0.34, -0.56, -0.68, -0.54, -0.26, 0.00, 0.24, 0.44, 0.62, 0.48, 0.22];
+  const DISP_Y = [0.24, -0.18, -0.28, -0.44, -0.58, -0.48, -0.24, 0.18, 0.34, 0.56, 0.68, 0.62];
+
+  const CLOCK_NAMES = [
+    '12:00 Direct Headwind',
+    '1:00 Oblique Headwind',
+    '2:00 Quartering Headwind',
+    '3:00 Full Crosswind (R to L)',
+    '4:00 Quartering Tailwind',
+    '5:00 Oblique Tailwind',
+    '6:00 Direct Tailwind',
+    '7:00 Oblique Tailwind',
+    '8:00 Quartering Tailwind',
+    '9:00 Full Crosswind (L to R)',
+    '10:00 Quartering Headwind',
+    '11:00 Oblique Headwind'
+  ];
+
+  const IMPACT_LABELS = [
+    '6:00 Low', '10:00 High-Left', '10:00 High-Left', '10:30 High-Left',
+    '10:45 High-Left', '11:00 High-Left', '12:00 High', '4:00 Low-Right',
+    '4:00 Low-Right', '4:30 Low-Right', '5:00 Low-Right', '5:30 Low-Right'
+  ];
+
+  const HOLD_CLOCKS = [
+    '12:00', '4:00', '4:00', '4:30',
+    '4:45', '5:00', '6:00', '10:00',
+    '10:00', '10:30', '11:00', '11:30'
+  ];
+
+  const HOLD_LABELS = [
+    'Hold 12:00 High', 'Hold 4:00 Low-Right', 'Hold 4:00 Low-Right', 'Hold 4:30 Low-Right',
+    'Hold 4:45 Low-Right', 'Hold 5:00 Low-Right', 'Hold 6:00 Low', 'Hold 10:00 High-Left',
+    'Hold 10:00 High-Left', 'Hold 10:30 High-Left', 'Hold 11:00 High-Left', 'Hold 11:30 High-Left'
+  ];
+
+  const RIG_HINTS = {
+    '25_light': '25m · BC 0.031',
+    '50_heavy': '50m · BC 0.036',
+    '50_monster': '50m · BC 0.052',
+    '100_slug': '100m · BC 0.125'
+  };
+
+  const PHYSICS_NOTES = [
+    '12:00 Headwind increases aerodynamic drag and flight time, dropping the pellet straight low to 6:00.',
+    '1:00 Wind pushes the pellet Left while clockwise right-hand barrel twist generates upward Magnus lift toward 10:00.',
+    '2:00 Wind combines strong Right-to-Left drift with right-hand spin aerodynamic lift, grouping at 10:00 High-Left.',
+    '3:00 Full Crosswind (R to L): Peak horizontal Left push plus upward Magnus lift on a right-hand twist barrel sends impact to 10:30 High-Left.',
+    '4:00 Quartering Tailwind: Upward Magnus lift from R-to-L crosswind stacks with tailwind lift, pushing impact high-left to 10:45.',
+    '5:00 Oblique Tailwind: Primarily tailwind vertical lift with mild R-to-L drift, landing at 11:00 High-Left.',
+    '6:00 Direct Tailwind reduces relative air drag and slightly lifts the trajectory straight high to 12:00.',
+    '7:00 Oblique Tailwind: L-to-R downward Magnus force is partly offset by tailwind lift, leaving a modest 4:00 Low-Right shift.',
+    '8:00 Quartering Wind (L to R): Pushes the pellet Right while clockwise right-hand spin forces the nose down toward 4:00 Low-Right.',
+    '9:00 Full Crosswind (L to R): Peak horizontal Right push plus downward Magnus drop on a right-hand twist barrel sends impact to 4:30 Low-Right.',
+    '10:00 Quartering Headwind (L to R): Downward Magnus drop stacks with headwind drag drop, diving impact deep to 5:00 Low-Right.',
+    '11:00 Oblique Headwind: Primarily headwind drag drop combined with mild L-to-R drift and Magnus drop, landing at 5:30 Low-Right.'
+  ];
+
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let activeClock = 3;
+  let autoPlay = !prefersReducedMotion;
+  let animTick = 0;
+  let lastSwitch = performance.now();
+
+  const clockCanvas = document.getElementById('clockCanvas');
+  const ctxClock = clockCanvas.getContext('2d');
+  const scopeCanvas = document.getElementById('scopeCanvas');
+  const ctxScope = scopeCanvas.getContext('2d');
+
+  function syncPlayBtn() {
+    const btn = document.getElementById('playBtn');
+    const lbl = document.getElementById('playBtnLabel');
+    btn.setAttribute('data-playing', autoPlay ? 'true' : 'false');
+    lbl.textContent = autoPlay ? 'Pause 360° Wind Tour' : 'Resume 360° Wind Tour';
+  }
+
+  clockCanvas.addEventListener('click', (e) => {
+    const rect = clockCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const scaleX = clockCanvas.width / rect.width;
+    const scaleY = clockCanvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const cx = 270, cy = 270, ringR = 205;
+    for (let i = 0; i < 12; i++) {
+      const rad = (-90 + i * 30) * Math.PI / 180;
+      const x = cx + Math.cos(rad) * ringR;
+      const y = cy + Math.sin(rad) * ringR;
+      if (Math.hypot(mx - x, my - y) <= 44) {
+        autoPlay = false;
+        syncPlayBtn();
+        setClock(i);
+        break;
+      }
+    }
+  });
+
+  function onSelectClock(idx) {
+    autoPlay = false;
+    syncPlayBtn();
+    setClock(idx);
+  }
+
+  function toggleAutoPlay() {
+    autoPlay = !autoPlay;
+    syncPlayBtn();
+    lastSwitch = performance.now();
+  }
+
+  function setClock(idx) {
+    const cleanIdx = (isNaN(idx) || idx < 0 || idx > 11) ? 3 : idx;
+    activeClock = cleanIdx;
+    document.getElementById('selClock').value = String(cleanIdx);
+    document.getElementById('lblClock').textContent = CLOCK_NAMES[cleanIdx];
+    updateSim();
+  }
+
+  function drawWindTriangle(ctx, cx, cy, r, clockIdx, fillHex) {
+    const rad = (-90 + clockIdx * 30) * Math.PI / 180;
+    const tipDist = r * 0.56;
+    const baseDist = r * 1.10;
+    const halfAng = 12 * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(rad) * tipDist, cy + Math.sin(rad) * tipDist);
+    ctx.lineTo(cx + Math.cos(rad - halfAng) * baseDist, cy + Math.sin(rad - halfAng) * baseDist);
+    ctx.lineTo(cx + Math.cos(rad + halfAng) * baseDist, cy + Math.sin(rad + halfAng) * baseDist);
+    ctx.closePath();
+    ctx.fillStyle = fillHex;
+    ctx.fill();
+    ctx.strokeStyle = '#0b0e12';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function updateSim() {
+    const rawSpeed = parseInt(document.getElementById('rngSpeed').value, 10);
+    const speed = isNaN(rawSpeed) ? 15 : Math.min(35, Math.max(3, rawSpeed));
+    const rig = document.getElementById('selRig').value;
+    const tailAngle = Math.min(85, Math.round(speed * 2.8));
+    document.getElementById('lblSpeed').textContent = `${speed} km/h (${(speed / 3.6).toFixed(1)} m/s) · ${tailAngle}° Ribbon`;
+    document.getElementById('lblRigBc').textContent = RIG_HINTS[rig] || '50m · BC 0.036';
+
+    let baseDriftMm = 22;
+    if (rig === '25_light') baseDriftMm = 11;
+    if (rig === '50_monster') baseDriftMm = 15;
+    if (rig === '100_slug') baseDriftMm = 78;
+
+    const scale = speed / 15.0;
+    const dxMm = Math.abs(DISP_X[activeClock] / 0.68 * baseDriftMm * scale);
+    const dyMm = Math.abs(DISP_Y[activeClock] / 0.68 * baseDriftMm * 0.65 * scale);
+    const totMm = Math.hypot(dxMm, dyMm);
+
+    document.getElementById('txtImpactMm').innerHTML = `${totMm.toFixed(1)} <span class="bas-unit-inline">mm</span>`;
+    document.getElementById('txtImpact').textContent = `${IMPACT_LABELS[activeClock]} (${totMm.toFixed(1)} mm)`;
+    const hDir = DISP_X[activeClock] < -0.02 ? 'Left' : (DISP_X[activeClock] > 0.02 ? 'Right' : 'Center');
+    const vDir = DISP_Y[activeClock] < -0.02 ? 'Up' : 'Down';
+    document.getElementById('txtImpactSub').textContent = `Horizontal: ${dxMm.toFixed(1)} mm ${hDir} · Vertical: ${dyMm.toFixed(1)} mm ${vDir}`;
+    document.getElementById('txtHoldClock').textContent = HOLD_CLOCKS[activeClock];
+    document.getElementById('txtHold').textContent = HOLD_LABELS[activeClock];
+    document.getElementById('txtPhysics').textContent = PHYSICS_NOTES[activeClock];
+    notifyHeight();
+  }
+
+  function renderFrame(now) {
+    if (!prefersReducedMotion) {
+      animTick += 0.06;
+    }
+    if (autoPlay && now - lastSwitch > 2100) {
+      lastSwitch = now;
+      setClock((activeClock + 1) % 12);
+    }
+
+    const rawSpeed = parseInt(document.getElementById('rngSpeed').value, 10);
+    const speed = isNaN(rawSpeed) ? 15 : rawSpeed;
+    const speedFactor = Math.min(1.25, Math.max(0.35, speed / 15.0));
+
+    // 1. Render Left Clock Chart
+    ctxClock.clearRect(0, 0, 540, 540);
+    const cx = 270, cy = 270, ringR = 205, miniR = 38;
+
+    ctxClock.save();
+    ctxClock.strokeStyle = '#2a313d';
+    ctxClock.setLineDash([5, 5]);
+    ctxClock.lineWidth = 1.5;
+    ctxClock.beginPath();
+    ctxClock.arc(cx, cy, ringR, 0, Math.PI * 2);
+    ctxClock.stroke();
+    ctxClock.restore();
+
+    // Center Legend (pure canvas geometry + clean labels)
+    ctxClock.fillStyle = '#e59819';
+    ctxClock.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctxClock.textAlign = 'center';
+    ctxClock.fillText('HEAD WIND (12:00)', cx, cy - 135);
+    ctxClock.fillText('TAIL WIND (6:00)', cx, cy + 145);
+
+    ctxClock.fillStyle = '#f3f5f8';
+    ctxClock.font = '800 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctxClock.fillText('WIND DRIFT CHART', cx, cy - 32);
+
+    ctxClock.textAlign = 'left';
+    ctxClock.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+    // Legend Row 1: Wind Wedge
+    ctxClock.fillStyle = '#e59819';
+    ctxClock.beginPath();
+    ctxClock.moveTo(cx - 72, cy - 14);
+    ctxClock.lineTo(cx - 63, cy - 5);
+    ctxClock.lineTo(cx - 72, cy - 5);
+    ctxClock.closePath();
+    ctxClock.fill();
+    ctxClock.fillText('WIND DIRECTION', cx - 56, cy - 6);
+
+    // Legend Row 2: Pellet Impact Solid Dot
+    ctxClock.fillStyle = '#fbbf24';
+    ctxClock.beginPath();
+    ctxClock.arc(cx - 67.5, cy + 12, 5, 0, Math.PI * 2);
+    ctxClock.fill();
+    ctxClock.fillText('PELLET DISPLACEMENT', cx - 56, cy + 16);
+
+    // Legend Row 3: Hold-Off Ring
+    ctxClock.strokeStyle = '#38bdf8';
+    ctxClock.lineWidth = 1.8;
+    ctxClock.beginPath();
+    ctxClock.arc(cx - 67.5, cy + 32, 4.5, 0, Math.PI * 2);
+    ctxClock.stroke();
+    ctxClock.fillStyle = '#38bdf8';
+    ctxClock.fillText('HOLD-OFF POINT', cx - 56, cy + 36);
+
+    for (let i = 0; i < 12; i++) {
+      const rad = (-90 + i * 30) * Math.PI / 180;
+      const x = cx + Math.cos(rad) * ringR;
+      const y = cy + Math.sin(rad) * ringR;
+      const isAct = (i === activeClock);
+
+      if (isAct) {
+        ctxClock.fillStyle = 'rgba(229, 152, 25, 0.24)';
+        ctxClock.beginPath();
+        ctxClock.arc(x, y, miniR + 8, 0, Math.PI * 2);
+        ctxClock.fill();
+      }
+
+      ctxClock.fillStyle = isAct ? '#f3f5f8' : '#d5dbe6';
+      ctxClock.beginPath();
+      ctxClock.arc(x, y, miniR, 0, Math.PI * 2);
+      ctxClock.fill();
+
+      ctxClock.strokeStyle = '#707b8f';
+      ctxClock.lineWidth = 1;
+      ctxClock.beginPath();
+      ctxClock.moveTo(x - miniR, y);
+      ctxClock.lineTo(x + miniR, y);
+      ctxClock.moveTo(x, y - miniR);
+      ctxClock.lineTo(x, y + miniR);
+      ctxClock.stroke();
+
+      ctxClock.strokeStyle = isAct ? '#e59819' : '#2a313d';
+      ctxClock.lineWidth = isAct ? 3 : 2;
+      ctxClock.beginPath();
+      ctxClock.arc(x, y, miniR, 0, Math.PI * 2);
+      ctxClock.stroke();
+
+      drawWindTriangle(ctxClock, x, y, miniR, i, isAct ? '#e59819' : '#2e3542');
+
+      const hx = x - DISP_X[i] * miniR * 0.72 * speedFactor;
+      const hy = y - DISP_Y[i] * miniR * 0.72 * speedFactor;
+      ctxClock.strokeStyle = '#1f83b3';
+      ctxClock.lineWidth = 1.6;
+      ctxClock.beginPath();
+      ctxClock.arc(hx, hy, 4, 0, Math.PI * 2);
+      ctxClock.stroke();
+
+      const dx = x + DISP_X[i] * miniR * 0.72 * speedFactor;
+      const dy = y + DISP_Y[i] * miniR * 0.72 * speedFactor;
+      ctxClock.fillStyle = '#0b0e12';
+      ctxClock.beginPath();
+      ctxClock.arc(dx, dy, isAct ? 6.5 : 5, 0, Math.PI * 2);
+      ctxClock.fill();
+      if (isAct) {
+        ctxClock.strokeStyle = '#e59819';
+        ctxClock.lineWidth = 2;
+        ctxClock.stroke();
+      }
+    }
+
+    // 2. Render Right Scope & Staggered Flags Canvas
+    ctxScope.clearRect(0, 0, 480, 330);
+    const scx = 140, scy = 165, sr = 112;
+
+    ctxScope.fillStyle = '#f3f5f8';
+    ctxScope.beginPath();
+    ctxScope.arc(scx, scy, sr, 0, Math.PI * 2);
+    ctxScope.fill();
+
+    [0.25, 0.55, 0.85].forEach(f => {
+      ctxScope.strokeStyle = '#b5bece';
+      ctxScope.lineWidth = 1;
+      ctxScope.beginPath();
+      ctxScope.arc(scx, scy, sr * f, 0, Math.PI * 2);
+      ctxScope.stroke();
+    });
+
+    ctxScope.strokeStyle = '#4c5668';
+    ctxScope.lineWidth = 1.5;
+    ctxScope.beginPath();
+    ctxScope.moveTo(scx - sr, scy);
+    ctxScope.lineTo(scx + sr, scy);
+    ctxScope.moveTo(scx, scy - sr);
+    ctxScope.lineTo(scx, scy + sr);
+    ctxScope.stroke();
+
+    ctxScope.strokeStyle = '#e59819';
+    ctxScope.lineWidth = 3;
+    ctxScope.beginPath();
+    ctxScope.arc(scx, scy, sr, 0, Math.PI * 2);
+    ctxScope.stroke();
+
+    drawWindTriangle(ctxScope, scx, scy, sr, activeClock, '#e59819');
+
+    const bdx = scx + DISP_X[activeClock] * sr * 0.72 * speedFactor;
+    const bdy = scy + DISP_Y[activeClock] * sr * 0.72 * speedFactor;
+    const bhx = scx - DISP_X[activeClock] * sr * 0.72 * speedFactor;
+    const bhy = scy - DISP_Y[activeClock] * sr * 0.72 * speedFactor;
+
+    ctxScope.save();
+    ctxScope.setLineDash([4, 3]);
+    ctxScope.strokeStyle = '#c27f13';
+    ctxScope.lineWidth = 2;
+    ctxScope.beginPath();
+    ctxScope.moveTo(scx, scy);
+    ctxScope.lineTo(bdx, scy);
+    ctxScope.stroke();
+
+    ctxScope.strokeStyle = '#1f83b3';
+    ctxScope.beginPath();
+    ctxScope.moveTo(bdx, scy);
+    ctxScope.lineTo(bdx, bdy);
+    ctxScope.stroke();
+    ctxScope.restore();
+
+    // Hold-off cyan reticle ring
+    ctxScope.strokeStyle = '#1f83b3';
+    ctxScope.lineWidth = 2.6;
+    ctxScope.beginPath();
+    ctxScope.arc(bhx, bhy, 8, 0, Math.PI * 2);
+    ctxScope.stroke();
+
+    // Punched lead pellet impact hole
+    ctxScope.fillStyle = '#0b0e12';
+    ctxScope.beginPath();
+    ctxScope.arc(bdx, bdy, 9.5, 0, Math.PI * 2);
+    ctxScope.fill();
+    ctxScope.strokeStyle = '#e59819';
+    ctxScope.lineWidth = 2.4;
+    ctxScope.stroke();
+
+    // Right side of scopeCanvas: 3 Staggered Benchrest Flags (10m, 25m, 40m)
+    ctxScope.fillStyle = '#d5dbe6';
+    ctxScope.font = '700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctxScope.textAlign = 'left';
+    ctxScope.fillText('STAGGERED RANGE FLAGS', 284, 28);
+
+    const flags = [
+      { label: 'Flag 1: 10m (60% Drift)', y: 86, hue: '#34d399' },
+      { label: 'Flag 2: 25m (Apex Zone)', y: 176, hue: '#38bdf8' },
+      { label: 'Flag 3: 40m (Target Zone)', y: 266, hue: '#fbbf24' }
+    ];
+    const wave = Math.sin(animTick) * 5;
+    const dir = DISP_X[activeClock] < -0.02 ? -1 : (DISP_X[activeClock] > 0.02 ? 1 : 0.3);
+    const lift = Math.min(1, speed / 25.0);
+
+    flags.forEach((f, idx) => {
+      const fx = 342 + idx * 18;
+      ctxScope.fillStyle = f.hue;
+      ctxScope.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctxScope.fillText(f.label, 284, f.y - 26);
+
+      ctxScope.strokeStyle = '#9ba3b0';
+      ctxScope.lineWidth = 2.5;
+      ctxScope.beginPath();
+      ctxScope.moveTo(fx, f.y - 14);
+      ctxScope.lineTo(fx, f.y + 24);
+      ctxScope.stroke();
+
+      ctxScope.fillStyle = f.hue;
+      ctxScope.beginPath();
+      ctxScope.arc(fx, f.y - 10, 5, 0, Math.PI * 2);
+      ctxScope.fill();
+
+      ctxScope.strokeStyle = f.hue;
+      ctxScope.lineWidth = 3;
+      ctxScope.beginPath();
+      ctxScope.moveTo(fx, f.y - 10);
+      ctxScope.quadraticCurveTo(
+        fx + dir * (22 * lift + 6), f.y - 10 + (1 - lift) * 18 + wave * 0.5,
+        fx + dir * (44 * lift + 10), f.y - 10 + (1 - lift) * 28 - wave
+      );
+      ctxScope.stroke();
+    });
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  function notifyHeight() {
+    try {
+      const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+      window.parent.postMessage({ type: 'bas-resize', height: h }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', () => {
+    syncPlayBtn();
+    updateSim();
+    requestAnimationFrame(renderFrame);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => notifyHeight());
+      ro.observe(document.body);
+    }
+  });
+</script>
+</body>
+</html>

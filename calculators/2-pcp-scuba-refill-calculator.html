@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCP 300-Bar Scuba Cylinder Refill Calculator | Badger Air Sport</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-primary: #0f1216;
+      --bg-card: #171b22;
+      --bg-panel: #11151b;
+      --bg-input: #0b0e12;
+      --bg-elevated: #1e242e;
+      --border: #2a313d;
+      --border-subtle: #222833;
+      --border-hover: #3d4758;
+      --border-focus: #e59819;
+      --accent: #e59819;
+      --accent-hover: #f5ad32;
+      --accent-subtle: rgba(229, 152, 25, 0.12);
+      --accent-border: rgba(229, 152, 25, 0.38);
+      --text-main: #f3f5f8;
+      --text-secondary: #d5dbe6;
+      --text-muted: #9ba3b0;
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.11);
+      --success-border: rgba(52, 211, 153, 0.36);
+      --success-text: #bcf4de;
+      --success-meta: #72e3b9;
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.11);
+      --warning-border: rgba(251, 191, 36, 0.38);
+      --warning-text: #feebb4;
+      --warning-meta: #fcd468;
+      --neutral-bg: rgba(155, 163, 176, 0.08);
+      --neutral-border: rgba(155, 163, 176, 0.28);
+      --radius: 12px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --radius-xs: 5px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(229, 152, 25, 0.3);
+      color: var(--text-main);
+    }
+
+    html {
+      scrollbar-color: #2f3746 #0f1216;
+      scrollbar-width: thin;
+    }
+
+    body {
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bas-widget {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Header */
+    .bas-header {
+      background: linear-gradient(135deg, #1a2029 0%, #11151b 100%);
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px 20px;
+    }
+
+    .bas-title-wrap {
+      flex: 1 1 480px;
+      min-width: 0;
+    }
+
+    .bas-title-wrap h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    /* Pure CSS precision reticle icon (Wix WAF-safe: zero inline vector tags or data URIs) */
+    .bas-reticle-icon {
+      position: relative;
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-reticle-icon::before,
+    .bas-reticle-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .bas-reticle-icon::before {
+      top: 50%;
+      left: 2px;
+      right: 2px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .bas-reticle-icon::after {
+      left: 50%;
+      top: 2px;
+      bottom: 2px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .bas-subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+      max-width: 68ch;
+    }
+
+    .bas-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    /* Focus rings */
+    .bas-btn:focus-visible,
+    .bas-input:focus-visible,
+    .bas-select:focus-visible,
+    .bas-checkbox-row:focus-within,
+    .bas-table-wrap:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .bas-checkbox-row input:focus-visible {
+      outline: none;
+    }
+
+    /* Body & Grid */
+    .bas-body {
+      padding: 24px 28px;
+    }
+
+    .bas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .bas-form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-field {
+      min-width: 0;
+    }
+
+    .bas-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .bas-row-2 > div {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .bas-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 12px;
+      margin-bottom: 8px;
+    }
+
+    .bas-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bas-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-input,
+    .bas-select {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      caret-color: var(--accent);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .bas-input:hover,
+    .bas-select:hover {
+      border-color: var(--border-hover);
+    }
+
+    .bas-input:focus,
+    .bas-select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    /* Pure CSS select chevron wrapper */
+    .bas-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .bas-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-muted);
+      border-bottom: 2px solid var(--text-muted);
+      transform: translateY(-65%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .bas-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 38px;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+
+    /* Real-Gas Toggle Row */
+    .bas-checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 150ms ease;
+    }
+
+    .bas-checkbox-row:hover {
+      border-color: var(--border-hover);
+    }
+
+    .bas-checkbox-row input {
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .bas-checkbox-row strong {
+      color: var(--text-main);
+    }
+
+    /* Single-Bay Readout Panel */
+    .bas-results-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bas-kpi-item {
+      min-width: 0;
+    }
+
+    .bas-kpi-item + .bas-kpi-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 16px;
+    }
+
+    .bas-kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .bas-kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .bas-kpi-item.primary .bas-kpi-val {
+      color: var(--accent);
+    }
+
+    .bas-kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-kpi-sub strong {
+      color: var(--text-secondary);
+    }
+
+    /* Diagnostic Summary Banner */
+    .bas-legal-box {
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      border: 1px solid;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .bas-legal-box.exempt {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .bas-legal-box.licence {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .bas-legal-box.neutral {
+      background: var(--neutral-bg);
+      border-color: var(--neutral-border);
+    }
+
+    .bas-legal-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    /* Pure CSS semantic status icon */
+    .bas-status-mark {
+      position: relative;
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      flex-shrink: 0;
+      margin-top: 0;
+    }
+
+    .bas-legal-box.exempt .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 2px;
+      width: 4px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(42deg);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 2.5px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      border-radius: 999px;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.neutral .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 2.5px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.neutral .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2.5px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      border-radius: 999px;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.exempt .bas-legal-title {
+      color: var(--success);
+    }
+
+    .bas-legal-box.licence .bas-legal-title {
+      color: var(--warning);
+    }
+
+    .bas-legal-box.neutral .bas-legal-title {
+      color: var(--text-secondary);
+    }
+
+    .bas-legal-desc {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-legal-box.exempt .bas-legal-desc {
+      color: var(--success-text);
+    }
+
+    .bas-legal-box.licence .bas-legal-desc {
+      color: var(--warning-text);
+    }
+
+    .bas-legal-box.neutral .bas-legal-desc {
+      color: var(--text-muted);
+    }
+
+    /* Cascade Pressure Drop Log (Seam-divided inside Single Bay, padded inset) */
+    .bas-log-section {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+      min-width: 0;
+    }
+
+    .bas-log-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .bas-table-wrap {
+      max-height: 210px;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 10px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      scrollbar-color: #2f3746 #0b0e12;
+      scrollbar-width: thin;
+    }
+
+    table.bas-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.bas-table th {
+      position: sticky;
+      top: -10px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      padding: 8px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.bas-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    table.bas-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.bas-table td strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    table.bas-table tr.partial td {
+      color: var(--text-muted);
+    }
+
+    table.bas-table tr.partial td strong {
+      color: var(--text-secondary);
+    }
+
+    .bas-fill-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .bas-fill-tag.full {
+      color: var(--success);
+    }
+
+    .bas-fill-tag.partial-tag {
+      color: var(--warning);
+    }
+
+    /* Product CTA Strip */
+    .bas-cta-strip {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .bas-cta-text {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .bas-cta-text strong {
+      color: var(--text-main);
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .bas-cta-text span {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      display: block;
+      margin-top: 2px;
+      max-width: 66ch;
+    }
+
+    .bas-cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bas-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent);
+      color: var(--bg-input);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1.25;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .bas-btn:hover {
+      background: var(--accent-hover);
+      color: var(--bg-input);
+    }
+
+    /* Pure CSS button chevron arrow */
+    .bas-arrow {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+
+    .bas-btn.secondary {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .bas-btn.secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    @media (pointer: coarse) {
+      .bas-btn,
+      .bas-input,
+      .bas-select,
+      .bas-checkbox-row {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .bas-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .bas-header,
+      .bas-body {
+        padding: 20px;
+      }
+    }
+
+    /* Wix 320px to 560px Mobile & Iframe Adaptation */
+    @media (max-width: 560px) {
+      html,
+      body {
+        padding: 0;
+        margin: 0;
+        overflow-x: hidden;
+      }
+
+      .bas-widget {
+        border-radius: 12px;
+        box-shadow: none;
+      }
+
+      .bas-header {
+        padding: 16px 14px;
+        gap: 10px;
+      }
+
+      .bas-title-wrap {
+        flex: 1 1 100%;
+      }
+
+      .bas-body {
+        padding: 14px;
+      }
+
+      .bas-form-col {
+        gap: 14px;
+      }
+
+      .bas-row-2 {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .bas-input,
+      .bas-select {
+        font-size: max(16px, 0.95rem);
+        padding: 10px 12px;
+      }
+
+      .bas-select {
+        padding-right: 34px;
+      }
+
+      .bas-checkbox-row {
+        padding: 10px 12px;
+      }
+
+      .bas-results-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .bas-kpi-grid {
+        gap: 12px;
+        padding-bottom: 14px;
+      }
+
+      .bas-kpi-item + .bas-kpi-item {
+        padding-left: 12px;
+      }
+
+      .bas-kpi-val {
+        font-size: 1.35rem;
+      }
+
+      .bas-legal-box {
+        padding: 12px 14px;
+      }
+
+      .bas-table-wrap {
+        padding: 8px 10px;
+        max-height: 185px;
+      }
+
+      table.bas-table {
+        font-size: 0.76rem;
+      }
+
+      table.bas-table th {
+        top: -8px;
+        padding: 7px 6px;
+      }
+
+      table.bas-table td {
+        padding: 7px 6px;
+        white-space: nowrap;
+      }
+
+      .bas-cta-strip {
+        margin-top: 16px;
+        padding-top: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .bas-cta-text {
+        flex: 0 0 auto;
+      }
+
+      .bas-cta-links {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .bas-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bas-widget" id="bas-refill-widget">
+  <div class="bas-header">
+    <div class="bas-title-wrap">
+      <h2>
+        <span class="bas-reticle-icon" aria-hidden="true"></span>
+        <span>PCP 300-Bar Scuba Cylinder Refill Calculator</span>
+      </h2>
+      <p class="bas-subtitle">Calculate full and cascading partial rifle fills with real-gas 300-bar compressibility (Z-factor) and whip hose bleed.</p>
+    </div>
+    <span class="bas-badge">Badger Air Sport Pro Tool</span>
+  </div>
+
+  <div class="bas-body">
+    <div class="bas-grid">
+      <!-- INPUTS -->
+      <div class="bas-form-col">
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="tank-preset">Scuba or Carbon Cylinder Preset</label>
+            <span class="bas-hint">Stocked at Badger Air Sport</span>
+          </div>
+          <div class="bas-select-wrap">
+            <select class="bas-select" id="tank-preset" onchange="applyTankPreset()">
+              <option value="">Custom cylinder volume &amp; pressure</option>
+              <option value="6.8|300|https://www.badgerairsport.co.za/product-page/6-8l-carbon-fibre-cylinder-with-filling-station|6.8L Carbon Fibre Cylinder (300 Bar)" selected>6.8L Carbon Fibre Cylinder · 300 Bar (Most Popular)</option>
+              <option value="9.0|300|https://www.badgerairsport.co.za/product-page/9l-carbon-fibre-cylinder|9L Carbon Fibre Cylinder (300 Bar)">9.0L Carbon Fibre Benchrest Cylinder · 300 Bar</option>
+              <option value="6.0|300|https://www.badgerairsport.co.za/product-page/faber-6l-300bar-cylinder-with-gun-valve|Faber 6L Steel Cylinder (300 Bar)">Faber 6.0L Steel Cylinder w/ Gun Valve · 300 Bar</option>
+              <option value="3.0|300|https://www.badgerairsport.co.za/product-page/6-8l-300-bar-carbon-fibre-cylinder|3L Day-Trip Carbon Cylinder (300 Bar)">3.0L Compact Hunting Carbon Cylinder · 300 Bar</option>
+              <option value="12.0|232|https://www.badgerairsport.co.za/product-page/300-bar-cylinder-fills|12L Dive Cylinder (232 Bar)">12.0L Standard Dive Cylinder · 232 Bar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bas-row-2 bas-field">
+          <div>
+            <div class="bas-label-row">
+              <label class="bas-label" for="tank-vol">Cylinder Size (Litres)</label>
+              <span class="bas-hint" id="tank-vol-hint">6,800 cc</span>
+            </div>
+            <input type="number" inputmode="decimal" step="0.1" min="0.5" max="50" class="bas-input" id="tank-vol" value="6.8" aria-describedby="tank-vol-hint" oninput="onTankManualInput()" />
+          </div>
+          <div>
+            <div class="bas-label-row">
+              <label class="bas-label" for="tank-bar">Fill Pressure (Bar)</label>
+              <span class="bas-hint" id="tank-bar-hint">4,351 PSI</span>
+            </div>
+            <input type="number" inputmode="decimal" step="5" min="100" max="350" class="bas-input" id="tank-bar" value="300" aria-describedby="tank-bar-hint" oninput="onTankManualInput()" />
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="rifle-preset">PCP Air Rifle Preset</label>
+            <span class="bas-hint">Loads bottle cc &amp; pressures</span>
+          </div>
+          <div class="bas-select-wrap">
+            <select class="bas-select" id="rifle-preset" onchange="applyRiflePreset()">
+              <option value="">Custom rifle bottle &amp; pressures</option>
+              <option value="580|140|250|https://www.badgerairsport.co.za/product-page/fx-impact-m4-black-sniper-airrifle|FX Impact M4 Sniper (580cc)" selected>FX Impact M4 Sniper / Extended · 580cc (140 to 250 Bar)</option>
+              <option value="480|130|250|https://www.badgerairsport.co.za/product-page/fx-impact-m4-sniper-airrifle-copper-edition|FX Impact M4 Standard (480cc)">FX Impact M4 Standard / Compact · 480cc (130 to 250 Bar)</option>
+              <option value="800|140|250|https://www.badgerairsport.co.za/product-page/fx-leopard-sniper-bottle-air-rifle|FX Leopard Sniper Bottle (800cc)">FX Leopard Sniper Bottle + Tube · 800cc (140 to 250 Bar)</option>
+              <option value="456|150|250|https://www.badgerairsport.co.za/product-page/fx-panthera-700-airrifle|FX Panthera 700 (300cc + 156cc Plenum)">FX Panthera 700 / Dynamic · 456cc Total (150 to 250 Bar)</option>
+              <option value="580|135|250|https://www.badgerairsport.co.za/product-page/fx-king-600-synthetic-air-rifle-6bb7df|FX King 600 (580cc)">FX King 600 · 580cc (135 to 250 Bar)</option>
+              <option value="260|125|230|https://www.badgerairsport.co.za/product-page/fx-drs-classic-synthetic-700mm|FX DRS Classic / Tactical (260cc)">FX DRS Classic / Tactical 600/700 · 260cc (125 to 230 Bar)</option>
+              <option value="480|130|250|https://www.badgerairsport.co.za/product-page/fx-crown-mkii-continuum-air-rifle|FX Crown MKII (480cc)">FX Crown MKII / Maverick · 480cc (130 to 250 Bar)</option>
+              <option value="480|130|250|https://www.badgerairsport.co.za/product-page/daystate-alpha-wolf-performance-23-air-rifle-c3f45a|Daystate Alpha / Delta Wolf (480cc)">Daystate Alpha Wolf / Delta Wolf HP · 480cc (130 to 250 Bar)</option>
+              <option value="480|130|250|https://www.badgerairsport.co.za/product-page/daystate-red-wolf-hilite-hp-23-safari-air-rifle|Daystate Red Wolf / Wolverine R (480cc)">Daystate Red Wolf / Wolverine R Hi-Lite · 480cc (130 to 250 Bar)</option>
+              <option value="288|110|200|https://www.badgerairsport.co.za/product-page/air-arms-s510t-tactical-air-rifle|Air Arms S510T Tactical (288cc)">Air Arms S510T Tactical · 288cc (110 to 200 Bar)</option>
+              <option value="210|130|300|https://www.badgerairsport.co.za/product-page/air-venturi-model-avenge-x-tactical-tube-x1-at|Air Venturi Avenge-X Tube (210cc)">Air Venturi Avenge-X Tube · 210cc (130 to 300 Bar)</option>
+              <option value="700|150|300|https://www.badgerairsport.co.za/product-page/rti-mora-sniper-700mm-5-5mm|RTI Mora Sniper 700mm (700cc)">RTI Mora Sniper 700mm · 700cc (150 to 300 Bar)</option>
+              <option value="500|135|300|https://www.badgerairsport.co.za/product-page/rti-prophet-3-performance-5-5mm|RTI Prophet 3 / Prophet 2 (500cc)">RTI Prophet 3 / Prophet 2 Performance · 500cc (135 to 300 Bar)</option>
+              <option value="500|125|300|https://www.badgerairsport.co.za/product-page/rti-priest-2-tactical-pcp-5-5mm|RTI Priest 2 500cc (500cc)">RTI Priest 2 500cc Tactical · 500cc (125 to 300 Bar)</option>
+              <option value="580|130|300|https://www.badgerairsport.co.za/product-page/airmaks-krait-wx-bottle-walnut-laminate-5-5mm|AirMaks KRAiT WX Bottle (580cc)">AirMaks KRAiT WX Bottle 700mm · 580cc (130 to 300 Bar)</option>
+              <option value="500|135|300|https://www.badgerairsport.co.za/product-page/airmaks-katran-xb-hp-700mm-5-5mm|AirMaks Katran XB HP (500cc)">AirMaks Katran XB HP 700mm · 500cc (135 to 300 Bar)</option>
+              <option value="480|125|300|https://www.badgerairsport.co.za/product-page/airmaks-krait-l-5-5mm|AirMaks KRAiT L/X &amp; Katran LB/B (480cc)">AirMaks KRAiT L/X/WL &amp; Katran LB/B · 480cc (125 to 300 Bar)</option>
+              <option value="300|120|300|https://www.badgerairsport.co.za/product-page/airmaks-krait-compact-5-5mm|AirMaks KRAiT Compact / KRAiT-2 (300cc)">AirMaks KRAiT Compact / KRAiT-2 · 300cc (120 to 300 Bar)</option>
+              <option value="285|120|300|https://www.badgerairsport.co.za/product-page/airmaks-katran-l-hp-64j-5-5mm|AirMaks Katran L Tube (285cc)">AirMaks Katran L / L HP Tube · 285cc (120 to 300 Bar)</option>
+              <option value="500|120|250|https://www.badgerairsport.co.za/product-page/kral-puncher-bigmax-x-5-5mm-black|Kral Puncher BigMax X / Jumbo / Shadow (500cc)">Kral Puncher BigMax X / Jumbo / Shadow · 500cc (120 to 250 Bar)</option>
+              <option value="530|110|200|https://www.badgerairsport.co.za/product-page/kral-puncher-np-02-midnight-blue-laminate-5-5mm|Kral Puncher NP-02 Dual Reservoir (530cc)">Kral Puncher NP-02 Dual Reservoir · 530cc (110 to 200 Bar)</option>
+              <option value="330|110|200|https://www.badgerairsport.co.za/product-page/kral-puncher-mega-2-regulated-walnut-5-5mm|Kral Puncher Mega 2 Regulated (330cc)">Kral Puncher Mega 2 Regulated · 330cc (110 to 200 Bar)</option>
+              <option value="280|110|200|https://www.badgerairsport.co.za/product-page/kral-puncher-empire-walnut-bullpup-5-5mm|Kral Puncher Empire / Mega (280cc)">Kral Puncher Empire / Mega · 280cc (110 to 200 Bar)</option>
+              <option value="230|110|200|https://www.badgerairsport.co.za/product-page/kral-puncher-s-synthetic-pcp-5-5mm|Kral Puncher S (230cc)">Kral Puncher S Synthetic · 230cc (110 to 200 Bar)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="rifle-cc">Rifle Bottle or Tube Volume (cc / mL)</label>
+            <span class="bas-hint" id="rifle-cc-hint">0.580 Litres</span>
+          </div>
+          <input type="number" inputmode="decimal" step="5" min="50" max="2000" class="bas-input" id="rifle-cc" value="580" aria-describedby="rifle-cc-hint" oninput="onRifleManualInput()" />
+        </div>
+
+        <div class="bas-row-2 bas-field">
+          <div>
+            <div class="bas-label-row">
+              <label class="bas-label" for="rifle-start">Refill Start Pressure (Bar)</label>
+            </div>
+            <input type="number" inputmode="decimal" step="5" min="50" max="280" class="bas-input" id="rifle-start" value="140" oninput="onRifleManualInput()" />
+          </div>
+          <div>
+            <div class="bas-label-row">
+              <label class="bas-label" for="rifle-end">Target Fill Pressure (Bar)</label>
+            </div>
+            <input type="number" inputmode="decimal" step="5" min="100" max="310" class="bas-input" id="rifle-end" value="250" oninput="onRifleManualInput()" />
+          </div>
+        </div>
+
+        <label class="bas-checkbox-row" for="real-gas-toggle">
+          <input type="checkbox" id="real-gas-toggle" checked onchange="calculateRefills()" />
+          <span>Include <strong>Real-Gas 300-Bar Compressibility (Z-Factor)</strong> &amp; whip hose bleed (~4.5cc per fill)</span>
+        </label>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">Full Fills (To Target Bar)</div>
+            <div class="bas-kpi-val" id="res-full-fills">5</div>
+            <div class="bas-kpi-sub">At full <strong id="lbl-target-bar">250</strong> Bar pressure</div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Usable Partial Top-Ups</div>
+            <div class="bas-kpi-val" id="res-partial-fills">+15</div>
+            <div class="bas-kpi-sub">Down to <strong id="lbl-start-bar">140</strong> Bar reg limit</div>
+          </div>
+        </div>
+
+        <div class="bas-legal-box exempt" id="refill-summary-box">
+          <div class="bas-legal-title">
+            <span class="bas-status-mark" aria-hidden="true"></span>
+            <span id="refill-summary-title">300-Bar Cascade Fill Summary</span>
+          </div>
+          <div class="bas-legal-desc" id="refill-summary-desc"></div>
+        </div>
+
+        <div class="bas-log-section">
+          <div class="bas-label-row">
+            <h3 class="bas-log-heading">Fill-by-Fill Pressure Drop Log</h3>
+            <span class="bas-hint" id="air-per-fill-hint">63.8 Bar·L per full fill</span>
+          </div>
+          <div class="bas-table-wrap" tabindex="0" role="region" aria-label="Fill-by-fill scuba cylinder pressure drop log">
+            <table class="bas-table">
+              <thead>
+                <tr>
+                  <th scope="col">Fill</th>
+                  <th scope="col">Rifle To</th>
+                  <th scope="col">Tank Left</th>
+                  <th scope="col">Type</th>
+                </tr>
+              </thead>
+              <tbody id="fills-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bas-cta-strip">
+      <div class="bas-cta-text">
+        <strong>Need a 300-Bar Scuba Refill, Carbon Cylinder, or Compressor in Randburg?</strong>
+        <span>Badger Air Sport fills cylinders to a true 300 Bar at Northcliff Country Club, Randburg (50m Range &amp; Pro Shop) and ships nationwide.</span>
+      </div>
+      <div class="bas-cta-links">
+        <a href="https://www.badgerairsport.co.za/product-page/300-bar-cylinder-fills" target="_top" class="bas-btn">
+          <span>300-Bar Cylinder Fills</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+        <a href="https://www.badgerairsport.co.za/product-page/6-8l-carbon-fibre-cylinder-with-filling-station" target="_top" class="bas-btn secondary" id="cta-tank-btn">Shop 6.8L Carbon Fibre Cylinder (300 Bar)</a>
+        <a href="https://www.badgerairsport.co.za/product-page/fx-impact-m4-black-sniper-airrifle" target="_top" class="bas-btn secondary" id="cta-rifle-btn">View FX Impact M4 Sniper (580cc)</a>
+        <a href="https://www.badgerairsport.co.za/product-page/tuxing-300bar-compressor" target="_top" class="bas-btn secondary">300-Bar Compressors</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TANK_FALLBACK = {
+    url: 'https://www.badgerairsport.co.za/product-page/6-8l-carbon-fibre-cylinder-with-filling-station',
+    label: 'Shop 300-Bar Carbon Cylinders'
+  };
+  const RIFLE_FALLBACK = {
+    url: 'https://www.badgerairsport.co.za/category/air-rifles',
+    label: 'Browse PCP Air Rifles'
+  };
+
+  function applyTankPreset() {
+    const val = document.getElementById('tank-preset').value;
+    const btn = document.getElementById('cta-tank-btn');
+    if (!val) {
+      btn.href = TANK_FALLBACK.url;
+      btn.textContent = TANK_FALLBACK.label;
+      calculateRefills();
+      return;
+    }
+    const [litres, bar, url, label] = val.split('|');
+    document.getElementById('tank-vol').value = litres;
+    document.getElementById('tank-bar').value = bar;
+    btn.href = url;
+    btn.textContent = 'Shop ' + label;
+    calculateRefills();
+  }
+
+  function onTankManualInput() {
+    const presetEl = document.getElementById('tank-preset');
+    if (presetEl.value) {
+      const [pLitres, pBar] = presetEl.value.split('|').map(Number);
+      const curVol = parseFloat(document.getElementById('tank-vol').value);
+      const curBar = parseFloat(document.getElementById('tank-bar').value);
+      if (isNaN(curVol) || isNaN(curBar) || Math.abs(curVol - pLitres) > 0.05 || Math.abs(curBar - pBar) > 0.5) {
+        presetEl.value = '';
+        const btn = document.getElementById('cta-tank-btn');
+        btn.href = TANK_FALLBACK.url;
+        btn.textContent = TANK_FALLBACK.label;
+      }
+    }
+    calculateRefills();
+  }
+
+  function applyRiflePreset() {
+    const val = document.getElementById('rifle-preset').value;
+    const btn = document.getElementById('cta-rifle-btn');
+    if (!val) {
+      btn.href = RIFLE_FALLBACK.url;
+      btn.textContent = RIFLE_FALLBACK.label;
+      calculateRefills();
+      return;
+    }
+    const [cc, startBar, endBar, url, label] = val.split('|');
+    document.getElementById('rifle-cc').value = cc;
+    document.getElementById('rifle-start').value = startBar;
+    document.getElementById('rifle-end').value = endBar;
+    btn.href = url;
+    btn.textContent = 'View ' + label;
+    calculateRefills();
+  }
+
+  function onRifleManualInput() {
+    const presetEl = document.getElementById('rifle-preset');
+    if (presetEl.value) {
+      const [pCc, pStart, pEnd] = presetEl.value.split('|').map(Number);
+      const curCc = parseFloat(document.getElementById('rifle-cc').value);
+      const curStart = parseFloat(document.getElementById('rifle-start').value);
+      const curEnd = parseFloat(document.getElementById('rifle-end').value);
+      if (
+        isNaN(curCc) || isNaN(curStart) || isNaN(curEnd) ||
+        Math.abs(curCc - pCc) > 0.5 ||
+        Math.abs(curStart - pStart) > 0.5 ||
+        Math.abs(curEnd - pEnd) > 0.5
+      ) {
+        presetEl.value = '';
+        const btn = document.getElementById('cta-rifle-btn');
+        btn.href = RIFLE_FALLBACK.url;
+        btn.textContent = RIFLE_FALLBACK.label;
+      }
+    }
+    calculateRefills();
+  }
+
+  // Approximate dry air compressibility factor Z(P) at 293K (100 to 300 bar)
+  function zFactor(bar) {
+    if (bar <= 1) return 1.0;
+    return 1.0 - 0.00038 * bar + 0.00000235 * bar * bar;
+  }
+
+  function calculateRefills() {
+    const tankVol = parseFloat(document.getElementById('tank-vol').value);
+    const tankStartBar = parseFloat(document.getElementById('tank-bar').value);
+    const rifleCC = parseFloat(document.getElementById('rifle-cc').value);
+    const rifleStart = parseFloat(document.getElementById('rifle-start').value);
+    const rifleEnd = parseFloat(document.getElementById('rifle-end').value);
+    const useRealGas = document.getElementById('real-gas-toggle').checked;
+
+    document.getElementById('tank-vol-hint').textContent = (!isNaN(tankVol) && tankVol > 0)
+      ? `${Math.round(tankVol * 1000).toLocaleString()} cc`
+      : 'Enter litres above 0';
+    document.getElementById('tank-bar-hint').textContent = (!isNaN(tankStartBar) && tankStartBar > 0)
+      ? `${Math.round(tankStartBar * 14.5038).toLocaleString()} PSI`
+      : 'Enter bar above 0';
+    document.getElementById('rifle-cc-hint').textContent = (!isNaN(rifleCC) && rifleCC > 0)
+      ? `${(rifleCC / 1000).toFixed(3)} Litres`
+      : 'Enter cc above 0';
+
+    const sBox = document.getElementById('refill-summary-box');
+    const sTitle = document.getElementById('refill-summary-title');
+    const sDesc = document.getElementById('refill-summary-desc');
+    const tbody = document.getElementById('fills-tbody');
+
+    if (
+      isNaN(tankVol) || tankVol <= 0 ||
+      isNaN(tankStartBar) || tankStartBar <= 0 ||
+      isNaN(rifleCC) || rifleCC <= 0 ||
+      isNaN(rifleStart) || rifleStart <= 0 ||
+      isNaN(rifleEnd) || rifleEnd <= 0
+    ) {
+      document.getElementById('lbl-target-bar').textContent = (!isNaN(rifleEnd) && rifleEnd > 0) ? rifleEnd : '0';
+      document.getElementById('lbl-start-bar').textContent = (!isNaN(rifleStart) && rifleStart > 0) ? rifleStart : '0';
+      document.getElementById('res-full-fills').textContent = '0';
+      document.getElementById('res-partial-fills').textContent = '0';
+      document.getElementById('air-per-fill-hint').textContent = 'Awaiting input';
+
+      sBox.className = 'bas-legal-box neutral';
+      sTitle.textContent = 'Enter Cylinder & Rifle Specs';
+      sDesc.textContent = 'Provide cylinder size, fill pressure, rifle bottle volume, and start/target pressures above zero to calculate full and cascading partial refills.';
+      tbody.innerHTML = '<tr><td colspan="4">Enter cylinder and rifle values above zero to generate the pressure drop log.</td></tr>';
+      notifyHeight();
+      return;
+    }
+
+    document.getElementById('lbl-target-bar').textContent = rifleEnd;
+    document.getElementById('lbl-start-bar').textContent = rifleStart;
+
+    if (rifleEnd <= rifleStart) {
+      document.getElementById('res-full-fills').textContent = '0';
+      document.getElementById('res-partial-fills').textContent = '0';
+      document.getElementById('air-per-fill-hint').textContent = 'Check pressure range';
+
+      sBox.className = 'bas-legal-box licence';
+      sTitle.textContent = 'Target Fill Pressure Must Exceed Start Pressure';
+      sDesc.textContent = `Rifle target pressure (${rifleEnd} Bar) must be higher than refill start pressure (${rifleStart} Bar) for air to transfer from the cylinder.`;
+      tbody.innerHTML = '<tr><td colspan="4">Set Target Fill Pressure higher than Refill Start Pressure.</td></tr>';
+      notifyHeight();
+      return;
+    }
+
+    const rifleL = rifleCC / 1000.0;
+    const whipL = useRealGas ? 0.0045 : 0; // 4.5cc whip dead volume bled to atmosphere per fill
+    const zPenalty = useRealGas ? (zFactor(tankStartBar) / zFactor(rifleEnd)) : 1.0;
+
+    let currentTankBar = tankStartBar;
+    let fullFills = 0;
+    let partialFills = 0;
+    const rows = [];
+
+    if (tankStartBar > rifleStart) {
+      for (let i = 1; i <= 120; i++) {
+        if (currentTankBar <= rifleStart + 5) break;
+
+        const idealEqualize = (currentTankBar * tankVol + rifleStart * rifleL) / (tankVol + rifleL + whipL);
+
+        if (idealEqualize >= rifleEnd) {
+          const barLitresUsed = ((rifleEnd - rifleStart) * rifleL + rifleEnd * whipL) * zPenalty;
+          currentTankBar = currentTankBar - (barLitresUsed / tankVol);
+          if (currentTankBar >= rifleEnd) {
+            fullFills++;
+            rows.push({ num: i, rifleTo: rifleEnd.toFixed(0), tankRem: currentTankBar.toFixed(1), type: 'Full Fill' });
+          } else {
+            const eqBar = idealEqualize;
+            currentTankBar = eqBar;
+            if (eqBar >= rifleEnd - 1) {
+              fullFills++;
+              rows.push({ num: i, rifleTo: rifleEnd.toFixed(0), tankRem: currentTankBar.toFixed(1), type: 'Full Fill' });
+            } else {
+              partialFills++;
+              rows.push({ num: i, rifleTo: eqBar.toFixed(0), tankRem: currentTankBar.toFixed(1), type: 'Partial Top-Up' });
+            }
+          }
+        } else {
+          const eqBar = (currentTankBar * tankVol + rifleStart * rifleL) / (tankVol + (rifleL + whipL) * zPenalty);
+          if (eqBar <= rifleStart + 8 || partialFills >= 15) break;
+          currentTankBar = eqBar;
+          partialFills++;
+          rows.push({ num: i, rifleTo: eqBar.toFixed(0), tankRem: currentTankBar.toFixed(1), type: 'Partial Top-Up' });
+        }
+      }
+    }
+
+    document.getElementById('res-full-fills').textContent = fullFills;
+    document.getElementById('res-partial-fills').textContent = '+' + partialFills;
+    document.getElementById('air-per-fill-hint').textContent =
+      `${((rifleEnd - rifleStart) * rifleL).toFixed(1)} Bar·L per full fill`;
+
+    if (fullFills === 0 && partialFills === 0) {
+      sBox.className = 'bas-legal-box licence';
+      sTitle.textContent = 'Cylinder Pressure Too Low to Refill';
+      sDesc.innerHTML = `A cylinder at <strong>${tankStartBar} Bar</strong> cannot top up a rifle starting at <strong>${rifleStart} Bar</strong>. Top up your cylinder to a true 300 Bar at Badger Air Sport in Randburg.`;
+      tbody.innerHTML = `<tr><td colspan="4">Increase scuba cylinder pressure above rifle start pressure (${rifleStart} Bar).</td></tr>`;
+    } else if (fullFills === 0) {
+      sBox.className = 'bas-legal-box licence';
+      sTitle.textContent = 'Partial Cascading Top-Ups Only';
+      sDesc.innerHTML = `Your <strong>${tankVol}L cylinder at ${tankStartBar} Bar</strong> starts below your ${rifleEnd}-Bar target, so it yields <strong>0 full fills</strong> but still provides <strong>${partialFills} usable cascading top-ups</strong> down toward ${rifleStart} Bar.`;
+      tbody.innerHTML = rows.map(r => `
+        <tr class="${r.type !== 'Full Fill' ? 'partial' : ''}">
+          <td>#${r.num}</td>
+          <td><strong>${r.rifleTo} Bar</strong></td>
+          <td>${r.tankRem} Bar</td>
+          <td><span class="bas-fill-tag ${r.type === 'Full Fill' ? 'full' : 'partial-tag'}">${r.type === 'Full Fill' ? 'Full' : 'Top-Up'}</span></td>
+        </tr>
+      `).join('');
+    } else {
+      sBox.className = 'bas-legal-box exempt';
+      sTitle.textContent = '300-Bar Cascade Fill Summary';
+      sDesc.innerHTML = `Your <strong>${tankVol}L ${tankStartBar}-Bar cylinder</strong> delivers <strong>${fullFills} full ${rifleEnd}-bar ${fullFills === 1 ? 'fill' : 'fills'}</strong> for a ${rifleCC}cc bottle (refilling from ${rifleStart} bar), plus <strong>${partialFills} usable cascading top-ups</strong> down to ${rifleStart} bar.`;
+      tbody.innerHTML = rows.map(r => `
+        <tr class="${r.type !== 'Full Fill' ? 'partial' : ''}">
+          <td>#${r.num}</td>
+          <td><strong>${r.rifleTo} Bar</strong></td>
+          <td>${r.tankRem} Bar</td>
+          <td><span class="bas-fill-tag ${r.type === 'Full Fill' ? 'full' : 'partial-tag'}">${r.type === 'Full Fill' ? 'Full' : 'Top-Up'}</span></td>
+        </tr>
+      `).join('');
+    }
+    notifyHeight();
+  }
+
+  function notifyHeight() {
+    try {
+      const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+      window.parent.postMessage({ type: 'bas-resize', height: h }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', () => {
+    calculateRefills();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => notifyHeight());
+      ro.observe(document.body);
+    }
+  });
+</script>
+</body>
+</html>

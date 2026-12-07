@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air Rifle Muzzle Energy (FPE &amp; Joules) &amp; SA Legal Calculator | Badger Air Sport</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-primary: #0f1216;
+      --bg-card: #171b22;
+      --bg-panel: #11151b;
+      --bg-input: #0b0e12;
+      --bg-elevated: #1e242e;
+      --border: #2a313d;
+      --border-subtle: #222833;
+      --border-focus: #e59819;
+      --accent: #e59819;
+      --accent-hover: #f5ad32;
+      --accent-subtle: rgba(229, 152, 25, 0.12);
+      --accent-border: rgba(229, 152, 25, 0.38);
+      --text-main: #f3f5f8;
+      --text-secondary: #d5dbe6;
+      --text-muted: #9ba3b0;
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.11);
+      --success-border: rgba(52, 211, 153, 0.36);
+      --success-text: #dff7ee;
+      --success-meta: #a7dec8;
+      --warning: #fbbf24;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --warning-border: rgba(251, 191, 36, 0.4);
+      --warning-text: #f9eed8;
+      --warning-meta: #e5cba0;
+      --neutral-bg: rgba(155, 163, 176, 0.08);
+      --neutral-border: rgba(155, 163, 176, 0.28);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(229, 152, 25, 0.3);
+      color: #ffffff;
+    }
+
+    html {
+      scrollbar-color: #2f3746 #0f1216;
+      scrollbar-width: thin;
+    }
+
+    body {
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bas-widget {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Header */
+    .bas-header {
+      background: linear-gradient(135deg, #1b222c 0%, #11151c 100%);
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px 20px;
+    }
+
+    .bas-title-wrap {
+      flex: 1 1 480px;
+      min-width: 0;
+    }
+
+    .bas-title-wrap h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    /* Pure CSS precision reticle icon (Wix WAF-safe: zero inline SVG / data URIs) */
+    .bas-reticle-icon {
+      position: relative;
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bas-reticle-icon::before,
+    .bas-reticle-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+      border-radius: 1px;
+    }
+
+    .bas-reticle-icon::before {
+      top: 50%;
+      left: 2px;
+      right: 2px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .bas-reticle-icon::after {
+      left: 50%;
+      top: 2px;
+      bottom: 2px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .bas-subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+      max-width: 68ch;
+    }
+
+    .bas-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    /* Tabs */
+    .bas-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      gap: 4px;
+    }
+
+    .bas-tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 14px 12px 11px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+      min-width: 0;
+    }
+
+    .bas-tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .bas-tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .bas-tab-short {
+      display: none;
+    }
+
+    /* Focus rings */
+    .bas-tab-btn:focus-visible,
+    .bas-pill:focus-visible,
+    .bas-unit-btn:focus-visible,
+    .bas-btn:focus-visible,
+    .bas-chip-btn:focus-visible,
+    .bas-input:focus-visible,
+    .bas-select:focus-visible,
+    .bas-textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Body & Grid */
+    .bas-body {
+      padding: 24px 28px;
+    }
+
+    .bas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .bas-form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-field {
+      min-width: 0;
+    }
+
+    .bas-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 12px;
+      margin-bottom: 8px;
+    }
+
+    .bas-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bas-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-input-group {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .bas-input,
+    .bas-select,
+    .bas-textarea {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      caret-color: var(--accent);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .bas-input:hover,
+    .bas-select:hover,
+    .bas-textarea:hover {
+      border-color: #3a4353;
+    }
+
+    .bas-input:focus,
+    .bas-select:focus,
+    .bas-textarea:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* Pure CSS select chevron wrapper */
+    .bas-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .bas-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-muted);
+      border-bottom: 2px solid var(--text-muted);
+      transform: translateY(-65%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .bas-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 38px;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+
+    /* Segmented Unit Toggle (inset padding prevents cramped text) */
+    .bas-unit-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+
+    .bas-unit-btn {
+      background: transparent;
+      border: none;
+      border-radius: 5px;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      min-height: 32px;
+    }
+
+    .bas-unit-btn:hover:not(.active) {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .bas-unit-btn.active {
+      background: var(--accent);
+      color: #0b0e12;
+    }
+
+    /* Calibre Selector */
+    .bas-calibre-pills {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .bas-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 9px 6px;
+      border-radius: var(--radius-sm);
+      text-align: center;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .bas-pill:hover:not(.active) {
+      border-color: #3d4758;
+      color: #ffffff;
+    }
+
+    .bas-pill span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .bas-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+      color: #ffffff;
+    }
+
+    .bas-pill.active span {
+      color: #f3c677;
+    }
+
+    /* Quick Preset / Utility Chips */
+    .bas-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .bas-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .bas-chip-btn:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .bas-chip-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+      color: #ffffff;
+    }
+
+    .bas-inline-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bas-link-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .bas-link-btn:hover {
+      color: var(--accent);
+    }
+
+    .bas-link-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Results Panel */
+    .bas-results-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .bas-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bas-kpi-item {
+      min-width: 0;
+    }
+
+    .bas-kpi-item + .bas-kpi-item {
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 16px;
+    }
+
+    .bas-kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .bas-kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .bas-kpi-item.primary .bas-kpi-val {
+      color: var(--accent);
+    }
+
+    .bas-kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-kpi-sub strong {
+      color: var(--text-secondary);
+    }
+
+    /* Power Class & Momentum Meter */
+    .bas-meter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bas-meter-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 14px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-meter-header strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .bas-meter-bar {
+      position: relative;
+      height: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bas-meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981 0%, #e59819 55%, #ef4444 100%);
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* SA Legal / Diagnostic Status Banner */
+    .bas-legal-box {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .bas-legal-box.exempt {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .bas-legal-box.licence {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .bas-legal-box.neutral {
+      background: var(--neutral-bg);
+      border-color: var(--neutral-border);
+    }
+
+    .bas-legal-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    /* Pure CSS semantic status icon (zero inline SVG) */
+    .bas-status-mark {
+      position: relative;
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .bas-legal-box.exempt .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 2px;
+      width: 4px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(42deg);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      border-radius: 1px;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.licence .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2.5px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.neutral .bas-status-mark::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.neutral .bas-status-mark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 2px;
+      height: 5px;
+      background: currentColor;
+      border-radius: 1px;
+      transform: translateX(-50%);
+    }
+
+    .bas-legal-box.exempt .bas-legal-title {
+      color: var(--success);
+    }
+
+    .bas-legal-box.licence .bas-legal-title {
+      color: var(--warning);
+    }
+
+    .bas-legal-box.neutral .bas-legal-title {
+      color: var(--text-secondary);
+    }
+
+    .bas-legal-desc {
+      font-size: 0.83rem;
+      line-height: 1.48;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-legal-box.exempt .bas-legal-desc {
+      color: var(--success-text);
+    }
+
+    .bas-legal-box.licence .bas-legal-desc {
+      color: var(--warning-text);
+    }
+
+    .bas-legal-box.neutral .bas-legal-desc {
+      color: var(--text-muted);
+    }
+
+    .bas-legal-meta {
+      margin-top: 10px;
+      padding-top: 10px;
+      font-size: 0.77rem;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bas-legal-box.exempt .bas-legal-meta {
+      border-top: 1px solid rgba(52, 211, 153, 0.22);
+      color: var(--success-meta);
+    }
+
+    .bas-legal-box.licence .bas-legal-meta {
+      border-top: 1px solid rgba(251, 191, 36, 0.24);
+      color: var(--warning-meta);
+    }
+
+    .bas-legal-box.neutral .bas-legal-meta {
+      border-top: 1px solid rgba(155, 163, 176, 0.2);
+      color: var(--text-muted);
+    }
+
+    /* Product CTA Strip */
+    .bas-cta-strip {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .bas-cta-text {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .bas-cta-text strong {
+      color: #ffffff;
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .bas-cta-text span {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .bas-cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bas-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--accent);
+      color: #0b0e12;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      line-height: 1.25;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .bas-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Pure CSS button chevron arrow */
+    .bas-arrow {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+
+    .bas-btn.secondary {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .bas-btn.secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(229, 152, 25, 0.06);
+    }
+
+    .bas-textarea {
+      min-height: 98px;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (pointer: coarse) {
+      .bas-tab-btn,
+      .bas-pill,
+      .bas-btn,
+      .bas-chip-btn,
+      .bas-input,
+      .bas-select {
+        min-height: 44px;
+      }
+      .bas-unit-btn {
+        min-height: 36px;
+      }
+      .bas-link-btn {
+        padding: 6px 8px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .bas-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .bas-header,
+      .bas-body {
+        padding: 20px;
+      }
+    }
+
+    /* Wix 320px–560px Mobile & Iframe Adaptation */
+    @media (max-width: 560px) {
+      html,
+      body {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-x: hidden;
+      }
+
+      .bas-widget {
+        border-radius: 12px;
+        box-shadow: none;
+      }
+
+      .bas-header {
+        padding: 16px 14px;
+        gap: 10px;
+      }
+
+      .bas-title-wrap {
+        flex: 1 1 100%;
+      }
+
+      .bas-title-wrap h2 {
+        font-size: 1.1rem;
+      }
+
+      .bas-subtitle {
+        font-size: 0.8rem;
+      }
+
+      .bas-tabs {
+        padding: 0 8px;
+        gap: 2px;
+      }
+
+      .bas-tab-btn {
+        padding: 11px 6px 9px;
+        font-size: 0.78rem;
+        line-height: 1.25;
+      }
+
+      .bas-tab-full {
+        display: none;
+      }
+
+      .bas-tab-short {
+        display: inline;
+      }
+
+      .bas-body {
+        padding: 14px;
+      }
+
+      .bas-form-col {
+        gap: 14px;
+      }
+
+      .bas-input,
+      .bas-select,
+      .bas-textarea {
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+
+      .bas-select {
+        padding-right: 34px;
+      }
+
+      .bas-unit-toggle {
+        padding: 3px;
+        gap: 3px;
+      }
+
+      .bas-unit-btn {
+        padding: 7px 9px;
+        font-size: 0.76rem;
+      }
+
+      .bas-calibre-pills {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .bas-preset-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bas-results-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .bas-kpi-grid {
+        gap: 12px;
+        padding-bottom: 14px;
+      }
+
+      .bas-kpi-item + .bas-kpi-item {
+        padding-left: 12px;
+      }
+
+      .bas-kpi-val {
+        font-size: 1.45rem;
+      }
+
+      .bas-legal-box {
+        padding: 12px 13px;
+      }
+
+      .bas-cta-strip {
+        margin-top: 16px;
+        padding-top: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .bas-cta-text {
+        flex: 0 0 auto;
+      }
+
+      .bas-cta-links {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .bas-btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bas-meter-fill {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bas-widget" id="bas-muzzle-widget">
+  <div class="bas-header">
+    <div class="bas-title-wrap">
+      <h2>
+        <span class="bas-reticle-icon" aria-hidden="true"></span>
+        <span>Air Rifle Muzzle Energy &amp; SA Legal Calculator</span>
+      </h2>
+      <p class="bas-subtitle">Calculate Foot-Pounds (FPE), Joules, Chronograph Extreme Spread &amp; South African FCA Act 60 of 2000 Compliance</p>
+    </div>
+    <span class="bas-badge">Badger Air Sport Pro Tool</span>
+  </div>
+
+  <div class="bas-tabs" role="tablist" aria-label="Ballistics calculator modes">
+    <button
+      type="button"
+      class="bas-tab-btn active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="panel-energy"
+      tabindex="0"
+      onclick="switchTab('energy')"
+      id="tab-energy"
+    >
+      <span class="bas-tab-full">Muzzle Energy &amp; SA Law</span>
+      <span class="bas-tab-short">Energy &amp; Law</span>
+    </button>
+    <button
+      type="button"
+      class="bas-tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-target"
+      tabindex="-1"
+      onclick="switchTab('target')"
+      id="tab-target"
+    >
+      <span class="bas-tab-full">Reverse FPS Solver</span>
+      <span class="bas-tab-short">Reverse FPS</span>
+    </button>
+    <button
+      type="button"
+      class="bas-tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-chrono"
+      tabindex="-1"
+      onclick="switchTab('chrono')"
+      id="tab-chrono"
+    >
+      <span class="bas-tab-full">Chronograph Shot String (ES / SD)</span>
+      <span class="bas-tab-short">Shot String</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: MUZZLE ENERGY & SA LAW -->
+  <div class="bas-body" id="panel-energy" role="tabpanel" aria-labelledby="tab-energy">
+    <div class="bas-grid">
+      <div class="bas-form-col">
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <span class="bas-label" id="calibre-group-label">Calibre (SA FCA Legal Check)</span>
+            <span class="bas-hint">Act 60 threshold: 5.5mm (.22)</span>
+          </div>
+          <div class="bas-calibre-pills" id="calibre-pills" role="radiogroup" aria-labelledby="calibre-group-label">
+            <button type="button" class="bas-pill" role="radio" aria-checked="false" tabindex="-1" data-cal="4.5" onclick="setCalibre(4.5, true)">.177<span>4.5mm</span></button>
+            <button type="button" class="bas-pill" role="radio" aria-checked="false" tabindex="-1" data-cal="5.0" onclick="setCalibre(5.0, true)">.20<span>5.0mm</span></button>
+            <button type="button" class="bas-pill active" role="radio" aria-checked="true" tabindex="0" data-cal="5.5" onclick="setCalibre(5.5, true)">.22<span>5.5mm</span></button>
+            <button type="button" class="bas-pill" role="radio" aria-checked="false" tabindex="-1" data-cal="6.35" onclick="setCalibre(6.35, true)">.25<span>6.35mm</span></button>
+            <button type="button" class="bas-pill" role="radio" aria-checked="false" tabindex="-1" data-cal="7.62" onclick="setCalibre(7.62, true)">.30<span>7.62mm</span></button>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="ammo-preset">Quick-Load SA Pellets &amp; Slugs</label>
+            <span class="bas-hint">Or type custom weight below</span>
+          </div>
+          <div class="bas-select-wrap">
+            <select class="bas-select" id="ammo-preset" onchange="applyAmmoPreset()">
+              <option value="">Custom projectile weight</option>
+              <optgroup label=".177 Cal (4.5mm): Exempt at Any Power in SA">
+                <option value="4.5|7.87|https://www.badgerairsport.co.za/product-page/jsb-exact-express-diabolo-4-5mm-7-87gr|JSB Exact Express .177 (7.87gr)">JSB Exact Express .177 · 7.87 gr</option>
+                <option value="4.5|8.44|https://www.badgerairsport.co.za/product-page/jsb-cometa-exact-4-50-1-2-500-8-44gr|JSB Exact Diabolo .177 (8.44gr)">JSB Exact Diabolo .177 · 8.44 gr</option>
+                <option value="4.5|10.40|https://www.badgerairsport.co.za/product-page/jac131-jts-dead-center-precision-177-cal-10-4-grain-domed-pellets-500|JTS Dead Center .177 (10.4gr)">JTS Dead Center Heavy .177 · 10.40 gr</option>
+                <option value="4.5|13.43|https://www.badgerairsport.co.za/product-page/jsb-diablo-monster-13-43-redesigned-4-5|JSB Monster Redesigned .177 (13.43gr)">JSB Monster Redesigned .177 · 13.43 gr</option>
+              </optgroup>
+              <optgroup label=".20 Cal (5.0mm): Exempt at Any Power in SA">
+                <option value="5.0|13.73|https://www.badgerairsport.co.za/product-page/jsb-exact-20-5-1-diablo-13-73gr|JSB Exact .20 Cal (13.73gr)">JSB Exact Diabolo .20 · 13.73 gr</option>
+              </optgroup>
+              <optgroup label=".22 Cal (5.5mm) Pellets">
+                <option value="5.5|14.35|https://www.badgerairsport.co.za/product-page/jsb-cometa-exact-jumbo-express-5-5-14-35gr|JSB Jumbo Express .22 (14.35gr)">JSB Jumbo Express .22 · 14.35 gr</option>
+                <option value="5.5|15.89|https://www.badgerairsport.co.za/product-page/jsb-diabolo-hades-22-cal-15-89g|JSB Hades .22 (15.89gr)">JSB Diabolo Hades .22 · 15.89 gr</option>
+                <option value="5.5|18.13|https://www.badgerairsport.co.za/product-page/jsb-exact-jumbo-heavy-5-5mm-18-13gr-250pc|JSB Jumbo Heavy .22 (18.13gr)" selected>JSB Exact Jumbo Heavy .22 · 18.13 gr</option>
+                <option value="5.5|21.53|https://www.badgerairsport.co.za/product-page/jts-dead-center-precision-22-cal-21-53-grain-domed-pellets-250|JTS Dead Center .22 (21.53gr)">JTS Dead Center .22 · 21.53 gr</option>
+                <option value="5.5|25.39|https://www.badgerairsport.co.za/product-page/jsb-exact-jumbo-monster-redesigned-5-52mm-25-39gr|JSB Monster Redesigned .22 (25.39gr)">JSB Monster Redesigned .22 · 25.39 gr</option>
+                <option value="5.5|33.95|https://www.badgerairsport.co.za/product-page/jsb-exact-jumbo-beast-22-cal-33-95gr-pellets|JSB Jumbo Beast .22 (33.95gr)">JSB Exact Jumbo Beast .22 · 33.95 gr</option>
+              </optgroup>
+              <optgroup label=".22 Cal (5.5mm) Precision Slugs">
+                <option value="5.5|25.0|https://www.badgerairsport.co.za/product-page/h-n-slug-hpii-217-25gr-200s|H&amp;N Slug HP II .22 (25gr)">H&amp;N Slug HP II .217/.218 · 25.0 gr</option>
+                <option value="5.5|27.0|https://www.badgerairsport.co.za/product-page/hn-slug-hp-ii-22-27gr|H&amp;N Slug HP II .22 (27gr)">H&amp;N Slug HP II .22 · 27.0 gr</option>
+                <option value="5.5|33.0|https://www.badgerairsport.co.za/product-page/h-n-precision-slug-22-caliber-33gr-217|H&amp;N Precision Slug .22 (33gr)">H&amp;N Precision Heavy Slug .22 · 33.0 gr</option>
+                <option value="5.5|39.0|https://www.badgerairsport.co.za/product-page/delta-force-lood-pille-2175-39gr-slug|Delta Force Lood Pille .2175 (39gr)">Delta Force Lood Pille Slug · 39.0 gr</option>
+                <option value="5.5|40.1|https://www.badgerairsport.co.za/product-page/airmarksman-ace-target-slugs-22-cal-125-tin-0-2175-40-1-grain-418577|AirMarksman Ace Target Slug (40.1gr)">AirMarksman Ace Target Slug · 40.1 gr</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="weight-input">Projectile Weight</label>
+            <span class="bas-hint" id="weight-conv-hint">1.175 grams</span>
+          </div>
+          <div class="bas-input-group">
+            <input type="number" inputmode="decimal" step="0.01" min="0.5" max="1500" class="bas-input" id="weight-input" value="18.13" aria-describedby="weight-conv-hint" oninput="onWeightManualInput()" />
+            <div class="bas-unit-toggle" role="group" aria-label="Projectile weight unit">
+              <button type="button" class="bas-unit-btn active" id="btn-gr" aria-pressed="true" onclick="setWeightUnit('gr')">Grains</button>
+              <button type="button" class="bas-unit-btn" id="btn-g" aria-pressed="false" onclick="setWeightUnit('g')">Grams</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="vel-input">Muzzle Velocity (Chronograph Speed)</label>
+            <span class="bas-hint" id="vel-conv-hint">271.3 m/s</span>
+          </div>
+          <div class="bas-input-group">
+            <input type="number" inputmode="decimal" step="1" min="10" max="4000" class="bas-input" id="vel-input" value="890" aria-describedby="vel-conv-hint" oninput="calculateEnergy()" />
+            <div class="bas-unit-toggle" role="group" aria-label="Muzzle velocity unit">
+              <button type="button" class="bas-unit-btn active" id="btn-fps" aria-pressed="true" onclick="setVelUnit('fps')">FPS</button>
+              <button type="button" class="bas-unit-btn" id="btn-ms" aria-pressed="false" onclick="setVelUnit('ms')">m/s</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS COLUMN -->
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">Muzzle Energy (FPE)</div>
+            <div class="bas-kpi-val" id="res-fpe">31.90</div>
+            <div class="bas-kpi-sub">Foot-Pounds (ft-lbs)</div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Muzzle Energy (Metric)</div>
+            <div class="bas-kpi-val" id="res-joules">43.24</div>
+            <div class="bas-kpi-sub">Joules (J)</div>
+          </div>
+        </div>
+
+        <div class="bas-meter-section">
+          <div class="bas-meter-header">
+            <span>Power Class: <strong id="power-class-val">FAC High-Power PCP</strong></span>
+            <span>Momentum: <strong id="res-momentum">0.072</strong> lb-sec</span>
+          </div>
+          <div class="bas-meter-bar" aria-hidden="true">
+            <div class="bas-meter-fill" id="energy-bar-fill" style="width: 45.5%;"></div>
+          </div>
+        </div>
+
+        <!-- SOUTH AFRICAN LEGAL COMPLIANCE CHECKER -->
+        <div class="bas-legal-box licence" id="sa-legal-box">
+          <div class="bas-legal-title">
+            <span class="bas-status-mark" aria-hidden="true"></span>
+            <span id="sa-legal-title">SAPS Firearm Licence Threshold Exceeded (5.5mm+ &amp; Over 8 Joules)</span>
+          </div>
+          <div class="bas-legal-desc" id="sa-legal-desc"></div>
+          <div class="bas-legal-meta" id="sa-legal-meta"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DYNAMIC PRODUCT RECOMMENDATIONS -->
+    <div class="bas-cta-strip">
+      <div class="bas-cta-text">
+        <strong id="cta-ammo-title">Recommended Gear in Stock at Badger Air Sport</strong>
+        <span>Measure your exact FPS or pick up match-grade ammo &amp; chronographs online or at Northcliff Country Club, Randburg.</span>
+      </div>
+      <div class="bas-cta-links">
+        <a href="https://www.badgerairsport.co.za/product-page/jsb-exact-jumbo-heavy-5-5mm-18-13gr-250pc" target="_top" class="bas-btn" id="cta-ammo-btn">
+          <span id="cta-ammo-label">Shop JSB Jumbo Heavy .22 (18.13gr)</span>
+          <span class="bas-arrow" aria-hidden="true"></span>
+        </a>
+        <a href="https://www.badgerairsport.co.za/product-page/fx-radar-pocket-chronograph-v2" target="_top" class="bas-btn secondary">FX Pocket Chronograph V2</a>
+        <a href="https://www.badgerairsport.co.za/shootingrange" target="_top" class="bas-btn secondary">Test at Our 50m Range</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: REVERSE FPS SOLVER -->
+  <div class="bas-body hidden" id="panel-target" role="tabpanel" aria-labelledby="tab-target">
+    <div class="bas-grid">
+      <div class="bas-form-col">
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="rev-energy">Desired Target Energy</label>
+            <span class="bas-hint" id="rev-energy-hint">40.7 Joules</span>
+          </div>
+          <div class="bas-input-group">
+            <input type="number" inputmode="decimal" step="0.1" min="0.5" max="1000" class="bas-input" id="rev-energy" value="30" aria-describedby="rev-energy-hint" oninput="onRevManualInput()" />
+            <div class="bas-unit-toggle" role="group" aria-label="Target energy unit">
+              <button type="button" class="bas-unit-btn active" id="btn-rev-fpe" aria-pressed="true" onclick="setRevUnit('fpe')">FPE</button>
+              <button type="button" class="bas-unit-btn" id="btn-rev-j" aria-pressed="false" onclick="setRevUnit('j')">Joules</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="rev-weight">Pellet or Slug Weight (Grains)</label>
+            <span class="bas-hint" id="rev-weight-hint">1.175 grams</span>
+          </div>
+          <input type="number" inputmode="decimal" step="0.01" min="0.5" max="1500" class="bas-input" id="rev-weight" value="18.13" aria-describedby="rev-weight-hint" oninput="calculateReverse()" />
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <span class="bas-label">Common Target Tunes</span>
+            <span class="bas-hint">Tap to load energy target</span>
+          </div>
+          <div class="bas-preset-grid" role="group" aria-label="Common target energy presets">
+            <button type="button" class="bas-chip-btn" data-preset="8-j" aria-pressed="false" onclick="setQuickTarget(8, 'j', '8-j')">SA 8-Joule Limit (5.9 FPE)</button>
+            <button type="button" class="bas-chip-btn" data-preset="12-fpe" aria-pressed="false" onclick="setQuickTarget(12, 'fpe', '12-fpe')">12 FPE FT / HFT Class</button>
+            <button type="button" class="bas-chip-btn" data-preset="30-fpe" aria-pressed="true" onclick="setQuickTarget(30, 'fpe', '30-fpe')">30 FPE Standard .22 Tune</button>
+            <button type="button" class="bas-chip-btn" data-preset="55-fpe" aria-pressed="false" onclick="setQuickTarget(55, 'fpe', '55-fpe')">55 FPE Heavy Slug Tune</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">Required Velocity (FPS)</div>
+            <div class="bas-kpi-val" id="rev-res-fps">863</div>
+            <div class="bas-kpi-sub">Feet Per Second</div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Required Velocity (m/s)</div>
+            <div class="bas-kpi-val" id="rev-res-ms">263.1</div>
+            <div class="bas-kpi-sub">Metres Per Second</div>
+          </div>
+        </div>
+        <div class="bas-legal-box exempt" id="rev-tune-note">
+          <div class="bas-legal-title">
+            <span class="bas-status-mark" aria-hidden="true"></span>
+            <span id="rev-tune-title">Optimal Subsonic Accuracy Window (863 FPS)</span>
+          </div>
+          <div class="bas-legal-desc" id="rev-tune-text"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CHRONOGRAPH SHOT STRING (ES / SD) -->
+  <div class="bas-body hidden" id="panel-chrono" role="tabpanel" aria-labelledby="tab-chrono">
+    <div class="bas-grid">
+      <div class="bas-form-col">
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="chrono-string">Chronograph Velocities (FPS)</label>
+            <div class="bas-inline-actions">
+              <button type="button" class="bas-link-btn" onclick="loadSampleChrono()">Sample 10-shot</button>
+              <button type="button" class="bas-link-btn" onclick="clearChronoString()">Clear</button>
+            </div>
+          </div>
+          <textarea
+            class="bas-textarea"
+            id="chrono-string"
+            placeholder="Paste or type FPS readings separated by commas, spaces, or new lines (e.g. 892, 895, 891, 894)"
+            aria-describedby="chrono-parse-hint"
+            oninput="calculateChrono()"
+          >892, 895, 891, 894, 893, 890, 894, 892, 893, 891</textarea>
+          <div class="bas-label-row" style="margin-top: 6px; margin-bottom: 0;">
+            <span class="bas-hint" id="chrono-parse-hint">10 shots parsed · Min 890 FPS · Max 895 FPS</span>
+            <span class="bas-hint">5 to 20 shots recommended</span>
+          </div>
+        </div>
+
+        <div class="bas-field">
+          <div class="bas-label-row">
+            <label class="bas-label" for="chrono-weight">Pellet or Slug Weight (Grains)</label>
+            <span class="bas-hint" id="chrono-weight-hint">1.175 grams</span>
+          </div>
+          <input type="number" inputmode="decimal" step="0.01" min="0.5" max="1500" class="bas-input" id="chrono-weight" value="18.13" aria-describedby="chrono-weight-hint" oninput="calculateChrono()" />
+        </div>
+      </div>
+
+      <div class="bas-results-panel" aria-live="polite" aria-atomic="false">
+        <div class="bas-kpi-grid">
+          <div class="bas-kpi-item primary">
+            <div class="bas-kpi-label">Extreme Spread (ES)</div>
+            <div class="bas-kpi-val" id="chrono-es">5.0 FPS</div>
+            <div class="bas-kpi-sub">Std Dev (SD): <strong id="chrono-sd">1.4</strong> FPS</div>
+          </div>
+          <div class="bas-kpi-item">
+            <div class="bas-kpi-label">Average Velocity &amp; Energy</div>
+            <div class="bas-kpi-val" id="chrono-avg">892.5 FPS</div>
+            <div class="bas-kpi-sub" id="chrono-energy-sub"><strong id="chrono-fpe">32.07</strong> FPE (<span id="chrono-j">43.48</span> J)</div>
+          </div>
+        </div>
+        <div class="bas-legal-box exempt" id="chrono-health-box">
+          <div class="bas-legal-title">
+            <span class="bas-status-mark" aria-hidden="true"></span>
+            <span id="chrono-health-title">Match-Grade Regulator Consistency (10 Shots)</span>
+          </div>
+          <div class="bas-legal-desc" id="chrono-health-desc"></div>
+        </div>
+        <div class="bas-cta-links">
+          <a href="https://www.badgerairsport.co.za/service/air-rifle-repairs-tuning" target="_top" class="bas-btn">
+            <span>Book Regulator Service &amp; Tuning</span>
+            <span class="bas-arrow" aria-hidden="true"></span>
+          </a>
+          <a href="https://www.badgerairsport.co.za/product-page/fx-impact-and-crown-tuning-regulator-gen-3-by-huma-air" target="_top" class="bas-btn secondary">Shop Huma-Air Regulators</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CALIBRE_FALLBACK_CTA = {
+    4.5: { url: 'https://www.badgerairsport.co.za/product-page/jsb-cometa-exact-4-50-1-2-500-8-44gr', label: 'Shop .177 Match Pellets & Slugs' },
+    5.0: { url: 'https://www.badgerairsport.co.za/product-page/jsb-exact-20-5-1-diablo-13-73gr', label: 'Shop .20 Cal JSB Diabolo Pellets' },
+    5.5: { url: 'https://www.badgerairsport.co.za/product-page/jsb-exact-jumbo-heavy-5-5mm-18-13gr-250pc', label: 'Shop .22 Pellets & Precision Slugs' },
+    6.35: { url: 'https://www.badgerairsport.co.za/category/pellets', label: 'Shop .25 Cal Pellets & Heavy Slugs' },
+    7.62: { url: 'https://www.badgerairsport.co.za/category/pellets', label: 'Shop .30 Cal Heavy Slugs & Pellets' }
+  };
+
+  const TAB_ORDER = ['energy', 'target', 'chrono'];
+  const SAMPLE_CHRONO = '892, 895, 891, 894, 893, 890, 894, 892, 893, 891';
+
+  let currentCal = 5.5;
+  let weightUnit = 'gr';
+  let velUnit = 'fps';
+  let revUnit = 'fpe';
+
+  function switchTab(tab, focusTab) {
+    TAB_ORDER.forEach(t => {
+      const isSelected = t === tab;
+      const panel = document.getElementById('panel-' + t);
+      const btn = document.getElementById('tab-' + t);
+      panel.classList.toggle('hidden', !isSelected);
+      btn.classList.toggle('active', isSelected);
+      btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      btn.setAttribute('tabindex', isSelected ? '0' : '-1');
+      if (isSelected && focusTab) btn.focus();
+    });
+    notifyHeight();
+  }
+
+  function updateCalibreCtaFallback() {
+    const presetVal = document.getElementById('ammo-preset').value;
+    if (presetVal) return;
+    const fallback = CALIBRE_FALLBACK_CTA[currentCal] || CALIBRE_FALLBACK_CTA[5.5];
+    document.getElementById('cta-ammo-btn').href = fallback.url;
+    document.getElementById('cta-ammo-label').textContent = fallback.label;
+  }
+
+  function setCalibre(cal, fromUser) {
+    currentCal = cal;
+    document.querySelectorAll('#calibre-pills .bas-pill').forEach(btn => {
+      const active = parseFloat(btn.getAttribute('data-cal')) === cal;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      btn.setAttribute('tabindex', active ? '0' : '-1');
+    });
+
+    if (fromUser) {
+      const presetEl = document.getElementById('ammo-preset');
+      if (presetEl.value) {
+        const presetCal = parseFloat(presetEl.value.split('|')[0]);
+        if (presetCal !== cal) {
+          presetEl.value = '';
+          updateCalibreCtaFallback();
+        }
+      } else {
+        updateCalibreCtaFallback();
+      }
+    }
+    calculateEnergy();
+  }
+
+  function applyAmmoPreset() {
+    const val = document.getElementById('ammo-preset').value;
+    if (!val) {
+      updateCalibreCtaFallback();
+      calculateEnergy();
+      return;
+    }
+    const parts = val.split('|');
+    const cal = parseFloat(parts[0]);
+    const gr = parseFloat(parts[1]);
+    const url = parts[2];
+    const label = parts[3];
+
+    setCalibre(cal, false);
+    const wInput = document.getElementById('weight-input');
+    wInput.value = weightUnit === 'gr' ? gr : (gr / 15.4323584).toFixed(3);
+
+    document.getElementById('cta-ammo-btn').href = url;
+    document.getElementById('cta-ammo-label').textContent = 'Shop ' + label;
+    calculateEnergy();
+  }
+
+  function onWeightManualInput() {
+    const presetEl = document.getElementById('ammo-preset');
+    if (presetEl.value) {
+      const presetGr = parseFloat(presetEl.value.split('|')[1]);
+      const rawWeight = parseFloat(document.getElementById('weight-input').value);
+      const currentGr = weightUnit === 'gr' ? rawWeight : rawWeight * 15.4323584;
+      if (isNaN(currentGr) || Math.abs(currentGr - presetGr) > 0.02) {
+        presetEl.value = '';
+        updateCalibreCtaFallback();
+      }
+    }
+    calculateEnergy();
+  }
+
+  function setWeightUnit(unit) {
+    if (weightUnit === unit) return;
+    const input = document.getElementById('weight-input');
+    const val = parseFloat(input.value);
+    if (!isNaN(val) && val > 0) {
+      input.value = unit === 'g' ? (val / 15.4323584).toFixed(3) : (val * 15.4323584).toFixed(2);
+    }
+    weightUnit = unit;
+    document.getElementById('btn-gr').classList.toggle('active', unit === 'gr');
+    document.getElementById('btn-gr').setAttribute('aria-pressed', unit === 'gr' ? 'true' : 'false');
+    document.getElementById('btn-g').classList.toggle('active', unit === 'g');
+    document.getElementById('btn-g').setAttribute('aria-pressed', unit === 'g' ? 'true' : 'false');
+    calculateEnergy();
+  }
+
+  function setVelUnit(unit) {
+    if (velUnit === unit) return;
+    const input = document.getElementById('vel-input');
+    const val = parseFloat(input.value);
+    if (!isNaN(val) && val > 0) {
+      input.value = unit === 'ms' ? (val * 0.3048).toFixed(1) : Math.round(val / 0.3048);
+    }
+    velUnit = unit;
+    document.getElementById('btn-fps').classList.toggle('active', unit === 'fps');
+    document.getElementById('btn-fps').setAttribute('aria-pressed', unit === 'fps' ? 'true' : 'false');
+    document.getElementById('btn-ms').classList.toggle('active', unit === 'ms');
+    document.getElementById('btn-ms').setAttribute('aria-pressed', unit === 'ms' ? 'true' : 'false');
+    calculateEnergy();
+  }
+
+  function calculateEnergy() {
+    const rawWeight = parseFloat(document.getElementById('weight-input').value);
+    const rawVel = parseFloat(document.getElementById('vel-input').value);
+
+    const legalBox = document.getElementById('sa-legal-box');
+    const legalTitle = document.getElementById('sa-legal-title');
+    const legalDesc = document.getElementById('sa-legal-desc');
+    const legalMeta = document.getElementById('sa-legal-meta');
+
+    if (isNaN(rawWeight) || rawWeight <= 0 || isNaN(rawVel) || rawVel <= 0) {
+      document.getElementById('weight-conv-hint').textContent = rawWeight > 0
+        ? (weightUnit === 'gr' ? `${(rawWeight / 15.4323584).toFixed(3)} grams` : `${(rawWeight * 15.4323584).toFixed(2)} grains`)
+        : 'Enter weight above 0';
+      document.getElementById('vel-conv-hint').textContent = rawVel > 0
+        ? (velUnit === 'fps' ? `${(rawVel * 0.3048).toFixed(1)} m/s` : `${Math.round(rawVel / 0.3048)} FPS`)
+        : 'Enter speed above 0';
+
+      document.getElementById('res-fpe').textContent = '0.00';
+      document.getElementById('res-joules').textContent = '0.00';
+      document.getElementById('res-momentum').textContent = '0.000';
+      document.getElementById('energy-bar-fill').style.width = '0%';
+      document.getElementById('power-class-val').textContent = 'Awaiting Input';
+
+      legalBox.className = 'bas-legal-box neutral';
+      legalTitle.textContent = 'Enter Projectile Weight & Velocity';
+      legalDesc.textContent = 'Provide a projectile weight and chronograph velocity above zero to calculate muzzle energy and check South African Firearms Control Act (Act 60 of 2000) status.';
+      legalMeta.textContent = 'Tip: Choose a popular JSB, JTS, H&N, or AirMarksman projectile from the preset list above to populate weight automatically.';
+      notifyHeight();
+      return;
+    }
+
+    const grains = weightUnit === 'gr' ? rawWeight : rawWeight * 15.4323584;
+    const grams = grains / 15.4323584;
+    const fps = velUnit === 'fps' ? rawVel : rawVel / 0.3048;
+    const ms = fps * 0.3048;
+
+    document.getElementById('weight-conv-hint').textContent =
+      weightUnit === 'gr' ? `${grams.toFixed(3)} grams` : `${grains.toFixed(2)} grains`;
+    document.getElementById('vel-conv-hint').textContent =
+      velUnit === 'fps' ? `${ms.toFixed(1)} m/s` : `${Math.round(fps)} FPS`;
+
+    const fpe = (grains * fps * fps) / 450240;
+    const joules = fpe * 1.35581795;
+    const momentum = (grains / 7000) * fps / 32.174;
+
+    document.getElementById('res-fpe').textContent = fpe.toFixed(2);
+    document.getElementById('res-joules').textContent = joules.toFixed(2);
+    document.getElementById('res-momentum').textContent = momentum.toFixed(3);
+
+    const pct = Math.min(100, Math.max(4, (fpe / 70) * 100));
+    document.getElementById('energy-bar-fill').style.width = pct.toFixed(1) + '%';
+
+    let pClass = 'Sub-6 FPE Plinker / Target';
+    if (fpe > 6 && fpe <= 12.2) pClass = '12 FPE Field Target / HFT';
+    else if (fpe > 12.2 && fpe <= 22) pClass = 'Medium Hunting / Pest Control';
+    else if (fpe > 22 && fpe <= 42) pClass = 'FAC High-Power PCP';
+    else if (fpe > 42) pClass = 'Heavy Slug Long-Range (100m+)';
+    document.getElementById('power-class-val').textContent = pClass;
+
+    const maxExemptFps = Math.sqrt((5.9004 * 450240) / grains);
+
+    if (currentCal < 5.5) {
+      const calLabel = currentCal === 4.5 ? '.177 / 4.5mm' : '.20 / 5.0mm';
+      legalBox.className = 'bas-legal-box exempt';
+      legalTitle.textContent = `Licence-Exempt in South Africa (${calLabel})`;
+      legalDesc.innerHTML = `Under the South African Firearms Control Act (Act 60 of 2000), air rifles with a calibre <strong>under 5.5mm</strong> (.177 / 4.5mm and .20 / 5.0mm) are <strong>exempt from requiring a SAPS firearm licence</strong> regardless of muzzle energy (${joules.toFixed(1)} J / ${fpe.toFixed(1)} FPE).`;
+      legalMeta.textContent = 'Municipal bylaws still prohibit discharging any airgun in a built-up public place. Visit Badger Air Sport\'s 50m outdoor range at Northcliff Country Club, Randburg for safe shooting.';
+    } else if (joules <= 8.0) {
+      legalBox.className = 'bas-legal-box exempt';
+      legalTitle.textContent = 'Licence-Exempt in South Africa (At or Below 8 Joules)';
+      legalDesc.innerHTML = `Although this airgun is <strong>${currentCal}mm</strong> (5.5mm or larger), its muzzle energy is <strong>${joules.toFixed(2)} Joules (${fpe.toFixed(2)} FPE)</strong>, which is within the <strong>8-Joule statutory limit</strong> in the Firearms Control Act.`;
+      legalMeta.innerHTML = `Maximum licence-exempt velocity for a ${grains.toFixed(2)}gr projectile in ${currentCal}mm is <strong>${Math.floor(maxExemptFps)} FPS (${(maxExemptFps * 0.3048).toFixed(1)} m/s)</strong>.`;
+    } else {
+      legalBox.className = 'bas-legal-box licence';
+      legalTitle.textContent = 'SAPS Firearm Licence Threshold Exceeded (5.5mm+ & Over 8 Joules)';
+      legalDesc.innerHTML = `Under the SA Firearms Control Act (Act 60 of 2000), any air rifle of <strong>5.5mm (.22) calibre or larger</strong> with a muzzle energy exceeding <strong>8 Joules (5.90 FPE)</strong> falls under firearm licensing provisions (${joules.toFixed(1)} J / ${fpe.toFixed(1)} FPE).`;
+      legalMeta.innerHTML = `To stay at or under 8 Joules with a ${grains.toFixed(2)}gr projectile, velocity must not exceed <strong>${Math.floor(maxExemptFps)} FPS (${(maxExemptFps * 0.3048).toFixed(1)} m/s)</strong>, or choose a high-power <strong>.177 (4.5mm)</strong> or <strong>.20 (5.0mm)</strong> PCP, which requires no licence at any energy.`;
+    }
+    notifyHeight();
+  }
+
+  function updateRevPresetHighlight(activeKey) {
+    document.querySelectorAll('.bas-chip-btn[data-preset]').forEach(btn => {
+      const match = btn.getAttribute('data-preset') === activeKey;
+      btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+    });
+  }
+
+  function onRevManualInput() {
+    updateRevPresetHighlight('');
+    calculateReverse();
+  }
+
+  function setRevUnit(u) {
+    if (revUnit === u) return;
+    const input = document.getElementById('rev-energy');
+    const val = parseFloat(input.value);
+    if (!isNaN(val) && val > 0) {
+      input.value = u === 'j' ? (val * 1.35581795).toFixed(1) : (val / 1.35581795).toFixed(1);
+    }
+    revUnit = u;
+    document.getElementById('btn-rev-fpe').classList.toggle('active', u === 'fpe');
+    document.getElementById('btn-rev-fpe').setAttribute('aria-pressed', u === 'fpe' ? 'true' : 'false');
+    document.getElementById('btn-rev-j').classList.toggle('active', u === 'j');
+    document.getElementById('btn-rev-j').setAttribute('aria-pressed', u === 'j' ? 'true' : 'false');
+    calculateReverse();
+  }
+
+  function setQuickTarget(val, u, presetKey) {
+    revUnit = u;
+    document.getElementById('btn-rev-fpe').classList.toggle('active', u === 'fpe');
+    document.getElementById('btn-rev-fpe').setAttribute('aria-pressed', u === 'fpe' ? 'true' : 'false');
+    document.getElementById('btn-rev-j').classList.toggle('active', u === 'j');
+    document.getElementById('btn-rev-j').setAttribute('aria-pressed', u === 'j' ? 'true' : 'false');
+    document.getElementById('rev-energy').value = val;
+    updateRevPresetHighlight(presetKey || '');
+    calculateReverse();
+  }
+
+  function calculateReverse() {
+    const rawE = parseFloat(document.getElementById('rev-energy').value);
+    const gr = parseFloat(document.getElementById('rev-weight').value);
+
+    const tuneBox = document.getElementById('rev-tune-note');
+    const tuneTitle = document.getElementById('rev-tune-title');
+    const tuneText = document.getElementById('rev-tune-text');
+
+    document.getElementById('rev-weight-hint').textContent = (!isNaN(gr) && gr > 0)
+      ? `${(gr / 15.4323584).toFixed(3)} grams`
+      : 'Enter weight above 0';
+
+    if (isNaN(rawE) || rawE <= 0 || isNaN(gr) || gr <= 0) {
+      document.getElementById('rev-energy-hint').textContent = 'Enter target above 0';
+      document.getElementById('rev-res-fps').textContent = '0';
+      document.getElementById('rev-res-ms').textContent = '0.0';
+      tuneBox.className = 'bas-legal-box neutral';
+      tuneTitle.textContent = 'Enter Target Energy & Projectile Weight';
+      tuneText.textContent = 'Specify both a desired energy output and a projectile weight in grains to solve for the required muzzle velocity.';
+      notifyHeight();
+      return;
+    }
+
+    const fpe = revUnit === 'fpe' ? rawE : rawE / 1.35581795;
+    const joules = fpe * 1.35581795;
+    document.getElementById('rev-energy-hint').textContent = revUnit === 'fpe'
+      ? `${joules.toFixed(1)} Joules`
+      : `${fpe.toFixed(2)} FPE`;
+
+    const fps = Math.sqrt((fpe * 450240) / gr);
+    const ms = fps * 0.3048;
+
+    document.getElementById('rev-res-fps').textContent = Math.round(fps);
+    document.getElementById('rev-res-ms').textContent = ms.toFixed(1);
+
+    if (fps > 1020) {
+      tuneBox.className = 'bas-legal-box licence';
+      tuneTitle.textContent = `Transonic Instability Warning (${Math.round(fps)} FPS)`;
+      tuneText.textContent = 'Above ~1,000 FPS, pellets and slugs enter transonic turbulence and lose downrange accuracy. Step up to a heavier projectile (such as 25.39gr Monster Redesigned or a 27gr to 39gr slug) to bring speed back into the 860 to 960 FPS window.';
+    } else if (fps >= 840 && fps <= 960) {
+      tuneBox.className = 'bas-legal-box exempt';
+      tuneTitle.textContent = `Optimal Subsonic Accuracy Window (${Math.round(fps)} FPS)`;
+      tuneText.textContent = '840 to 960 FPS sits right in the prime accuracy sweet spot for diabolo pellets (850 to 900 FPS) and hollow-point airgun slugs (910 to 960 FPS).';
+    } else {
+      tuneBox.className = 'bas-legal-box exempt';
+      tuneTitle.textContent = 'Solved Velocity Target';
+      tuneText.innerHTML = `Tune for <strong>${Math.round(fps)} FPS (${ms.toFixed(1)} m/s)</strong> with a ${gr}gr projectile to achieve ${fpe.toFixed(2)} FPE (${joules.toFixed(2)} Joules).`;
+    }
+    notifyHeight();
+  }
+
+  function clearChronoString() {
+    const el = document.getElementById('chrono-string');
+    el.value = '';
+    el.focus();
+    calculateChrono();
+  }
+
+  function loadSampleChrono() {
+    document.getElementById('chrono-string').value = SAMPLE_CHRONO;
+    calculateChrono();
+  }
+
+  function calculateChrono() {
+    const raw = document.getElementById('chrono-string').value;
+    const rawGr = parseFloat(document.getElementById('chrono-weight').value);
+    const gr = (!isNaN(rawGr) && rawGr > 0) ? rawGr : 0;
+
+    document.getElementById('chrono-weight-hint').textContent = gr > 0
+      ? `${(gr / 15.4323584).toFixed(3)} grams`
+      : 'Enter weight above 0 for FPE';
+
+    const nums = raw
+      .split(/[\s,;]+/)
+      .map(s => parseFloat(s.trim()))
+      .filter(n => !isNaN(n) && n > 30 && n < 5000);
+
+    const hBox = document.getElementById('chrono-health-box');
+    const hTitle = document.getElementById('chrono-health-title');
+    const hDesc = document.getElementById('chrono-health-desc');
+    const parseHint = document.getElementById('chrono-parse-hint');
+
+    if (nums.length < 2) {
+      parseHint.textContent = nums.length === 1
+        ? '1 shot parsed (add at least 1 more shot)'
+        : '0 shots parsed';
+      document.getElementById('chrono-es').textContent = '0.0 FPS';
+      document.getElementById('chrono-sd').textContent = '0.0';
+      document.getElementById('chrono-avg').textContent = nums.length === 1 ? `${nums[0].toFixed(1)} FPS` : '0.0 FPS';
+      document.getElementById('chrono-fpe').textContent = '0.00';
+      document.getElementById('chrono-j').textContent = '0.00';
+
+      hBox.className = 'bas-legal-box neutral';
+      hTitle.textContent = 'Enter At Least 2 Chronograph Shots';
+      hDesc.textContent = 'Type or paste two or more FPS readings separated by commas, spaces, or new lines to calculate Extreme Spread (ES), Standard Deviation (SD), and regulator health.';
+      notifyHeight();
+      return;
+    }
+
+    const min = Math.min(...nums);
+    const max = Math.max(...nums);
+    const es = max - min;
+    const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+    const variance = nums.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / nums.length;
+    const sd = Math.sqrt(variance);
+
+    const fpe = gr > 0 ? (gr * avg * avg) / 450240 : 0;
+    const j = fpe * 1.35581795;
+
+    parseHint.textContent = `${nums.length} shots parsed · Min ${Math.round(min)} FPS · Max ${Math.round(max)} FPS`;
+    document.getElementById('chrono-es').textContent = `${es.toFixed(1)} FPS`;
+    document.getElementById('chrono-sd').textContent = sd.toFixed(1);
+    document.getElementById('chrono-avg').textContent = `${avg.toFixed(1)} FPS`;
+    document.getElementById('chrono-fpe').textContent = fpe.toFixed(2);
+    document.getElementById('chrono-j').textContent = j.toFixed(2);
+
+    if (es <= 12 && sd <= 3.5) {
+      hBox.className = 'bas-legal-box exempt';
+      hTitle.textContent = `Match-Grade Regulator Consistency (${nums.length} Shots)`;
+      hDesc.textContent = `Extreme Spread of ${es.toFixed(1)} FPS (SD ${sd.toFixed(1)} FPS) from ${min} to ${max} FPS is benchrest-ready for 50m to 100m shooting.`;
+    } else if (es <= 22) {
+      hBox.className = 'bas-legal-box exempt';
+      hTitle.textContent = `Solid Field & Hunting Consistency (${nums.length} Shots)`;
+      hDesc.textContent = `Extreme Spread of ${es.toFixed(1)} FPS (SD ${sd.toFixed(1)} FPS) performs well out to 50m. Fine-tuning your hammer spring and regulator balance at Badger Air Sport in Randburg can tighten vertical stringing at 100m.`;
+    } else {
+      hBox.className = 'bas-legal-box licence';
+      hTitle.textContent = `Regulator Creep or Hammer Bounce Detected (ES: ${es.toFixed(1)} FPS)`;
+      hDesc.textContent = `An Extreme Spread of ${es.toFixed(1)} FPS causes noticeable vertical point-of-impact shifts past 50m. Consider booking a regulator service and O-ring rebuild at Badger Air Sport in Randburg.`;
+    }
+    notifyHeight();
+  }
+
+  function notifyHeight() {
+    try {
+      const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+      window.parent.postMessage({ type: 'bas-resize', height: h }, '*');
+    } catch (e) {}
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const activeEl = document.activeElement;
+    if (!activeEl) return;
+
+    if (activeEl.getAttribute('role') === 'tab') {
+      const idx = TAB_ORDER.findIndex(t => 'tab-' + t === activeEl.id);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TAB_ORDER.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = TAB_ORDER.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        switchTab(TAB_ORDER[nextIdx], true);
+      }
+    } else if (activeEl.getAttribute('role') === 'radio' && activeEl.closest('#calibre-pills')) {
+      const pills = Array.from(document.querySelectorAll('#calibre-pills .bas-pill'));
+      const idx = pills.indexOf(activeEl);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % pills.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + pills.length) % pills.length;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        const nextCal = parseFloat(pills[nextIdx].getAttribute('data-cal'));
+        setCalibre(nextCal, true);
+        pills[nextIdx].focus();
+      }
+    }
+  });
+
+  window.addEventListener('load', () => {
+    calculateEnergy();
+    calculateReverse();
+    calculateChrono();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => notifyHeight());
+      ro.observe(document.body);
+    }
+  });
+</script>
+</body>
+</html>

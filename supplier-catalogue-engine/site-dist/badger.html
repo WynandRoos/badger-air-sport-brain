@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Badger Air Sport — Special-Order Airgun, Optics &amp; Range Price List</title>
+  <link rel="icon" type="image/png" href="https://static.wixstatic.com/media/22b6d4_68909a023e1246f68d959b8a422093e4~mv2.png" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body class="embed-badger">
+  <div id="toastMsg" class="toast-msg"></div>
+  <main class="armoury-wrap" id="armoury">
+    <div class="cat-shell">
+      <header class="embed-header">
+        <div>
+          <div class="eyebrow-tag"><span class="eyebrow-dot"></span>Official Badger Air Sport Special-Order Desk &bull; 1 808 SKUs</div>
+          <h1>Special-Order Airgun, Optics, Mounts &amp; Range Catalogue</h1>
+          <p>Search live South African retail prices (Incl. 15% VAT) across Nightforce, Sightron, Swampfox, Audere, Warne, Gamo genuine spares, Weihrauch, Daystate, Bore Tech, and Birchwood Casey.</p>
+        </div>
+      </header>
+
+      <section class="controls-bar">
+        <div class="search-wrap">
+          <input type="text" id="searchInput" class="search-input" placeholder="Search Brand, Part #, Thread (1/2x20) or Calibre (4.5mm, 5.5mm)..." autocomplete="off" />
+          <span class="kbd-hint" id="kbdHint">Press /</span>
+          <button type="button" id="clearSearchBtn" class="clear-btn">Clear</button>
+        </div>
+        <select id="brandSelect" class="select-input">
+          <option value="">All Airgun &amp; Optics Brands</option>
+        </select>
+        <select id="sortSelect" class="select-input">
+          <option value="brand">Sort: Brand (A–Z)</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+        <div class="view-toggle">
+          <button type="button" class="view-btn" id="viewGridBtn">Cards</button>
+          <button type="button" class="view-btn active" id="viewTableBtn">Table</button>
+        </div>
+      </section>
+
+      <section class="filter-strip">
+        <div class="pill-row" id="categoryPills"></div>
+        <div class="pill-row" id="topBrandPills"></div>
+      </section>
+
+      <div class="results-meta">
+        <span id="resultsCountText">Loading catalogue...</span>
+        <span>Looking for Reloading, Brass, Knives or Holsters? Visit <a href="/index.html" target="_blank" rel="noopener"><strong>BadgerShooting.co.za (5 775 SKUs) &rarr;</strong></a></span>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid" style="display:none;"></div>
+
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-brand">Brand &amp; SKU</th>
+              <th>Product Description</th>
+              <th class="col-price">Retail (Incl. VAT)</th>
+              <th class="col-actions">Quote / WhatsApp</th>
+            </tr>
+          </thead>
+          <tbody id="catalogueBody"></tbody>
+        </table>
+      </div>
+
+      <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
+        <button type="button" class="btn-load-more" id="loadMoreBtn">Show More Products</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="quote-bar" id="quoteBar">
+    <div class="quote-bar-top">
+      <div class="quote-summary">
+        Special-Order Quote (<span id="quoteCount" style="font-size:15px;margin:0;">0</span> items):
+        <span id="quoteTotal">R0</span> <small style="color:var(--text-muted);font-weight:400;text-transform:none;">Incl. VAT</small>
+      </div>
+      <div class="quote-actions">
+        <button type="button" class="btn-secondary" id="toggleDrawerBtn">View / Edit Items</button>
+        <a href="#" target="_blank" rel="noopener" class="btn-wa-send" id="sendWhatsappQuoteBtn">Confirm Stock via WhatsApp &rarr;</a>
+        <a href="#" class="btn-secondary" id="sendEmailQuoteBtn">Email Quote</a>
+      </div>
+    </div>
+    <div class="quote-items-drawer" id="quoteDrawer"></div>
+  </div>
+
+  <script>window.DEFAULT_VIEW_MODE = "table";</script>
+  <script src="/assets/badger-data.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
