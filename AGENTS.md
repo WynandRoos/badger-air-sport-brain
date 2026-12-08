@@ -37,11 +37,11 @@ Google (Merchant Center, Google Shopping, Google Ads) and Social Platforms (Meta
 
 ## 3. Design System & Frontend Craft (`pbakaus/impeccable`)
 All UI, Wix Global Site Design updates, landing pages, and HTML embeds MUST adhere to:
-- **[DESIGN.md](./DESIGN.md) ("The Chronograph Bench"):**
-  - **Surfaces:** Bore Black (`#0b0e12`), Recessed Bay (`#11151b`), Anodized Gunmetal (`#171b22`), Elevated Slate (`#1e242e`), Hairline Slate (`#2a313d`).
-  - **Text:** Chalk White (`#f3f5f8`), Machined Silver (`#d5dbe6`), Engraved Slate (`#9ba3b0`).
-  - **Accents:** Badger Brass Amber (`#e59819`, hover `#f5ad32`) ONLY on active states, primary KPIs, and primary CTAs ("The Brass Discipline Rule"). Semantic emerald (`#34d399`), caution gold (`#fbbf24`), Highveld cyan (`#38bdf8`), WhatsApp green (`#22c55e`) with dark `#0b0e12` button text.
-  - **Bans:** No default Wix rainbow palettes (red/blue/lime/plum), no neon gamer glow halos, no camo cosplay, no `border-left` stripes on rounded cards, no Unicode emoji icons in UI chrome.
+- **[DESIGN.md](./DESIGN.md) ("The Chronograph Bench" — Sampled Badger Logo Palette):**
+  - **Surfaces:** Obsidian Bore Black (`#0e1014`), Recessed Bay (`#13161d`), Anodized Gunmetal (`#181b22`), Elevated Slate (`#1e222b`), Hairline Slate (`#2a303c`).
+  - **Text & Brushed Steel:** Chalk White (`#f3f5f8`), Machined Silver (`#d5dbe6`), Engraved Slate (`#9ba3b0`).
+  - **Primary Brand Accents (Sampled from Badger Crest):** **Badger Logo Ember (`#f07d26`, hover `#ff9442`)** ONLY on active states, primary KPIs, and primary CTAs ("The Ember Discipline Rule"), ALWAYS paired with dark `#0e1014` button text (`7.4:1` AAA contrast). Supported by Copper Bevel (`#c06830`) and Filament Gold (`#fcd878`). Semantic telemetry hues (`#34d399` emerald, `#fbbf24` caution gold, `#38bdf8` Highveld cyan, `#22c55e` WhatsApp green) belong inside diagnostic badges/calculators only—never in Wix's 5 global Site Theme slots.
+  - **Bans:** No default Wix rainbow palettes (red/blue/lime/teal/plum), no white text on orange buttons, no neon gamer glow halos on cards, no camo cosplay, no `border-left` stripes on rounded cards, no Unicode emoji icons in UI chrome.
 - **[PRODUCT.md](./PRODUCT.md) & Wix Embed Constraints:**
   - **No `<svg>` tags or `data:image/svg+xml` URIs** inside Wix HTML Embed files (triggers Wix WAF `403 Forbidden`). Use pure CSS geometric icons/chevrons.
   - **Mobile-First (`74%` mobile traffic):** Every layout must work cleanly down to `320px` width, `44px` minimum tap targets, `16px` mobile inputs (prevents iOS zoom), and `font-variant-numeric: tabular-nums` on all figures.

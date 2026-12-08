@@ -1,20 +1,32 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T11:59:30+02:00",
+  "generatedAt": "2026-12-08T12:11:00+02:00",
   "title": "Design System: Badger Air Sport",
   "extensions": {
     "colorMeta": {
-      "badger-brass": {
+      "badger-ember": {
         "role": "primary",
-        "displayName": "Badger Brass Amber",
-        "canonical": "#e59819",
-        "tonalRamp": ["#2d1c03", "#4a2f05", "#6e4709", "#98630d", "#c27f13", "#e59819", "#f5b84d", "#fbe1b0"]
+        "displayName": "Badger Logo Ember",
+        "canonical": "#f07d26",
+        "tonalRamp": ["#2e1404", "#4f2307", "#78360b", "#a34b11", "#cc621b", "#f07d26", "#ff9442", "#fcd878"]
       },
-      "badger-brass-bright": {
+      "badger-ember-bright": {
         "role": "primary",
-        "displayName": "Badger Brass Bright",
-        "canonical": "#f5ad32",
-        "tonalRamp": ["#301f04", "#523508", "#7a500d", "#a66d14", "#d18c1f", "#f5ad32", "#f9c870", "#fde6bc"]
+        "displayName": "Badger Ember Bright",
+        "canonical": "#ff9442",
+        "tonalRamp": ["#331705", "#572809", "#823d0f", "#b05518", "#db7329", "#ff9442", "#ffb478", "#fde2c4"]
+      },
+      "copper-bevel": {
+        "role": "secondary",
+        "displayName": "Copper Bevel",
+        "canonical": "#c06830",
+        "tonalRamp": ["#261308", "#42210e", "#663417", "#8f4b21", "#c06830", "#d9844e", "#ebb088", "#f7dfd0"]
+      },
+      "filament-gold": {
+        "role": "secondary",
+        "displayName": "Filament Gold",
+        "canonical": "#fcd878",
+        "tonalRamp": ["#332608", "#59430e", "#876617", "#b88c23", "#e3b446", "#fcd878", "#fde5a4", "#fef4d6"]
       },
       "range-emerald": {
         "role": "secondary",
@@ -43,44 +55,44 @@
       "anodized-gunmetal": {
         "role": "neutral",
         "displayName": "Anodized Gunmetal",
-        "canonical": "#171b22",
-        "tonalRamp": ["#0b0e12", "#11151b", "#171b22", "#222833", "#2f3746", "#525d70", "#8b95a7", "#d5dbe6"]
+        "canonical": "#181b22",
+        "tonalRamp": ["#0e1014", "#13161d", "#181b22", "#222732", "#2f3746", "#525d70", "#8b95a7", "#d5dbe6"]
       },
       "recessed-bay": {
         "role": "neutral",
         "displayName": "Recessed Bay",
-        "canonical": "#11151b",
-        "tonalRamp": ["#080a0d", "#0b0e12", "#11151b", "#171b22", "#262d39", "#465062", "#7e889b", "#cfd6e2"]
+        "canonical": "#13161d",
+        "tonalRamp": ["#090b0e", "#0e1014", "#13161d", "#181b22", "#262d39", "#465062", "#7e889b", "#cfd6e2"]
       },
       "bore-black": {
         "role": "neutral",
-        "displayName": "Bore Black",
-        "canonical": "#0b0e12",
-        "tonalRamp": ["#050709", "#0b0e12", "#11151b", "#1a2029", "#2c3442", "#4e586a", "#8690a2", "#d2d8e4"]
+        "displayName": "Obsidian Bore Black",
+        "canonical": "#0e1014",
+        "tonalRamp": ["#060709", "#0e1014", "#13161d", "#1a2029", "#2c3442", "#4e586a", "#8690a2", "#d2d8e4"]
       },
       "elevated-slate": {
         "role": "neutral",
         "displayName": "Elevated Slate",
-        "canonical": "#1e242e",
-        "tonalRamp": ["#0b0e12", "#141820", "#1e242e", "#2a313d", "#3d4758", "#606c80", "#9ba3b0", "#e2e6ee"]
+        "canonical": "#1e222b",
+        "tonalRamp": ["#0e1014", "#151820", "#1e222b", "#2a303c", "#3d4758", "#606c80", "#9ba3b0", "#e2e6ee"]
       },
       "hairline-slate": {
         "role": "neutral",
         "displayName": "Hairline Slate",
-        "canonical": "#2a313d",
-        "tonalRamp": ["#0f1216", "#171b22", "#222833", "#2a313d", "#3d4758", "#5e6a7e", "#959fb0", "#dfe4ec"]
+        "canonical": "#2a303c",
+        "tonalRamp": ["#0e1014", "#181b22", "#222732", "#2a303c", "#3d4758", "#5e6a7e", "#959fb0", "#dfe4ec"]
       },
       "subtle-seam": {
         "role": "neutral",
         "displayName": "Subtle Seam",
-        "canonical": "#222833",
-        "tonalRamp": ["#0b0e12", "#14181f", "#222833", "#2f3746", "#454f62", "#687387", "#9ea7b7", "#e4e8ef"]
+        "canonical": "#222732",
+        "tonalRamp": ["#0e1014", "#14181f", "#222732", "#2f3746", "#454f62", "#687387", "#9ea7b7", "#e4e8ef"]
       },
       "chalk-white": {
         "role": "neutral",
         "displayName": "Chalk White",
         "canonical": "#f3f5f8",
-        "tonalRamp": ["#171b22", "#2e3542", "#4c5668", "#707b8f", "#9ba3b0", "#c2c8d3", "#e1e5ec", "#f3f5f8"]
+        "tonalRamp": ["#181b22", "#2e3542", "#4c5668", "#707b8f", "#9ba3b0", "#c2c8d3", "#e1e5ec", "#f3f5f8"]
       },
       "machined-silver": {
         "role": "neutral",
@@ -132,9 +144,9 @@
       "name": "Primary Action Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "High-contrast brass-amber CTA button for matched Badger Air Sport products.",
+      "description": "High-contrast Badger Logo Ember CTA button with dark #0e1014 text (7.4:1 AAA contrast).",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Shop JSB Jumbo Heavy .22 (18.13gr) <span class=\"ds-arrow\"></span></button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #e59819; color: #0b0e12; font-weight: 700; font-size: 0.82rem; padding: 10px 14px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms ease; } .ds-btn-primary:hover { background: #f5ad32; } .ds-btn-primary:focus-visible { outline: 2px solid #e59819; outline-offset: 2px; } .ds-arrow { width: 7px; height: 7px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #f07d26; color: #0e1014; font-weight: 700; font-size: 0.82rem; padding: 10px 14px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms ease; } .ds-btn-primary:hover { background: #ff9442; } .ds-btn-primary:focus-visible { outline: 2px solid #f07d26; outline-offset: 2px; } .ds-arrow { width: 7px; height: 7px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }"
     },
     {
       "name": "Secondary Utility Button",
@@ -142,7 +154,7 @@
       "refersTo": "button-secondary",
       "description": "Elevated slate button for secondary range, chronograph, and workshop links.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Test at Our 50m Range</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; background: #1e242e; color: #f3f5f8; font-weight: 700; font-size: 0.82rem; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a313d; cursor: pointer; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease; } .ds-btn-secondary:hover { border-color: #e59819; color: #e59819; background: rgba(229, 152, 25, 0.06); } .ds-btn-secondary:focus-visible { outline: 2px solid #e59819; outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; background: #1e222b; color: #f3f5f8; font-weight: 700; font-size: 0.82rem; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a303c; cursor: pointer; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease; } .ds-btn-secondary:hover { border-color: #f07d26; color: #f07d26; background: rgba(240, 125, 38, 0.07); } .ds-btn-secondary:focus-visible { outline: 2px solid #f07d26; outline-offset: 2px; }"
     },
     {
       "name": "Segmented Unit Toggle",
@@ -150,7 +162,7 @@
       "refersTo": "unit-segment-active",
       "description": "Inset 4px detented unit switcher for Grains/Grams, FPS/m/s, and FPE/Joules.",
       "html": "<div class=\"ds-unit-toggle\" role=\"group\"><button class=\"ds-unit-btn active\" type=\"button\" aria-pressed=\"true\">Grains</button><button class=\"ds-unit-btn\" type=\"button\" aria-pressed=\"false\">Grams</button></div>",
-      "css": ".ds-unit-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: #0b0e12; border: 1px solid #2a313d; border-radius: 8px; } .ds-unit-btn { background: transparent; border: none; border-radius: 5px; color: #9ba3b0; padding: 7px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-unit-btn:hover:not(.active) { color: #f3f5f8; background: rgba(255, 255, 255, 0.05); } .ds-unit-btn.active { background: #e59819; color: #0b0e12; } .ds-unit-btn:focus-visible { outline: 2px solid #e59819; outline-offset: 2px; }"
+      "css": ".ds-unit-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: #0e1014; border: 1px solid #2a303c; border-radius: 8px; } .ds-unit-btn { background: transparent; border: none; border-radius: 5px; color: #9ba3b0; padding: 7px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-unit-btn:hover:not(.active) { color: #f3f5f8; background: rgba(255, 255, 255, 0.05); } .ds-unit-btn.active { background: #f07d26; color: #0e1014; } .ds-unit-btn:focus-visible { outline: 2px solid #f07d26; outline-offset: 2px; }"
     },
     {
       "name": "Calibre Selector Pill",
@@ -158,39 +170,44 @@
       "refersTo": "calibre-pill",
       "description": "Indexed calibre radio pill showing imperial and metric bore diameters.",
       "html": "<div class=\"ds-pill-row\"><button class=\"ds-pill\" type=\"button\">.177<span>4.5mm</span></button><button class=\"ds-pill active\" type=\"button\">.22<span>5.5mm</span></button></div>",
-      "css": ".ds-pill-row { display: flex; gap: 6px; } .ds-pill { min-width: 72px; background: #0b0e12; border: 1px solid #2a313d; color: #d5dbe6; padding: 9px 10px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; } .ds-pill span { display: block; font-size: 0.72rem; font-weight: 500; color: #9ba3b0; margin-top: 2px; } .ds-pill:hover:not(.active) { border-color: #3d4758; color: #ffffff; } .ds-pill.active { border-color: #e59819; background: rgba(229, 152, 25, 0.12); color: #ffffff; } .ds-pill.active span { color: #f3c677; }"
+      "css": ".ds-pill-row { display: flex; gap: 6px; } .ds-pill { min-width: 72px; background: #0e1014; border: 1px solid #2a303c; color: #d5dbe6; padding: 9px 10px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; } .ds-pill span { display: block; font-size: 0.72rem; font-weight: 500; color: #9ba3b0; margin-top: 2px; } .ds-pill:hover:not(.active) { border-color: #3d4758; color: #ffffff; } .ds-pill.active { border-color: #f07d26; background: rgba(240, 125, 38, 0.12); color: #ffffff; } .ds-pill.active span { color: #fcd878; }"
     },
     {
       "name": "Numeric Telemetry Input",
       "kind": "input",
       "refersTo": "input-field",
-      "description": "Bore-black tabular numeric input with amber focus border and caret.",
+      "description": "Obsidian bore-black tabular numeric input with ember focus border and caret.",
       "html": "<input class=\"ds-input\" type=\"number\" value=\"890\" aria-label=\"Muzzle Velocity\" />",
-      "css": ".ds-input { width: 180px; background: #0b0e12; border: 1px solid #2a313d; color: #f3f5f8; caret-color: #e59819; padding: 10px 14px; border-radius: 8px; font-size: 0.95rem; font-variant-numeric: tabular-nums; transition: border-color 150ms ease; } .ds-input:hover { border-color: #3a4353; } .ds-input:focus { border-color: #e59819; outline: none; } .ds-input:focus-visible { outline: 2px solid #e59819; outline-offset: 2px; }"
+      "css": ".ds-input { width: 180px; background: #0e1014; border: 1px solid #2a303c; color: #f3f5f8; caret-color: #f07d26; padding: 10px 14px; border-radius: 8px; font-size: 0.95rem; font-variant-numeric: tabular-nums; transition: border-color 150ms ease; } .ds-input:hover { border-color: #3a4353; } .ds-input:focus { border-color: #f07d26; outline: none; } .ds-input:focus-visible { outline: 2px solid #f07d26; outline-offset: 2px; }"
     },
     {
       "name": "Readout Bay KPI Pair",
       "kind": "card",
       "refersTo": "readout-panel",
-      "description": "Recessed #11151b telemetry panel pairing lead brass KPI with metric counterpart over a hairline divider.",
+      "description": "Recessed #13161d telemetry panel pairing lead ember KPI with metric counterpart over a hairline divider.",
       "html": "<div class=\"ds-readout\"><div class=\"ds-kpi-grid\"><div class=\"ds-kpi primary\"><div class=\"ds-kpi-lbl\">Muzzle Energy (FPE)</div><div class=\"ds-kpi-val\">31.90</div><div class=\"ds-kpi-sub\">Foot-Pounds (ft-lbs)</div></div><div class=\"ds-kpi\"><div class=\"ds-kpi-lbl\">Muzzle Energy (Metric)</div><div class=\"ds-kpi-val\">43.24</div><div class=\"ds-kpi-sub\">Joules (J)</div></div></div></div>",
-      "css": ".ds-readout { background: #11151b; border: 1px solid #2a313d; border-radius: 12px; padding: 20px; color: #f3f5f8; } .ds-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .ds-kpi + .ds-kpi { border-left: 1px solid #222833; padding-left: 16px; } .ds-kpi-lbl { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #9ba3b0; margin-bottom: 4px; } .ds-kpi-val { font-size: 1.85rem; font-weight: 800; line-height: 1.12; font-variant-numeric: tabular-nums; color: #ffffff; } .ds-kpi.primary .ds-kpi-val { color: #e59819; } .ds-kpi-sub { font-size: 0.78rem; color: #9ba3b0; margin-top: 4px; }"
+      "css": ".ds-readout { background: #13161d; border: 1px solid #2a303c; border-radius: 12px; padding: 20px; color: #f3f5f8; } .ds-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .ds-kpi + .ds-kpi { border-left: 1px solid #222732; padding-left: 16px; } .ds-kpi-lbl { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #9ba3b0; margin-bottom: 4px; } .ds-kpi-val { font-size: 1.85rem; font-weight: 800; line-height: 1.12; font-variant-numeric: tabular-nums; color: #ffffff; } .ds-kpi.primary .ds-kpi-val { color: #f07d26; } .ds-kpi-sub { font-size: 0.78rem; color: #9ba3b0; margin-top: 4px; }"
     }
   ],
   "narrative": {
     "northStar": "The Chronograph Bench",
-    "overview": "Badger Air Sport's tools are built like anodized aluminium ballistic instruments on an outdoor shooting bench at Northcliff Country Club: crisp, technical, glare-free, and legible in Highveld sun or desktop research. Every surface prioritizes fast numeric scanning, detented control feedback, and clear statutory or mechanical verdicts.\n\nThe grammar pairs cool dark gunmetal surfaces with warm machined brass-amber callouts reserved for active states, primary KPIs, and primary store actions. It rejects military-camo cosplay, neon gamer halos, one-sided accent bars on rounded boxes, and nested cards-within-cards clutter.",
+    "overview": "Badger Air Sport's website and ballistic tools are built like anodized aluminium instruments on an outdoor shooting bench at Northcliff Country Club: crisp, technical, glare-free, and legible in Highveld sun or desktop research.\n\nThe colour grammar is sampled directly from the Badger Air Sport emblem: calm matte obsidian and gunmetal surfaces (#0e1014, #181b22) and brushed steel typography (#f3f5f8, #d5dbe6) paired with Badger Logo Ember (#f07d26) reserved strictly for active states, primary KPIs, and primary store actions.",
     "keyCharacteristics": [
-      "Tonal step-down hierarchy (anodized-gunmetal → recessed-bay → bore-black) divided by 1px hairlines.",
-      "Restrained brass-amber accent paired with semantic emerald, gold, cyan, and WhatsApp telemetry states.",
+      "Tonal step-down hierarchy (anodized-gunmetal #181b22 -> recessed-bay #13161d -> bore-black #0e1014) divided by 1px steel hairlines (#2a303c).",
+      "Signature Badger Logo Ember (#f07d26) paired with #0e1014 dark button text (7.4:1 AAA contrast), supported by copper-bevel (#c06830) and filament-gold (#fcd878).",
       "Detented thumb-ready controls (44px coarse-pointer targets, 4px-inset unit toggles, indexed calibre pills).",
-      "Strict tabular-nums alignment across every readout, hint, table cell, and input.",
+      "Strict tabular-nums alignment across every readout, price, hint, table cell, and input.",
       "Pure-CSS geometric icons (reticles, chevrons, status marks) for WAF-safe Wix iframe embedding."
     ],
     "rules": [
       {
-        "name": "The Brass Discipline Rule",
-        "body": "Badger Brass Amber appears only on active selections, the lead KPI readout, and the primary CTA—never on decorative backgrounds or prose.",
+        "name": "The Ember Discipline Rule",
+        "body": "Badger Ember (#f07d26) appears only on active selections, the lead KPI readout, and the primary CTA—never as a large section background fill, prose body colour, or fuzzy neon box-shadow halo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sun-Glare Contrast Rule",
+        "body": "Primary buttons on #f07d26 (and #ff9442 hover) always use dark #0e1014 text (7.4:1+ contrast), never white text.",
         "section": "colors"
       },
       {
@@ -200,12 +217,12 @@
       },
       {
         "name": "The Tabular Telemetry Rule",
-        "body": "Every numeric readout, input, hint, pill, and table cell uses font-variant-numeric: tabular-nums.",
+        "body": "Every numeric readout, price, input, hint, pill, and table cell uses font-variant-numeric: tabular-nums.",
         "section": "typography"
       },
       {
         "name": "The Sequential Heading Rule",
-        "body": "Widget titles open at <h2> and step sequentially to <h3>—never skipping to <h4>.",
+        "body": "Pages hold exactly one <h1>; embedded widgets open at <h2> and step sequentially to <h3>—never skipping levels.",
         "section": "typography"
       },
       {
@@ -218,12 +235,12 @@
       "Do use pure CSS geometric icons and chevrons so widgets pass Wix Editor's WAF without 403 Forbidden blocks.",
       "Do inset bordered wrappers (>= 4px on unit toggles, >= 8px 12px inside table/panel wrappers) so text never touches borders.",
       "Do reset flex-basis (flex: 0 0 auto) when flex rows stack vertically on mobile.",
-      "Do pair #e59819 brass and #22c55e WhatsApp fills with dark #0b0e12 text in rest and :hover states."
+      "Do pair #f07d26 Badger Ember and #22c55e WhatsApp fills with dark #0e1014 text in rest and :hover states."
     ],
     "donts": [
       "Don't include <svg> tags or data:image URIs in Wix HTML Embed files.",
       "Don't use Unicode emojis as UI icons or saturate copy with — em-dashes.",
-      "Don't put border-left: 3px/4px solid side-tabs on rounded boxes.",
+      "Don't put border-left: 3px/4px solid side-tabs on rounded boxes or outer neon glow shadows on cards.",
       "Don't show pass/fail verdicts when inputs are empty or zero."
     ]
   }

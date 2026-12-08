@@ -1,19 +1,21 @@
 ---
 name: Badger Air Sport
-description: Precision ballistic calculators and configurators built like a glare-free chronograph bench.
+description: Precision ballistic calculators, storefront surfaces, and range tools anchored in Badger Air Sport's molten ember, brushed steel, and obsidian shield palette.
 colors:
-  badger-brass: "#e59819"
-  badger-brass-bright: "#f5ad32"
+  badger-ember: "#f07d26"
+  badger-ember-bright: "#ff9442"
+  copper-bevel: "#c06830"
+  filament-gold: "#fcd878"
   range-emerald: "#34d399"
   caution-gold: "#fbbf24"
   highveld-cyan: "#38bdf8"
   whatsapp-signal: "#22c55e"
-  anodized-gunmetal: "#171b22"
-  recessed-bay: "#11151b"
-  bore-black: "#0b0e12"
-  elevated-slate: "#1e242e"
-  hairline-slate: "#2a313d"
-  subtle-seam: "#222833"
+  anodized-gunmetal: "#181b22"
+  recessed-bay: "#13161d"
+  bore-black: "#0e1014"
+  elevated-slate: "#1e222b"
+  hairline-slate: "#2a303c"
+  subtle-seam: "#222732"
   chalk-white: "#f3f5f8"
   machined-silver: "#d5dbe6"
   engraved-slate: "#9ba3b0"
@@ -67,13 +69,13 @@ spacing:
   xxl: "28px"
 components:
   button-primary:
-    backgroundColor: "{colors.badger-brass}"
+    backgroundColor: "{colors.badger-ember}"
     textColor: "{colors.bore-black}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
     padding: "10px 14px"
   button-primary-hover:
-    backgroundColor: "{colors.badger-brass-bright}"
+    backgroundColor: "{colors.badger-ember-bright}"
     textColor: "{colors.bore-black}"
   button-secondary:
     backgroundColor: "{colors.elevated-slate}"
@@ -86,7 +88,7 @@ components:
     rounded: "{rounded.sm}"
     padding: "10px 14px"
   unit-segment-active:
-    backgroundColor: "{colors.badger-brass}"
+    backgroundColor: "{colors.badger-ember}"
     textColor: "{colors.bore-black}"
     rounded: "{rounded.xs}"
     padding: "7px 12px"
@@ -108,47 +110,50 @@ components:
 
 **Creative North Star: "The Chronograph Bench"**
 
-Badger Air Sport's tools are built like anodized aluminium ballistic instruments on an outdoor shooting bench at Northcliff Country Club: crisp, technical, glare-free, and legible in Highveld sun or desktop research. Every surface prioritizes fast numeric scanning, detented control feedback, and clear statutory or mechanical verdicts.
+Badger Air Sport's website and ballistic tools are built like anodized aluminium instruments on an outdoor shooting bench at Northcliff Country Club: crisp, technical, glare-free, and legible in bright Highveld sun or desktop research. Every surface prioritizes fast numeric scanning, detented control feedback, and clear statutory or mechanical verdicts.
 
-The grammar pairs cool dark gunmetal surfaces with warm machined brass-amber callouts reserved for active states, primary KPIs, and primary store actions. It rejects military-camo cosplay, neon gamer halos, one-sided accent bars on rounded boxes, and nested cards-within-cards clutter.
+The colour grammar is sampled directly from the official Badger Air Sport crest—pairing calm matte obsidian and gunmetal surfaces (`#0e1014`, `#181b22`) and brushed steel typography (`#f3f5f8`, `#d5dbe6`) with **Badger Logo Ember (`#f07d26`)** reserved strictly for active states, primary KPIs, and primary store actions. It rejects military-camo cosplay, fuzzy neon gamer glow halos on UI containers, random Wix template hues (lime/teal/plum), one-sided accent bars on rounded boxes, and nested cards-within-cards clutter.
 
 **Key Characteristics:**
-- Tonal step-down hierarchy (`anodized-gunmetal` → `recessed-bay` → `bore-black`) divided by 1px hairlines.
-- Restrained brass-amber accent paired with semantic emerald, gold, cyan, and WhatsApp telemetry states.
+- Tonal step-down hierarchy (`anodized-gunmetal` `#181b22` → `recessed-bay` `#13161d` → `bore-black` `#0e1014`) divided by `1px` steel hairlines (`#2a303c`).
+- Signature **Badger Logo Ember (`#f07d26`)** paired with `bore-black` (`#0e1014`) button text (`7.4:1` WCAG AAA sunlight contrast), supported by `copper-bevel` (`#c06830`) and `filament-gold` (`#fcd878`).
+- Semantic telemetry hues (`range-emerald`, `caution-gold`, `highveld-cyan`, `whatsapp-signal`) used strictly inside diagnostic readouts—never as global Wix section/theme slots.
 - Detented thumb-ready controls (`44px` coarse-pointer targets, `4px`-inset unit toggles, indexed calibre pills).
-- Strict `tabular-nums` alignment across every readout, hint, table cell, and input.
+- Strict `tabular-nums` alignment across every readout, price, hint, table cell, and input.
 - Pure-CSS geometric icons (reticles, chevrons, status marks) for WAF-safe Wix iframe embedding.
 
 ## Colors
 
-Neutral cool-slate anodized darks paired with one warm brass-amber brand voice and semantic telemetry hues.
+Sampled directly from the Badger Air Sport emblem: 85% calm obsidian charcoal and brushed steel, 15% molten ember-copper rim.
 
-### Primary
-- **Badger Brass Amber**: Active tab bar, selected unit segment, lead KPI readout, focus rings, and primary shop CTA.
-- **Badger Brass Bright**: Hover lift for primary brass buttons without outer glow halos.
+### Primary (Logo Ember Ramp)
+- **Badger Ember (`#f07d26`)**: Primary CTA button fill, active tab underline, selected unit segment, lead KPI readout, and `:focus-visible` rings.
+- **Badger Ember Bright (`#ff9442`)**: Hover state for primary buttons without outer glow halos.
+- **Copper Bevel (`#c06830`)**: Subtle warm border accent on active chips and secondary outline callouts.
+- **Filament Gold (`#fcd878`)**: Sub-label highlight inside active dark pills.
 
-### Secondary
-- **Range Clear Emerald**: Licence-exempt status, stable gyroscopic factor (`Sg >= 1.5`), safe scope clearance, and tight regulator spread.
-- **Statutory Caution Gold**: SAPS licence threshold alerts, marginal stability, transonic warnings, and regulator creep.
-- **Highveld Sky Cyan**: Altitude, atmospheric density, and informational reference notes.
-- **WhatsApp Signal Green**: Direct WhatsApp spec-sheet triggers (`081 605 0700`), paired with `bore-black` text for WCAG AA contrast.
+### Secondary (Telemetry Readouts Only)
+- **Range Clear Emerald (`#34d399`)**: Licence-exempt status, in-stock badges, stable gyroscopic factor (`Sg >= 1.5`), safe scope clearance, and tight regulator spread.
+- **Statutory Caution Gold (`#fbbf24`)**: SAPS licence threshold alerts, marginal stability, transonic warnings, and regulator creep.
+- **Highveld Sky Cyan (`#38bdf8`)**: Altitude, atmospheric density, and informational reference notes.
+- **WhatsApp Signal Green (`#22c55e`)**: Direct WhatsApp spec-sheet triggers (`081 605 0700`), paired with `bore-black` (`#0e1014`) text for WCAG AA contrast.
 
-### Neutral
-- **Anodized Gunmetal**, **Recessed Bay**, & **Bore Black**: Three-step dark chassis, readout panel, and input well surfaces.
-- **Elevated Slate**, **Hairline Slate**, & **Subtle Seam**: Secondary buttons, `1px` outer strokes, and internal KPI dividers.
-- **Chalk White**, **Machined Silver**, & **Engraved Slate**: Three-tier text hierarchy (`>= 5.2:1` contrast).
+### Neutral (Obsidian & Brushed Steel)
+- **Bore Black (`#0e1014`)**, **Recessed Bay (`#13161d`)**, & **Anodized Gunmetal (`#181b22`)**: Three-step dark chassis, readout panel, and input well surfaces.
+- **Elevated Slate (`#1e222b`)**, **Hairline Slate (`#2a303c`)**, & **Subtle Seam (`#222732`)**: Secondary buttons, `1px` outer strokes, and internal KPI dividers.
+- **Chalk White (`#f3f5f8`)**, **Machined Silver (`#d5dbe6`)**, & **Engraved Slate (`#9ba3b0`)**: Three-tier text hierarchy (`>= 5.2:1` contrast).
 
 ### Named Rules
-**The Brass Discipline Rule.** Badger Brass Amber appears only on active selections, the lead KPI readout, and the primary CTA—never on decorative backgrounds or prose.
+**The Ember Discipline Rule.** Badger Ember (`#f07d26`) appears only on active selections, the lead KPI readout, and the primary CTA—never as a large section background fill, prose body colour, or fuzzy neon `box-shadow` halo.
+
+**The Sun-Glare Contrast Rule.** Primary buttons on `#f07d26` (and `#ff9442` hover) ALWAYS use dark `#0e1014` text (`7.4:1+` contrast), never white text (which washes out outdoors on mobile screens).
 
 **The Tinted Banner Rule.** Colored diagnostic banners tint their body and meta text toward that banner's hue rather than cool neutral gray.
 
 ## Typography
 
-**Display & Body Font:** Native UI Sans (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif`)
+**Display & Body Font:** **Inter** in Wix Site Design; Native UI Sans (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif`) in embedded zero-build HTML calculators.
 **Mono Font:** System Monospace (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`) for shot-string entry and raw logs.
-
-**Character:** Workhorse UI sans with tight display tracking, bold (`800`) readouts, and `tabular-nums` so live figures never jitter horizontally.
 
 ### Hierarchy
 - **Display** (`800`, `1.85rem` desktop / `1.45rem` mobile): Lead numeric KPI readouts.
@@ -158,9 +163,9 @@ Neutral cool-slate anodized darks paired with one warm brass-amber brand voice a
 - **Label** (`700`, `0.74rem`, `0.05em` tracking, uppercase): KPI headers, status titles, and badges.
 
 ### Named Rules
-**The Tabular Telemetry Rule.** Every numeric readout, input, hint, pill, and table cell uses `font-variant-numeric: tabular-nums`.
+**The Tabular Telemetry Rule.** Every numeric readout, price, input, hint, pill, and table cell uses `font-variant-numeric: tabular-nums`.
 
-**The Sequential Heading Rule.** Widgets open at `<h2>` and step sequentially to `<h3>`—never skipping to `<h4>`.
+**The Sequential Heading Rule.** Pages hold exactly one `<h1>`; embedded widgets open at `<h2>` and step sequentially to `<h3>`—never skipping levels or leaving empty `&nbsp;` headings.
 
 ## Layout
 
@@ -172,7 +177,7 @@ Widgets sit in a `960px` max-width frame (`16px` radius desktop, `12px` mobile) 
 
 ## Elevation & Depth
 
-Depth relies on **tonal recessed layering** (`anodized-gunmetal` → `recessed-bay` → `bore-black`) and `1px` borders rather than stacked shadows.
+Depth relies on **tonal recessed layering** (`anodized-gunmetal` → `recessed-bay` → `bore-black`) and `1px` steel borders rather than stacked shadows.
 
 ### Shadow Vocabulary
 - **Desktop Frame Shadow** (`box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48)`): Outer `.bas-widget` above `560px` only; `none` on mobile iframes.
@@ -186,23 +191,23 @@ Indexed mechanical radii: `16px` (`12px` mobile) outer chassis, `12px` readout b
 
 ## Components
 
-Controls are **tactile and indexed** with `2px solid #e59819` (`2px` offset) `:focus-visible` rings and `44px` coarse-pointer targets.
+Controls are **tactile and indexed** with `2px solid #f07d26` (`2px` offset) `:focus-visible` rings and `44px` coarse-pointer targets.
 
 ### Buttons
-- **Primary:** `8px` radius, `10px 14px` padding, `badger-brass` fill, `bore-black` text (`700`), `badger-brass-bright` hover, optional CSS chevron arrow.
-- **Secondary:** `elevated-slate` fill, `chalk-white` text, `1px solid` `hairline-slate` border; `badger-brass` border/text on hover.
+- **Primary:** `8px` radius, `10px 14px` padding, `badger-ember` (`#f07d26`) fill, `bore-black` (`#0e1014`) text (`700`), `badger-ember-bright` (`#ff9442`) hover, optional CSS chevron arrow.
+- **Secondary:** `elevated-slate` (`#1e222b`) fill, `chalk-white` (`#f3f5f8`) text, `1px solid` `hairline-slate` (`#2a303c`) border; `badger-ember` border/text on hover.
 
 ### Chips
-- **Style & State:** `8px` radius, `1px solid` `hairline-slate`; active chips/pills switch to `rgba(229, 152, 25, 0.12)` tint and `badger-brass` border.
+- **Style & State:** `8px` radius, `1px solid` `hairline-slate`; active chips/pills switch to `rgba(240, 125, 38, 0.12)` tint and `badger-ember` border.
 
 ### Cards / Containers
-- **Readout Bay:** `recessed-bay` fill, `1px solid` `hairline-slate`, `12px` radius, `20px` desktop / `14px` mobile padding.
+- **Readout Bay:** `recessed-bay` (`#13161d`) fill, `1px solid` `hairline-slate` (`#2a303c`), `12px` radius, `20px` desktop / `14px` mobile padding.
 
 ### Inputs / Fields
-- **Style & States:** `bore-black` fill, `1px solid` `hairline-slate`, `8px` radius, `badger-brass` caret/focus, pure-CSS chevron wrapper on `<select>`, calm neutral banner on empty/zero input.
+- **Style & States:** `bore-black` (`#0e1014`) fill, `1px solid` `hairline-slate` (`#2a303c`), `8px` radius, `badger-ember` caret/focus, pure-CSS chevron wrapper on `<select>`, calm neutral banner on empty/zero input.
 
 ### Navigation
-- **Tabs:** Equal-width grid on `recessed-bay`, `3px` `badger-brass` active underline, WAI-ARIA arrow navigation, concise mobile labels.
+- **Tabs & Menus:** Normal unspaced words (never `S H O P`), styled via CSS letter-spacing (`0.08em–0.12em`), with a `2px–3px` `badger-ember` (`#f07d26`) active underline.
 
 ## Do's and Don'ts
 
@@ -210,10 +215,10 @@ Controls are **tactile and indexed** with `2px solid #e59819` (`2px` offset) `:f
 - **Do** use pure CSS geometric icons and chevrons so widgets pass Wix Editor's WAF without `403 Forbidden` blocks.
 - **Do** inset bordered wrappers (`>= 4px` on unit toggles, `>= 8px 12px` inside table/panel wrappers) so text never touches borders.
 - **Do** reset `flex-basis` (`flex: 0 0 auto`) when flex rows stack vertically on mobile.
-- **Do** pair `#e59819` brass and `#22c55e` WhatsApp fills with dark `#0b0e12` text in rest and `:hover` states.
+- **Do** pair `#f07d26` Badger Ember and `#22c55e` WhatsApp fills with dark `#0e1014` text in rest and `:hover` states.
 
 ### Don't:
 - **Don't** include `<svg>` tags or `data:image` URIs in Wix HTML Embed files.
 - **Don't** use Unicode emojis as UI icons or saturate copy with `—` em-dashes.
-- **Don't** put `border-left: 3px/4px solid` side-tabs on rounded boxes.
+- **Don't** put `border-left: 3px/4px solid` side-tabs on rounded boxes or outer neon orange glow shadows on cards.
 - **Don't** show pass/fail verdicts when inputs are empty or zero.

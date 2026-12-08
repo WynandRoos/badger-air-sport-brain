@@ -8,17 +8,17 @@
     :root {
       color-scheme: dark;
       --bg-primary: #0f1216;
-      --bg-card: #171b22;
-      --bg-panel: #11151b;
-      --bg-input: #0b0e12;
-      --bg-elevated: #1e242e;
-      --border: #2a313d;
-      --border-subtle: #222833;
-      --border-focus: #e59819;
-      --accent: #e59819;
-      --accent-hover: #f5ad32;
-      --accent-subtle: rgba(229, 152, 25, 0.12);
-      --accent-border: rgba(229, 152, 25, 0.38);
+      --bg-card: #181b22;
+      --bg-panel: #13161d;
+      --bg-input: #0e1014;
+      --bg-elevated: #1e222b;
+      --border: #2a303c;
+      --border-subtle: #222732;
+      --border-focus: #f07d26;
+      --accent: #f07d26;
+      --accent-hover: #ff9442;
+      --accent-subtle: rgba(240, 125, 38, 0.12);
+      --accent-border: rgba(240, 125, 38, 0.38);
       --text-main: #f3f5f8;
       --text-secondary: #d5dbe6;
       --text-muted: #9ba3b0;
@@ -40,7 +40,7 @@
     }
 
     ::selection {
-      background: rgba(229, 152, 25, 0.3);
+      background: rgba(240, 125, 38, 0.3);
       color: var(--text-main);
     }
 
@@ -71,7 +71,7 @@
 
     /* Header */
     .bas-header {
-      background: linear-gradient(135deg, #1e242e 0%, #11151b 100%);
+      background: linear-gradient(135deg, #1e222b 0%, #13161d 100%);
       padding: 22px 28px;
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -492,7 +492,7 @@
       justify-content: center;
       gap: 8px;
       background: var(--accent);
-      color: #0b0e12;
+      color: #0e1014;
       font-family: inherit;
       font-weight: 700;
       font-size: 0.76rem;
@@ -508,7 +508,7 @@
 
     .bas-btn:hover {
       background: var(--accent-hover);
-      color: #0b0e12;
+      color: #0e1014;
     }
 
     .bas-btn.secondary {
@@ -520,7 +520,7 @@
     .bas-btn.secondary:hover {
       border-color: var(--accent);
       color: var(--accent);
-      background: rgba(229, 152, 25, 0.06);
+      background: rgba(240, 125, 38, 0.06);
     }
 
     .bas-arrow {
@@ -959,7 +959,7 @@
     ctx.closePath();
     ctx.fillStyle = fillHex;
     ctx.fill();
-    ctx.strokeStyle = '#0b0e12';
+    ctx.strokeStyle = '#0e1014';
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
@@ -1011,7 +1011,7 @@
     const cx = 270, cy = 270, ringR = 205, miniR = 38;
 
     ctxClock.save();
-    ctxClock.strokeStyle = '#2a313d';
+    ctxClock.strokeStyle = '#2a303c';
     ctxClock.setLineDash([5, 5]);
     ctxClock.lineWidth = 1.5;
     ctxClock.beginPath();
@@ -1020,7 +1020,7 @@
     ctxClock.restore();
 
     // Center Legend (pure canvas geometry + clean labels)
-    ctxClock.fillStyle = '#e59819';
+    ctxClock.fillStyle = '#f07d26';
     ctxClock.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctxClock.textAlign = 'center';
     ctxClock.fillText('HEAD WIND (12:00)', cx, cy - 135);
@@ -1034,7 +1034,7 @@
     ctxClock.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
     // Legend Row 1: Wind Wedge
-    ctxClock.fillStyle = '#e59819';
+    ctxClock.fillStyle = '#f07d26';
     ctxClock.beginPath();
     ctxClock.moveTo(cx - 72, cy - 14);
     ctxClock.lineTo(cx - 63, cy - 5);
@@ -1066,7 +1066,7 @@
       const isAct = (i === activeClock);
 
       if (isAct) {
-        ctxClock.fillStyle = 'rgba(229, 152, 25, 0.24)';
+        ctxClock.fillStyle = 'rgba(240, 125, 38, 0.24)';
         ctxClock.beginPath();
         ctxClock.arc(x, y, miniR + 8, 0, Math.PI * 2);
         ctxClock.fill();
@@ -1086,13 +1086,13 @@
       ctxClock.lineTo(x, y + miniR);
       ctxClock.stroke();
 
-      ctxClock.strokeStyle = isAct ? '#e59819' : '#2a313d';
+      ctxClock.strokeStyle = isAct ? '#f07d26' : '#2a303c';
       ctxClock.lineWidth = isAct ? 3 : 2;
       ctxClock.beginPath();
       ctxClock.arc(x, y, miniR, 0, Math.PI * 2);
       ctxClock.stroke();
 
-      drawWindTriangle(ctxClock, x, y, miniR, i, isAct ? '#e59819' : '#2e3542');
+      drawWindTriangle(ctxClock, x, y, miniR, i, isAct ? '#f07d26' : '#2e3542');
 
       const hx = x - DISP_X[i] * miniR * 0.72 * speedFactor;
       const hy = y - DISP_Y[i] * miniR * 0.72 * speedFactor;
@@ -1104,12 +1104,12 @@
 
       const dx = x + DISP_X[i] * miniR * 0.72 * speedFactor;
       const dy = y + DISP_Y[i] * miniR * 0.72 * speedFactor;
-      ctxClock.fillStyle = '#0b0e12';
+      ctxClock.fillStyle = '#0e1014';
       ctxClock.beginPath();
       ctxClock.arc(dx, dy, isAct ? 6.5 : 5, 0, Math.PI * 2);
       ctxClock.fill();
       if (isAct) {
-        ctxClock.strokeStyle = '#e59819';
+        ctxClock.strokeStyle = '#f07d26';
         ctxClock.lineWidth = 2;
         ctxClock.stroke();
       }
@@ -1141,13 +1141,13 @@
     ctxScope.lineTo(scx, scy + sr);
     ctxScope.stroke();
 
-    ctxScope.strokeStyle = '#e59819';
+    ctxScope.strokeStyle = '#f07d26';
     ctxScope.lineWidth = 3;
     ctxScope.beginPath();
     ctxScope.arc(scx, scy, sr, 0, Math.PI * 2);
     ctxScope.stroke();
 
-    drawWindTriangle(ctxScope, scx, scy, sr, activeClock, '#e59819');
+    drawWindTriangle(ctxScope, scx, scy, sr, activeClock, '#f07d26');
 
     const bdx = scx + DISP_X[activeClock] * sr * 0.72 * speedFactor;
     const bdy = scy + DISP_Y[activeClock] * sr * 0.72 * speedFactor;
@@ -1178,11 +1178,11 @@
     ctxScope.stroke();
 
     // Punched lead pellet impact hole
-    ctxScope.fillStyle = '#0b0e12';
+    ctxScope.fillStyle = '#0e1014';
     ctxScope.beginPath();
     ctxScope.arc(bdx, bdy, 9.5, 0, Math.PI * 2);
     ctxScope.fill();
-    ctxScope.strokeStyle = '#e59819';
+    ctxScope.strokeStyle = '#f07d26';
     ctxScope.lineWidth = 2.4;
     ctxScope.stroke();
 
