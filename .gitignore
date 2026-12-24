@@ -19,3 +19,13 @@ Desktop.ini
 node_modules/
 *.zip
 *.tmp
+
+# Raw supplier tax invoices & wholesale cost ledgers (never publish wholesale cost data to public GitHub)
+supplier-invoices/inbox/*
+!supplier-invoices/inbox/.gitkeep
+supplier-invoices/processed/*
+!supplier-invoices/processed/.gitkeep
+supplier-invoices/ledger/*
+supplier-invoices/reports/*
+!supplier-invoices/reports/.gitkeep
+supplier-invoices/APPROVAL_QUEUE.md

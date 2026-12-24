@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1014" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TrueScore" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Badger TrueScore — Phone Target Scanner &amp; FX Chrony Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bore-black: #0e1014;
+      --recessed-bay: #13161d;
+      --anodized-gunmetal: #181b22;
+      --elevated-slate: #1e222b;
+      --subtle-seam: #222732;
+      --hairline-slate: #2a303c;
+      --chalk-white: #f3f5f8;
+      --machined-silver: #d5dbe6;
+      --engraved-slate: #9ba3b0;
+      --badger-ember: #f07d26;
+      --badger-ember-bright: #ff9442;
+      --filament-gold: #fcd878;
+      --range-emerald: #34d399;
+      --caution-gold: #fbbf24;
+      --highveld-cyan: #38bdf8;
+      --danger-rose: #f87171;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bore-black);
+      color: var(--chalk-white);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.is-embedded {
+      background: transparent;
+    }
+
+    .pwa-wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+    }
+
+    body.is-embedded .pwa-wrap {
+      padding: 0;
+    }
+
+    .app-card {
+      background: var(--anodized-gunmetal);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hairline-slate);
+    }
+
+    .top-bar h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--chalk-white);
+    }
+
+    .top-sub {
+      margin: 4px 0 0;
+      font-size: 0.83rem;
+      color: var(--engraved-slate);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--recessed-bay);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--machined-silver);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--range-emerald);
+      display: inline-block;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      padding: 5px;
+      margin: 16px 0;
+    }
+
+    .nav-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--engraved-slate);
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 800;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .nav-tab:hover { color: var(--chalk-white); }
+    .nav-tab.is-active {
+      background: var(--badger-ember);
+      color: var(--bore-black);
+    }
+
+    .pane { display: none; }
+    .pane.is-active { display: block; }
+
+    /* Grid & Bays */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+
+    .bay {
+      background: var(--recessed-bay);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .bay h2, .bay h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--chalk-white);
+    }
+
+    .bay-desc {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      color: var(--engraved-slate);
+    }
+
+    /* Controls */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline-slate);
+      background: var(--elevated-slate);
+      color: var(--chalk-white);
+      font-family: var(--font);
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--badger-ember);
+      color: var(--badger-ember);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--badger-ember);
+      border-color: var(--badger-ember);
+      color: var(--bore-black);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--badger-ember-bright);
+      border-color: var(--badger-ember-bright);
+      color: var(--bore-black);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--machined-silver);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--chalk-white);
+      font-family: var(--font);
+      font-size: 16px;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--badger-ember);
+    }
+
+    /* Camera / Perspective Quad Canvas */
+    .cam-stage {
+      position: relative;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      overflow: hidden;
+      touch-action: none;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cam-stage canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      cursor: crosshair;
+    }
+
+    /* 25-Bull Grid & Zoom Inspector */
+    .bull-matrix {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .bull-btn {
+      appearance: none;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 8px;
+      padding: 7px 4px;
+      min-height: 48px;
+      cursor: pointer;
+      text-align: center;
+      color: var(--chalk-white);
+      font-family: var(--font);
+    }
+    .bull-btn.is-selected {
+      outline: 2px solid var(--highveld-cyan);
+      border-color: var(--highveld-cyan);
+    }
+    .bull-btn.is-x {
+      border-color: var(--badger-ember);
+      background: rgba(240, 125, 38, 0.14);
+    }
+    .bull-btn.is-ten {
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .bull-btn.is-low {
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .bull-btn .b-idx {
+      display: block;
+      font-size: 0.66rem;
+      color: var(--engraved-slate);
+      font-weight: 700;
+    }
+    .bull-btn .b-sc {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.94rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .bull-btn.is-x .b-sc { color: var(--badger-ember); }
+    .bull-btn.is-ten .b-sc { color: var(--range-emerald); }
+    .bull-btn.is-low .b-sc { color: var(--caution-gold); }
+
+    .loupe-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 12px;
+    }
+
+    #loupeCanvas {
+      width: 150px;
+      height: 150px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline-slate);
+      flex-shrink: 0;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .kpi-tile {
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .kpi-tile span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--engraved-slate);
+    }
+    .kpi-tile strong {
+      display: block;
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--chalk-white);
+      margin-top: 2px;
+    }
+    .kpi-tile strong.is-ember { color: var(--badger-ember); }
+    .kpi-tile strong.is-emerald { color: var(--range-emerald); }
+    .kpi-tile strong.is-cyan { color: var(--highveld-cyan); }
+
+    /* Pure CSS Shot Velocity Bars */
+    .shot-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 110px;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      padding: 12px 10px 8px;
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    .shot-col {
+      flex: 1 0 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+    }
+    .shot-bar {
+      width: 100%;
+      max-width: 22px;
+      background: var(--badger-ember);
+      border-radius: 4px 4px 0 0;
+      min-height: 8px;
+    }
+    .shot-lbl {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--engraved-slate);
+      margin-top: 4px;
+    }
+
+    .toast {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 9px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--range-emerald);
+    }
+    .toast.is-visible { display: block; }
+    .toast.is-err {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--danger-rose);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--elevated-slate);
+      border: 1px solid var(--hairline-slate);
+      color: var(--machined-silver);
+    }
+    .chip-ok {
+      color: var(--range-emerald);
+      border-color: rgba(52, 211, 153, 0.4);
+      background: rgba(52, 211, 153, 0.1);
+    }
+    .chip-warn {
+      color: var(--caution-gold);
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .log-card {
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    /* Printable A4 Target Sheet */
+    #printTargetArea { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      body * { visibility: hidden; }
+      #printTargetArea, #printTargetArea * { visibility: visible; }
+      #printTargetArea {
+        display: block;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 297mm;
+        height: 210mm;
+        background: #fff;
+      }
+      #printTargetArea img {
+        width: 297mm;
+        height: 210mm;
+        display: block;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .nav-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .app-card { padding: 13px; border-radius: 12px; }
+      .field-row { grid-template-columns: 1fr; }
+      .loupe-wrap { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pwa-wrap" id="pwaRoot">
+    <div class="app-card">
+      <header class="top-bar">
+        <div>
+          <h1>Badger TrueScore &mdash; Phone Scanner &amp; FX Chrony Lab</h1>
+          <p class="top-sub">Northcliff 50m Range Companion &middot; A4 25m Perspective Target Scorer (.22 Plug) &amp; FX Chronograph Telemetry</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="sync-pill"><span class="dot" id="syncDot"></span> <span id="syncStatusLbl">Ready (Offline + Cloud Sync)</span></div>
+          <button type="button" class="btn btn-sm" id="btnInstallPwa" style="display:none;">Install App</button>
+        </div>
+      </header>
+
+      <nav class="nav-tabs" id="mainNav" aria-label="TrueScore Lab Sections">
+        <button type="button" class="nav-tab is-active" data-pane="paneScanner">1. Phone Target Scanner</button>
+        <button type="button" class="nav-tab" data-pane="paneChrony">2. FX Chrony Lab</button>
+        <button type="button" class="nav-tab" data-pane="paneSaveLog">3. Save &amp; Tuning Log</button>
+        <button type="button" class="nav-tab" data-pane="panePrint">4. Print Badger A4 Target</button>
+      </nav>
+
+      <div id="appToast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- ================================================================= -->
+      <!-- PANE 1: PHONE CAMERA A4 TARGET SCANNER (.22 PLUG + HOMOGRAPHY)    -->
+      <!-- ================================================================= -->
+      <section class="pane is-active" id="paneScanner">
+        <div class="grid-2">
+          <div class="bay">
+            <h2>1. Snap or Upload A4 25m Target Photo</h2>
+            <p class="bay-desc">Works with both the <strong>Airrifle.co.za 25m A4 Target</strong> and the <strong>Badger Official A4 Target</strong>. Drag the 4 orange corner handles onto the outer corners of the 5&times;5 bull grid (Bull 1 TL, Bull 5 TR, Bull 25 BR, Bull 21 BL), then tap <strong>Flatten &amp; Score</strong>.</p>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <label class="btn btn-primary" style="cursor:pointer;">
+                Snap / Choose Target Photo
+                <input type="file" id="inpTargetPhoto" accept="image/*" capture="environment" hidden />
+              </label>
+              <button type="button" class="btn btn-sm" id="btnRotatePhoto">Rotate 90&deg;</button>
+              <button type="button" class="btn btn-sm" id="btnAutoCorners">Auto-Fit Grid</button>
+              <button type="button" class="btn btn-sm" id="btnDemoTarget">Load Demo Shot Card</button>
+            </div>
+
+            <div class="cam-stage" id="quadStage">
+              <canvas id="quadCanvas" width="760" height="540"></canvas>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="btnRunHomography" style="flex:1 1 auto;">Flatten Perspective &amp; Score 25 Bulls (.22 Plug)</button>
+            </div>
+          </div>
+
+          <div class="bay">
+            <h2>2. Scored 25-Bull Sheet &amp; .22 Plug Loupe</h2>
+            <div class="kpi-strip" style="margin-top:4px;">
+              <div class="kpi-tile">
+                <span>Card Total</span>
+                <strong class="is-ember" id="scTotalVal">-- / 250</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Center Xs</span>
+                <strong class="is-emerald" id="scXVal">--</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>First Miss</span>
+                <strong id="scFmVal">--</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Plug Gauge</span>
+                <strong class="is-cyan">.22 (5.5mm)</strong>
+              </div>
+            </div>
+
+            <div class="loupe-wrap">
+              <canvas id="loupeCanvas" width="220" height="220" title="Tap anywhere on zoomed bull to reposition .22 plug"></canvas>
+              <div style="flex:1 1 auto;">
+                <strong id="loupeTitle" style="font-size:0.92rem;color:var(--chalk-white);">Select any bull below to inspect</strong>
+                <p style="margin:4px 0 8px;font-size:0.79rem;color:var(--engraved-slate);">
+                  Tap anywhere inside the zoomed bull image on the left to move the orange <strong>.22 (5.50mm)</strong> plug ring, or mark an unshot bull as Miss (0).
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <button type="button" class="btn btn-sm" id="btnMarkMiss">Mark Bull = 0 (Miss)</button>
+                  <button type="button" class="btn btn-sm" id="btnJumpToSave1">Attach to Rifle &amp; Save &rarr;</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bull-matrix" id="bullMatrix"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PANE 2: FX CHRONY LAB (CSV SHARE IMPORT + WEB BLUETOOTH BLE)      -->
+      <!-- ================================================================= -->
+      <section class="pane" id="paneChrony">
+        <div class="grid-2">
+          <div class="bay">
+            <h2>1. Import FX Chrony Shot String (CSV or Bluetooth)</h2>
+            <p class="bay-desc">Export a CSV from your <strong>FX Radar</strong> app (FX Pocket Chrony V1/V2 or FX True Ballistic Chrony), connect live over Bluetooth on Android/Desktop Chrome, or paste velocities below.</p>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="chWeightGr">Pellet / Slug Weight (grains)</label>
+                <input type="number" step="0.01" id="chWeightGr" class="input" value="18.13" />
+              </div>
+              <div class="field">
+                <label for="chCalibre">Barrel Calibre</label>
+                <select id="chCalibre" class="select">
+                  <option value="4.5">4.5mm (.177) &mdash; Licence-Exempt</option>
+                  <option value="5.0">5.0mm (.20) &mdash; Licence-Exempt</option>
+                  <option value="5.5" selected>5.5mm (.22) &mdash; &gt;8J Needs Licence</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <label class="btn btn-primary" style="cursor:pointer;">
+                Import FX Radar (.csv)
+                <input type="file" id="inpFxCsv" accept=".csv,text/csv,text/plain" hidden />
+              </label>
+              <button type="button" class="btn" id="btnBleConnect">Connect FX Chrony (BLE)</button>
+              <button type="button" class="btn btn-sm" id="btnDemoChrony">Load Sample FX String</button>
+            </div>
+
+            <div class="field">
+              <label for="chRawInput">Shot Velocities (fps or m/s &mdash; auto-detected)</label>
+              <textarea id="chRawInput" class="textarea" rows="4" placeholder="Paste FX CSV or speeds e.g. 891, 893, 890, 892, 894, 891, 889, 892, 891, 893"></textarea>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button type="button" class="btn btn-primary" id="btnCalcChrony">Calculate ES, SD &amp; FPE</button>
+              <button type="button" class="btn btn-sm" id="btnClearChrony">Clear String</button>
+            </div>
+          </div>
+
+          <div class="bay">
+            <h2>2. Chronograph Ballistic Telemetry</h2>
+            <div id="chClassBadges" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <span class="chip">Import or enter shots to verify Sub-12 / Sub-20 / Open class</span>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-tile">
+                <span>Average Speed</span>
+                <strong class="is-ember" id="chAvgVal">-- fps</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Extreme Spread</span>
+                <strong id="chEsVal">-- fps</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Std Dev (SD)</span>
+                <strong class="is-emerald" id="chSdVal">-- fps</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Muzzle Energy</span>
+                <strong class="is-cyan" id="chFpeVal">-- FPE</strong>
+              </div>
+            </div>
+
+            <div id="chSubMeta" style="font-size:0.8rem;color:var(--engraved-slate);margin-bottom:8px;">
+              Metric: -- m/s &middot; -- Joules &middot; 0 shots recorded
+            </div>
+
+            <div class="shot-bars" id="chShotBars">
+              <div style="margin:auto;font-size:0.8rem;color:var(--engraved-slate);">Shot-by-shot regulator velocity bars appear here</div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="btnJumpToSave2" style="width:100%;">Pair Chrony String with Rifle &amp; Target &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PANE 3: SAVE SESSION & PERSONAL LOAD-DEVELOPMENT JOURNAL          -->
+      <!-- ================================================================= -->
+      <section class="pane" id="paneSaveLog">
+        <div class="grid-2">
+          <div class="bay">
+            <h2>Save Practice &amp; Load-Development Session</h2>
+            <p class="bay-desc">Links your scanned 25m target score, FX Chrony velocity string, and live Northcliff Highveld air density to your Rifle Locker setup.</p>
+
+            <div id="pwaAccountBox" style="background:var(--bore-black);border:1px solid var(--hairline-slate);border-radius:10px;padding:12px;margin-bottom:12px;">
+              <div style="font-size:0.78rem;font-weight:800;color:var(--filament-gold);margin-bottom:8px;">Link Your Badger #10xx Shooter Profile (Syncs Rifle Locker &amp; Cloud Logs)</div>
+              <div class="field-row" style="margin-bottom:8px;">
+                <div class="field">
+                  <label for="syncShooterNum">Shooter ID (#1001+)</label>
+                  <input type="number" id="syncShooterNum" class="input" placeholder="1070" />
+                </div>
+                <div class="field">
+                  <label for="syncEmail">Registered Badger Email</label>
+                  <input type="email" id="syncEmail" class="input" placeholder="you@example.co.za" />
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnSyncShooterProfile">Sync My Rifle Locker from Wix</button>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="logRigSelect">Saved Rifle Locker Setup</label>
+                <select id="logRigSelect" class="select">
+                  <option value="">-- Custom / Manual Rifle --</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="logDate">Session Date</label>
+                <input type="date" id="logDate" class="input" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="logRifle">Rifle Model</label>
+                <input type="text" id="logRifle" class="input" placeholder="e.g. FX Impact M4 / Steyr LG110" />
+              </div>
+              <div class="field">
+                <label for="logPellet">Pellet / Slug &amp; Batch</label>
+                <input type="text" id="logPellet" class="input" placeholder="e.g. JSB Exact 18.13gr" />
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:10px;">
+              <label for="logNotes">Regulator Bar / Hammer / Wind Notes</label>
+              <input type="text" id="logNotes" class="input" placeholder="e.g. Reg 118 bar, Macro 12, Micro 3.5 — holding 1 ring left" />
+            </div>
+
+            <div id="sessionSummaryBanner" style="background:var(--bore-black);border:1px solid var(--subtle-seam);border-radius:8px;padding:10px 12px;font-size:0.81rem;color:var(--machined-silver);margin-bottom:12px;"></div>
+
+            <button type="button" class="btn btn-primary" id="btnSaveSession" style="width:100%;">Save Session to My Shooter Log</button>
+          </div>
+
+          <div class="bay">
+            <h2>My Practice &amp; Load-Development History</h2>
+            <p class="bay-desc">Compare regulator tunes, pellet weights, SDs, and 25m scores across Highveld air-density conditions.</p>
+            <div id="practiceLogsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PANE 4: PRINT OFFICIAL BADGER A4 25M TARGET (100% SCALE + FIDUCIALS) -->
+      <!-- ================================================================= -->
+      <section class="pane" id="panePrint">
+        <div class="bay">
+          <h2>Official Badger Air Sport 25m A4 Practice &amp; Informal Benchrest Target</h2>
+          <p class="bay-desc">
+            Engineered to the <strong>exact WRABF / Airrifle.co.za 25m ring dimensions</strong> (2mm 10-ring, 8mm 9-ring, 14mm 8-ring, 22&ndash;30mm solid black aiming band, 39mm 5-ring, 5 left sighters + 30&times;200mm scale verification bar) <strong>plus 4 corner camera-lock fiducial markers</strong> for instant phone scanning!
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <button type="button" class="btn btn-primary" id="btnPrintA4Sheet">Print Official Badger A4 Target (Set Printer Scale = 100%)</button>
+            <button type="button" class="btn" id="btnDownloadA4Png">Download High-Res 300 DPI Target (.png)</button>
+          </div>
+          <div class="cam-stage" style="padding:10px;">
+            <canvas id="a4PreviewCanvas" width="1188" height="840"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Dedicated 1:1 A4 Landscape Print Container -->
+  <div id="printTargetArea"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const WIX_API_BASE = 'https://www.badgerairsport.co.za/_functions';
+
+      // Exact A4 25m Target Geometry extracted from vector PDF (in mm)
+      // 5x5 Scoring Grid outer box: width = 207.91mm, height = 199.91mm
+      const GRID_W_MM = 207.91;
+      const GRID_H_MM = 199.91;
+      const WARP_PX_PER_MM = 8.0; // 1663 x 1599 px flat scoring canvas
+      const WARP_W = Math.round(GRID_W_MM * WARP_PX_PER_MM);
+      const WARP_H = Math.round(GRID_H_MM * WARP_PX_PER_MM);
+      const PLUG_RADIUS_MM = 2.75; // Universal .22 (5.50mm) plug
+
+      const isEmbeddedInParent = window.parent !== window;
+      if (isEmbeddedInParent) {
+        document.body.classList.add('is-embedded');
+      }
+
+      let isVeloConnected = false;
+      let veloReqSeq = 1;
+      const pendingVelo = new Map();
+
+      let syncedShooter = safeLoadLocal('bas_ts_shooter', null);
+      let localLogs = safeLoadLocal('bas_ts_practice_logs', []);
+      let liveWeather = null;
+
+      // Target Scanner State
+      let sourceImgCanvas = null;
+      let quadPts = [
+        { x: 115, y: 14 },
+        { x: 645, y: 14 },
+        { x: 645, y: 524 },
+        { x: 115, y: 524 }
+      ];
+      let draggingCorner = -1;
+      let warpedCanvas = null;
+      let scoredBulls = []; // 25 items: { bull, cxPx, cyPx, pxPerMm, hitX, hitY, hasShot, score, isX }
+      let selectedBullIdx = 0;
+
+      // Chrony State
+      let currentChrony = null; // { shotsFps:[], avgFps, esFps, sdFps, fpe, joules, weightGr, calibreMm }
+
+      // Deferred PWA Install Prompt
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btnInstallPwa');
+        btn.style.display = 'inline-flex';
+      });
+      document.getElementById('btnInstallPwa').addEventListener('click', async function () {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('btnInstallPwa').style.display = 'none';
+      });
+
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+
+      function safeLoadLocal(key, fallback) {
+        try {
+          const v = localStorage.getItem(key);
+          return v ? JSON.parse(v) : fallback;
+        } catch (_e) { return fallback; }
+      }
+      function safeSaveLocal(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (_e) {}
+      }
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg, isErr) {
+        const t = document.getElementById('appToast');
+        t.textContent = msg;
+        t.className = 'toast is-visible' + (isErr ? ' is-err' : '');
+        notifyParentHeight();
+      }
+
+      function notifyParentHeight() {
+        if (!isEmbeddedInParent) return;
+        requestAnimationFrame(function () {
+          const h = document.documentElement.scrollHeight || document.body.scrollHeight || 760;
+          try { window.parent.postMessage({ type: 'bas-resize', height: h + 16 }, '*'); } catch (_e) {}
+        });
+      }
+
+      // Navigation
+      document.getElementById('mainNav').addEventListener('click', function (e) {
+        const tab = e.target.closest('.nav-tab');
+        if (!tab) return;
+        document.querySelectorAll('.nav-tab').forEach(function (b) { b.classList.toggle('is-active', b === tab); });
+        document.querySelectorAll('.pane').forEach(function (p) { p.classList.remove('is-active'); });
+        const paneId = tab.getAttribute('data-pane');
+        document.getElementById(paneId).classList.add('is-active');
+        if (paneId === 'paneSaveLog') refreshSessionSummary();
+        if (paneId === 'panePrint') renderBadgerA4TargetCanvas(document.getElementById('a4PreviewCanvas'), 4.0);
+        notifyParentHeight();
+      });
+
+      document.getElementById('btnJumpToSave1').addEventListener('click', function () {
+        document.querySelector('[data-pane="paneSaveLog"]').click();
+      });
+      document.getElementById('btnJumpToSave2').addEventListener('click', function () {
+        document.querySelector('[data-pane="paneSaveLog"]').click();
+      });
+
+      // =====================================================================
+      // VELO PARENT BRIDGE (WHEN EMBEDDED IN /shooter-profile) + STANDALONE SYNC
+      // =====================================================================
+      function callParentMemberRpc(action, payload) {
+        return new Promise(function (resolve, reject) {
+          const requestId = 'pwa_m_' + (veloReqSeq++);
+          const timer = setTimeout(function () {
+            pendingVelo.delete(requestId);
+            reject(new Error('Parent Velo timeout'));
+          }, 15000);
+          pendingVelo.set(requestId, { resolve: resolve, reject: reject, timer: timer });
+          window.parent.postMessage({ type: 'ts-member-rpc', requestId: requestId, action: action, payload: payload || {} }, '*');
+        });
+      }
+
+      window.addEventListener('message', function (ev) {
+        const msg = ev.data || {};
+        if (msg.type === 'ts-member-rpc-result' && pendingVelo.has(msg.requestId)) {
+          isVeloConnected = true;
+          const p = pendingVelo.get(msg.requestId);
+          clearTimeout(p.timer);
+          pendingVelo.delete(msg.requestId);
+          if (msg.ok) p.resolve(msg.result);
+          else p.reject(new Error(msg.error || 'Error'));
+        } else if (msg.type === 'ts-hub-context' && msg.shooter) {
+          isVeloConnected = true;
+          syncedShooter = msg.shooter;
+          if (Array.isArray(msg.practiceLogs)) localLogs = msg.practiceLogs;
+          document.getElementById('pwaAccountBox').style.display = 'none';
+          document.getElementById('syncStatusLbl').textContent = 'Linked #' + syncedShooter.shooterNumber + ' (' + syncedShooter.fullName + ')';
+          populateRigSelector();
+          renderPracticeLogs();
+        }
+      });
+
+      if (isEmbeddedInParent) {
+        callParentMemberRpc('loadHub', {})
+          .then(function (hub) {
+            if (hub && hub.shooter) {
+              isVeloConnected = true;
+              syncedShooter = hub.shooter;
+              localLogs = hub.myPracticeLogs || localLogs;
+              document.getElementById('pwaAccountBox').style.display = 'none';
+              document.getElementById('syncStatusLbl').textContent = 'Linked #' + syncedShooter.shooterNumber + ' (' + syncedShooter.fullName + ')';
+              populateRigSelector();
+              renderPracticeLogs();
+            }
+          })
+          .catch(function () {});
+      }
+
+      // =====================================================================
+      // 1. PHONE A4 TARGET SCANNER — 4-CORNER HOMOGRAPHY & 25-BULL .22 PLUG
+      // =====================================================================
+      const quadCanvas = document.getElementById('quadCanvas');
+      const quadCtx = quadCanvas.getContext('2d');
+
+      function setSourceCanvas(cv) {
+        sourceImgCanvas = cv;
+        quadCanvas.width = cv.width;
+        quadCanvas.height = cv.height;
+        autoDetectGridCorners();
+        drawQuadOverlay();
+      }
+
+      function autoDetectGridCorners() {
+        if (!sourceImgCanvas) return;
+        const w = sourceImgCanvas.width;
+        const h = sourceImgCanvas.height;
+        const ctx = sourceImgCanvas.getContext('2d');
+        const img = ctx.getImageData(0, 0, w, h).data;
+
+        // First locate the A4 white paper bounding sheet against dark bench if present,
+        // otherwise use known A4 5x5 grid proportions: x in [45.05/297 .. 252.96/297] = [0.1517 .. 0.8517], y in [4.99/210 .. 204.90/210] = [0.0238 .. 0.9757]
+        let minX = w, maxX = 0, minY = h, maxY = 0, whiteCnt = 0;
+        const step = Math.max(2, Math.floor(Math.min(w, h) / 240));
+        for (let y = 0; y < h; y += step) {
+          for (let x = 0; x < w; x += step) {
+            const p = (y * w + x) * 4;
+            const lum = img[p] * 0.299 + img[p + 1] * 0.587 + img[p + 2] * 0.114;
+            if (lum > 165) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+              whiteCnt++;
+            }
+          }
+        }
+        if (whiteCnt < 100 || (minX <= step * 2 && maxX >= w - step * 3 && minY <= step * 2 && maxY >= h - step * 3)) {
+          minX = 0; maxX = w; minY = 0; maxY = h;
+        }
+        const pw = maxX - minX;
+        const ph = maxY - minY;
+
+        // Map exact A4 5x5 grid fractions inside detected paper sheet
+        const gx0 = minX + pw * 0.1517;
+        const gx1 = minX + pw * 0.8517;
+        const gy0 = minY + ph * 0.0238;
+        const gy1 = minY + ph * 0.9757;
+
+        quadPts = [
+          { x: gx0, y: gy0 },
+          { x: gx1, y: gy0 },
+          { x: gx1, y: gy1 },
+          { x: gx0, y: gy1 }
+        ];
+      }
+
+      function drawQuadOverlay() {
+        if (!sourceImgCanvas) return;
+        const w = quadCanvas.width;
+        const h = quadCanvas.height;
+        quadCtx.clearRect(0, 0, w, h);
+        quadCtx.drawImage(sourceImgCanvas, 0, 0);
+
+        // Dim outside quad slightly
+        quadCtx.save();
+        quadCtx.strokeStyle = '#f07d26';
+        quadCtx.lineWidth = Math.max(3, w / 240);
+        quadCtx.beginPath();
+        quadCtx.moveTo(quadPts[0].x, quadPts[0].y);
+        quadCtx.lineTo(quadPts[1].x, quadPts[1].y);
+        quadCtx.lineTo(quadPts[2].x, quadPts[2].y);
+        quadCtx.lineTo(quadPts[3].x, quadPts[3].y);
+        quadCtx.closePath();
+        quadCtx.stroke();
+
+        // Draw 5x5 internal subdivision preview lines so user sees exact cell alignment!
+        quadCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        quadCtx.lineWidth = Math.max(1.5, w / 520);
+        for (let i = 1; i < 5; i++) {
+          const t = i / 5;
+          const topX = quadPts[0].x + (quadPts[1].x - quadPts[0].x) * t;
+          const topY = quadPts[0].y + (quadPts[1].y - quadPts[0].y) * t;
+          const botX = quadPts[3].x + (quadPts[2].x - quadPts[3].x) * t;
+          const botY = quadPts[3].y + (quadPts[2].y - quadPts[3].y) * t;
+          quadCtx.beginPath(); quadCtx.moveTo(topX, topY); quadCtx.lineTo(botX, botY); quadCtx.stroke();
+
+          const lftX = quadPts[0].x + (quadPts[3].x - quadPts[0].x) * t;
+          const lftY = quadPts[0].y + (quadPts[3].y - quadPts[0].y) * t;
+          const rgtX = quadPts[1].x + (quadPts[2].x - quadPts[1].x) * t;
+          const rgtY = quadPts[1].y + (quadPts[2].y - quadPts[1].y) * t;
+          quadCtx.beginPath(); quadCtx.moveTo(lftX, lftY); quadCtx.lineTo(rgtX, rgtY); quadCtx.stroke();
+        }
+
+        const labels = ['TL (1)', 'TR (5)', 'BR (25)', 'BL (21)'];
+        const rHandle = Math.max(14, w / 46);
+        quadPts.forEach(function (pt, idx) {
+          quadCtx.fillStyle = '#f07d26';
+          quadCtx.beginPath();
+          quadCtx.arc(pt.x, pt.y, rHandle, 0, Math.PI * 2);
+          quadCtx.fill();
+          quadCtx.fillStyle = '#0e1014';
+          quadCtx.font = 'bold ' + Math.max(11, Math.round(rHandle * 0.72)) + 'px sans-serif';
+          quadCtx.textAlign = 'center';
+          quadCtx.textBaseline = 'middle';
+          quadCtx.fillText(labels[idx].split(' ')[0], pt.x, pt.y);
+        });
+        quadCtx.restore();
+      }
+
+      function canvasCoordsFromEvent(canvas, e) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e);
+        return {
+          x: ((touch.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((touch.clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      function onQuadDown(e) {
+        if (!sourceImgCanvas) return;
+        const p = canvasCoordsFromEvent(quadCanvas, e);
+        let bestIdx = -1;
+        let bestDist = Math.max(40, quadCanvas.width / 14);
+        quadPts.forEach(function (q, i) {
+          const d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        });
+        if (bestIdx >= 0) {
+          draggingCorner = bestIdx;
+          e.preventDefault();
+        }
+      }
+      function onQuadMove(e) {
+        if (draggingCorner < 0 || !sourceImgCanvas) return;
+        e.preventDefault();
+        const p = canvasCoordsFromEvent(quadCanvas, e);
+        quadPts[draggingCorner].x = Math.max(0, Math.min(quadCanvas.width, p.x));
+        quadPts[draggingCorner].y = Math.max(0, Math.min(quadCanvas.height, p.y));
+        drawQuadOverlay();
+      }
+      function onQuadUp() { draggingCorner = -1; }
+
+      quadCanvas.addEventListener('mousedown', onQuadDown);
+      window.addEventListener('mousemove', onQuadMove);
+      window.addEventListener('mouseup', onQuadUp);
+      quadCanvas.addEventListener('touchstart', onQuadDown, { passive: false });
+      quadCanvas.addEventListener('touchmove', onQuadMove, { passive: false });
+      quadCanvas.addEventListener('touchend', onQuadUp);
+
+      document.getElementById('inpTargetPhoto').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 2200;
+          let w = img.width;
+          let h = img.height;
+          if (Math.max(w, h) > maxDim) {
+            const sc = maxDim / Math.max(w, h);
+            w = Math.round(w * sc);
+            h = Math.round(h * sc);
+          }
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          // If portrait photo of landscape A4, auto-rotate 90 deg clockwise
+          if (h > w * 1.1) {
+            const rot = document.createElement('canvas');
+            rot.width = h;
+            rot.height = w;
+            const rctx = rot.getContext('2d');
+            rctx.translate(h, 0);
+            rctx.rotate(Math.PI / 2);
+            rctx.drawImage(cv, 0, 0);
+            setSourceCanvas(rot);
+          } else {
+            setSourceCanvas(cv);
+          }
+          showToast('Target photo loaded! Check the 4 orange grid corners and tap Flatten & Score.', false);
+        };
+        img.src = URL.createObjectURL(file);
+      });
+
+      document.getElementById('btnRotatePhoto').addEventListener('click', function () {
+        if (!sourceImgCanvas) return;
+        const rot = document.createElement('canvas');
+        rot.width = sourceImgCanvas.height;
+        rot.height = sourceImgCanvas.width;
+        const rctx = rot.getContext('2d');
+        rctx.translate(rot.width, 0);
+        rctx.rotate(Math.PI / 2);
+        rctx.drawImage(sourceImgCanvas, 0, 0);
+        setSourceCanvas(rot);
+      });
+
+      document.getElementById('btnAutoCorners').addEventListener('click', function () {
+        autoDetectGridCorners();
+        drawQuadOverlay();
+      });
+
+      // Solve 8x8 linear system A * h = b via Gaussian elimination for inverse homography (dst -> src)
+      function computeHomographyDstToSrc(dstW, dstH, srcQuad) {
+        const dstQuad = [
+          { x: 0, y: 0 },
+          { x: dstW, y: 0 },
+          { x: dstW, y: dstH },
+          { x: 0, y: dstH }
+        ];
+        const A = [];
+        const B = [];
+        for (let i = 0; i < 4; i++) {
+          const X = dstQuad[i].x;
+          const Y = dstQuad[i].y;
+          const u = srcQuad[i].x;
+          const v = srcQuad[i].y;
+          A.push([X, Y, 1, 0, 0, 0, -u * X, -u * Y]); B.push(u);
+          A.push([0, 0, 0, X, Y, 1, -v * X, -v * Y]); B.push(v);
+        }
+        for (let col = 0; col < 8; col++) {
+          let pivot = col;
+          for (let r = col + 1; r < 8; r++) {
+            if (Math.abs(A[r][col]) > Math.abs(A[pivot][col])) pivot = r;
+          }
+          const tmpA = A[col]; A[col] = A[pivot]; A[pivot] = tmpA;
+          const tmpB = B[col]; B[col] = B[pivot]; B[pivot] = tmpB;
+          const div = A[col][col] || 1e-12;
+          for (let c = col; c < 8; c++) A[col][c] /= div;
+          B[col] /= div;
+          for (let r = 0; r < 8; r++) {
+            if (r === col) continue;
+            const factor = A[r][col];
+            for (let c = col; c < 8; c++) A[r][c] -= factor * A[col][c];
+            B[r] -= factor * B[col];
+          }
+        }
+        return [B[0], B[1], B[2], B[3], B[4], B[5], B[6], B[7], 1];
+      }
+
+      function warpAndScoreTarget() {
+        if (!sourceImgCanvas) {
+          showToast('Snap or load a target photo first!', true);
+          return;
+        }
+        const H = computeHomographyDstToSrc(WARP_W, WARP_H, quadPts);
+        const srcW = sourceImgCanvas.width;
+        const srcH = sourceImgCanvas.height;
+        const srcData = sourceImgCanvas.getContext('2d').getImageData(0, 0, srcW, srcH).data;
+
+        warpedCanvas = document.createElement('canvas');
+        warpedCanvas.width = WARP_W;
+        warpedCanvas.height = WARP_H;
+        const wCtx = warpedCanvas.getContext('2d');
+        const dstImg = wCtx.createImageData(WARP_W, WARP_H);
+        const dst = dstImg.data;
+        const gray = new Float32Array(WARP_W * WARP_H);
+
+        for (let y = 0; y < WARP_H; y++) {
+          for (let x = 0; x < WARP_W; x++) {
+            const denom = H[6] * x + H[7] * y + 1.0;
+            const sx = (H[0] * x + H[1] * y + H[2]) / denom;
+            const sy = (H[3] * x + H[4] * y + H[5]) / denom;
+            const x0 = Math.max(0, Math.min(srcW - 1, Math.floor(sx)));
+            const y0 = Math.max(0, Math.min(srcH - 1, Math.floor(sy)));
+            const si = (y0 * srcW + x0) * 4;
+            const di = (y * WARP_W + x) * 4;
+            const r = srcData[si], g = srcData[si + 1], b = srcData[si + 2];
+            dst[di] = r; dst[di + 1] = g; dst[di + 2] = b; dst[di + 3] = 255;
+            gray[y * WARP_W + x] = r * 0.299 + g * 0.587 + b * 0.114;
+          }
+        }
+        wCtx.putImageData(dstImg, 0, 0);
+
+        // Score all 25 bulls (5 rows x 5 cols)
+        scoredBulls = [];
+        const angles = [];
+        for (let a = 0; a < 24; a++) {
+          const th = (a / 24) * Math.PI * 2;
+          angles.push({ c: Math.cos(th), s: Math.sin(th) });
+        }
+
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col < 5; col++) {
+            const bullNum = row * 5 + col + 1;
+            const nomX = (19.95 + col * 42.0) * WARP_PX_PER_MM;
+            const nomY = (19.96 + row * 40.0) * WARP_PX_PER_MM;
+
+            // 1) Local black-annulus self-calibration (11mm..15mm dark band vs 8.8mm & 16.5mm white rings)
+            let bestCx = nomX, bestCy = nomY, bestScale = 1.0, bestContrast = -1e9;
+            for (let dy = -20; dy <= 20; dy += 4) {
+              for (let dx = -20; dx <= 20; dx += 4) {
+                const cx = nomX + dx;
+                const cy = nomY + dy;
+                let darkSum = 0, lightSum = 0;
+                for (let k = 0; k < angles.length; k++) {
+                  const ac = angles[k].c, as = angles[k].s;
+                  const bx = Math.round(cx + ac * 13.0 * WARP_PX_PER_MM);
+                  const by = Math.round(cy + as * 13.0 * WARP_PX_PER_MM);
+                  const wx1 = Math.round(cx + ac * 8.8 * WARP_PX_PER_MM);
+                  const wy1 = Math.round(cy + as * 8.8 * WARP_PX_PER_MM);
+                  const wx2 = Math.round(cx + ac * 16.6 * WARP_PX_PER_MM);
+                  const wy2 = Math.round(cy + as * 16.6 * WARP_PX_PER_MM);
+                  if (bx >= 0 && bx < WARP_W && by >= 0 && by < WARP_H) darkSum += gray[by * WARP_W + bx];
+                  if (wx1 >= 0 && wx1 < WARP_W && wy1 >= 0 && wy1 < WARP_H) lightSum += gray[wy1 * WARP_W + wx1] * 0.5;
+                  if (wx2 >= 0 && wx2 < WARP_W && wy2 >= 0 && wy2 < WARP_H) lightSum += gray[wy2 * WARP_W + wx2] * 0.5;
+                }
+                const score = lightSum - darkSum;
+                if (score > bestContrast) {
+                  bestContrast = score; bestCx = cx; bestCy = cy;
+                }
+              }
+            }
+            // Fine 1px refinement + scale check
+            for (let sc = 0.96; sc <= 1.041; sc += 0.02) {
+              for (let dy = -4; dy <= 4; dy += 1) {
+                for (let dx = -4; dx <= 4; dx += 1) {
+                  const cx = bestCx + dx;
+                  const cy = bestCy + dy;
+                  let darkSum = 0, lightSum = 0;
+                  for (let k = 0; k < angles.length; k++) {
+                    const ac = angles[k].c, as = angles[k].s;
+                    const bx = Math.round(cx + ac * 13.0 * WARP_PX_PER_MM * sc);
+                    const by = Math.round(cy + as * 13.0 * WARP_PX_PER_MM * sc);
+                    const wx1 = Math.round(cx + ac * 9.0 * WARP_PX_PER_MM * sc);
+                    const wy1 = Math.round(cy + as * 9.0 * WARP_PX_PER_MM * sc);
+                    if (bx >= 0 && bx < WARP_W && by >= 0 && by < WARP_H) darkSum += gray[by * WARP_W + bx];
+                    if (wx1 >= 0 && wx1 < WARP_W && wy1 >= 0 && wy1 < WARP_H) lightSum += gray[wy1 * WARP_W + wx1];
+                  }
+                  const score = lightSum - darkSum;
+                  if (score > bestContrast) {
+                    bestContrast = score; bestCx = cx; bestCy = cy; bestScale = sc;
+                  }
+                }
+              }
+            }
+
+            const localPxPerMm = WARP_PX_PER_MM * bestScale;
+
+            // Measure local white-paper brightness & black-band ink brightness
+            let whiteRef = 0, blackRef = 0;
+            for (let k = 0; k < angles.length; k++) {
+              const wx = Math.round(bestCx + angles[k].c * 9.2 * localPxPerMm);
+              const wy = Math.round(bestCy + angles[k].s * 9.2 * localPxPerMm);
+              const kx = Math.round(bestCx + angles[k].c * 13.0 * localPxPerMm);
+              const ky = Math.round(bestCy + angles[k].s * 13.0 * localPxPerMm);
+              if (wx >= 0 && wx < WARP_W && wy >= 0 && wy < WARP_H) whiteRef += gray[wy * WARP_W + wx];
+              if (kx >= 0 && kx < WARP_W && ky >= 0 && ky < WARP_H) blackRef += gray[ky * WARP_W + kx];
+            }
+            whiteRef /= angles.length;
+            blackRef /= angles.length;
+
+            // 2) Search for strongest circular ~4.5mm pellet impact patch inside 19.5mm bull!
+            const searchR = Math.round(19.2 * localPxPerMm);
+            let bestPatchScore = 0;
+            let hitX = bestCx, hitY = bestCy;
+            const patchR = Math.round(1.9 * localPxPerMm);
+
+            for (let py = Math.round(bestCy - searchR); py <= Math.round(bestCy + searchR); py += 2) {
+              for (let px = Math.round(bestCx - searchR); px <= Math.round(bestCx + searchR); px += 2) {
+                if (px < patchR || px >= WARP_W - patchR || py < patchR || py >= WARP_H - patchR) continue;
+                const rMm = Math.hypot(px - bestCx, py - bestCy) / localPxPerMm;
+                if (rMm > 19.4) continue;
+
+                // Evaluate anomaly inside a small disc around (px, py)
+                let anom = 0;
+                let samples = 0;
+                for (let oy = -patchR; oy <= patchR; oy += 2) {
+                  for (let ox = -patchR; ox <= patchR; ox += 2) {
+                    if (ox * ox + oy * oy > patchR * patchR) continue;
+                    const sx = px + ox, sy = py + oy;
+                    const srMm = Math.hypot(sx - bestCx, sy - bestCy) / localPxPerMm;
+                    const lum = gray[sy * WARP_W + sx];
+                    samples++;
+
+                    if (srMm >= 10.9 && srMm <= 15.1) {
+                      // Inside black aiming ring: shot hole shows lighter torn paper / grey lead / backer!
+                      const diff = lum - (blackRef + 26);
+                      if (diff > 0) anom += diff * 1.25;
+                    } else {
+                      // Inside white/grey zones: shot hole is significantly darker than white paper!
+                      // Ignore thin printed rings (0.95mm, 3.95mm, 6.95mm) unless whole patch is dark!
+                      const nearRing = Math.abs(srMm - 0.95) < 0.35 || Math.abs(srMm - 3.95) < 0.35 || Math.abs(srMm - 6.95) < 0.35;
+                      const thresh = nearRing ? whiteRef - 75 : whiteRef - 42;
+                      const diff = thresh - lum;
+                      if (diff > 0) anom += diff;
+                    }
+                  }
+                }
+                const avgAnom = samples > 0 ? anom / samples : 0;
+                if (avgAnom > bestPatchScore) {
+                  bestPatchScore = avgAnom;
+                  hitX = px;
+                  hitY = py;
+                }
+              }
+            }
+
+            const hasShot = bestPatchScore > 14.0;
+            const scored = evaluate25mPlug(bestCx, bestCy, localPxPerMm, hitX, hitY, hasShot);
+            scoredBulls.push({
+              bull: bullNum,
+              cxPx: bestCx,
+              cyPx: bestCy,
+              pxPerMm: localPxPerMm,
+              hitX: hitX,
+              hitY: hitY,
+              hasShot: hasShot,
+              score: scored.score,
+              isX: scored.isX
+            });
+          }
+        }
+
+        selectedBullIdx = 0;
+        renderBullMatrixAndTotals();
+        renderLoupe();
+        showToast('Scored all 25 bulls! Tap any bull below to inspect or fine-tune its .22 plug.', false);
+      }
+
+      function evaluate25mPlug(cxPx, cyPx, pxPerMm, hitX, hitY, hasShot) {
+        if (!hasShot) return { score: 0, isX: false };
+        const distMm = Math.hypot(hitX - cxPx, hitY - cyPx) / pxPerMm;
+        const innerEdgeMm = distMm - PLUG_RADIUS_MM;
+        // Exact WRABF / TrueScore 25m .22 plug rules:
+        // Outward wipeout of 1.0mm 10-ring (center <= 1.75mm => innerEdge <= -1.00mm) = 10X
+        if (innerEdgeMm <= -1.0) return { score: 10, isX: true };
+        if (innerEdgeMm <= 1.0) return { score: 10, isX: false };
+        if (innerEdgeMm <= 4.0) return { score: 9, isX: false };
+        if (innerEdgeMm <= 7.0) return { score: 8, isX: false };
+        if (innerEdgeMm <= 11.0) return { score: 7, isX: false };
+        if (innerEdgeMm <= 15.0) return { score: 6, isX: false };
+        if (innerEdgeMm <= 19.5) return { score: 5, isX: false };
+        return { score: 4, isX: false };
+      }
+
+      function renderBullMatrixAndTotals() {
+        let total = 0;
+        let xs = 0;
+        let fm = 25;
+        for (let i = 0; i < scoredBulls.length; i++) {
+          total += scoredBulls[i].score;
+          if (scoredBulls[i].isX) xs += 1;
+          if (fm === 25 && scoredBulls[i].score < 10) fm = i;
+        }
+        document.getElementById('scTotalVal').textContent = scoredBulls.length ? (total + ' / 250') : '-- / 250';
+        document.getElementById('scXVal').textContent = scoredBulls.length ? (xs + 'X') : '--';
+        document.getElementById('scFmVal').textContent = scoredBulls.length ? ('Bull ' + (fm === 25 ? '25 (Clean)' : (fm + 1))) : '--';
+
+        const mat = document.getElementById('bullMatrix');
+        mat.innerHTML = scoredBulls.map(function (b, idx) {
+          const cls = (idx === selectedBullIdx ? ' is-selected' : '') +
+            (b.isX ? ' is-x' : (b.score === 10 ? ' is-ten' : ' is-low'));
+          return '<button type="button" class="bull-btn' + cls + '" data-bidx="' + idx + '">' +
+            '<span class="b-idx">T' + b.bull + '</span>' +
+            '<span class="b-sc">' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0') + '</span>' +
+          '</button>';
+        }).join('');
+
+        mat.querySelectorAll('.bull-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedBullIdx = Number(btn.getAttribute('data-bidx'));
+            renderBullMatrixAndTotals();
+            renderLoupe();
+          });
+        });
+        notifyParentHeight();
+      }
+
+      function renderLoupe() {
+        const lc = document.getElementById('loupeCanvas');
+        const lctx = lc.getContext('2d');
+        lctx.fillStyle = '#0e1014';
+        lctx.fillRect(0, 0, lc.width, lc.height);
+        if (!warpedCanvas || !scoredBulls[selectedBullIdx]) return;
+
+        const b = scoredBulls[selectedBullIdx];
+        const halfWin = 21.0 * b.pxPerMm;
+        lctx.drawImage(
+          warpedCanvas,
+          b.cxPx - halfWin,
+          b.cyPx - halfWin,
+          halfWin * 2,
+          halfWin * 2,
+          0,
+          0,
+          lc.width,
+          lc.height
+        );
+
+        const scaleToLoupe = lc.width / (halfWin * 2);
+
+        // Draw detected bull center crosshair
+        const mid = lc.width / 2;
+        lctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        lctx.lineWidth = 1.2;
+        lctx.beginPath();
+        lctx.moveTo(mid - 8, mid); lctx.lineTo(mid + 8, mid);
+        lctx.moveTo(mid, mid - 8); lctx.lineTo(mid, mid + 8);
+        lctx.stroke();
+
+        // Draw .22 (2.75mm radius) plug overlay!
+        if (b.hasShot) {
+          const px = (b.hitX - (b.cxPx - halfWin)) * scaleToLoupe;
+          const py = (b.hitY - (b.cyPx - halfWin)) * scaleToLoupe;
+          const pr = PLUG_RADIUS_MM * b.pxPerMm * scaleToLoupe;
+          lctx.fillStyle = 'rgba(240, 125, 38, 0.28)';
+          lctx.strokeStyle = '#f07d26';
+          lctx.lineWidth = 2.2;
+          lctx.beginPath();
+          lctx.arc(px, py, pr, 0, Math.PI * 2);
+          lctx.fill();
+          lctx.stroke();
+
+          lctx.fillStyle = '#f07d26';
+          lctx.beginPath();
+          lctx.arc(px, py, 2.5, 0, Math.PI * 2);
+          lctx.fill();
+        }
+
+        document.getElementById('loupeTitle').textContent =
+          'Bull #' + b.bull + ' — Scored ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
+      }
+
+      document.getElementById('loupeCanvas').addEventListener('click', function (e) {
+        if (!warpedCanvas || !scoredBulls[selectedBullIdx]) return;
+        const lc = document.getElementById('loupeCanvas');
+        const p = canvasCoordsFromEvent(lc, e);
+        const b = scoredBulls[selectedBullIdx];
+        const halfWin = 21.0 * b.pxPerMm;
+        const scaleToLoupe = lc.width / (halfWin * 2);
+        b.hitX = (b.cxPx - halfWin) + p.x / scaleToLoupe;
+        b.hitY = (b.cyPx - halfWin) + p.y / scaleToLoupe;
+        b.hasShot = true;
+        const res = evaluate25mPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, true);
+        b.score = res.score;
+        b.isX = res.isX;
+        renderBullMatrixAndTotals();
+        renderLoupe();
+      });
+
+      document.getElementById('btnMarkMiss').addEventListener('click', function () {
+        if (!scoredBulls[selectedBullIdx]) return;
+        scoredBulls[selectedBullIdx].hasShot = false;
+        scoredBulls[selectedBullIdx].score = 0;
+        scoredBulls[selectedBullIdx].isX = false;
+        renderBullMatrixAndTotals();
+        renderLoupe();
+      });
+
+      document.getElementById('btnRunHomography').addEventListener('click', warpAndScoreTarget);
+
+      // =====================================================================
+      // OFFICIAL BADGER A4 25M PRINTABLE TARGET + DEMO SYNTHETIC SHOT CARD
+      // =====================================================================
+      function renderBadgerA4TargetCanvas(canvas, pxPerMm, withDemoShots) {
+        const W = Math.round(297.0 * pxPerMm);
+        const H = Math.round(210.0 * pxPerMm);
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        function drawBull(cxMm, cyMm, isSighter) {
+          const cx = cxMm * pxPerMm;
+          const cy = cyMm * pxPerMm;
+          ctx.lineWidth = Math.max(1, 0.16 * pxPerMm);
+          ctx.strokeStyle = '#000000';
+
+          if (!isSighter) {
+            // Outer 5-ring (19.5mm)
+            ctx.beginPath(); ctx.arc(cx, cy, 19.5 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          // Solid black aiming band (11.0mm to 15.0mm)
+          const rOut = (isSighter ? 15.0 : 15.0) * pxPerMm;
+          const rIn = 11.0 * pxPerMm;
+          ctx.fillStyle = '#000000';
+          ctx.beginPath(); ctx.arc(cx, cy, rOut, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(cx, cy, rIn, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, rIn, 0, Math.PI * 2); ctx.stroke();
+
+          // 8-ring (7.0mm)
+          ctx.beginPath(); ctx.arc(cx, cy, 7.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+
+          // 9-ring (4.0mm, light grey fill like Airrifle.co.za target)
+          ctx.fillStyle = '#d4d6da';
+          ctx.beginPath(); ctx.arc(cx, cy, 4.0 * pxPerMm, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, 4.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+
+          // 10-ring (1.0mm white center)
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(cx, cy, 1.0 * pxPerMm, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, 1.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Left Sighter Box (30mm x 200mm exact scale check box)
+        ctx.strokeStyle = '#c0392b';
+        ctx.lineWidth = Math.max(1.2, 0.35 * pxPerMm);
+        ctx.strokeRect(12.1 * pxPerMm, 5.0 * pxPerMm, 30.0 * pxPerMm, 200.0 * pxPerMm);
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold ' + Math.round(3.3 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SIGHTERS', 27.1 * pxPerMm, 9.2 * pxPerMm);
+        ctx.font = 'bold ' + Math.round(2.8 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.fillText('30 mm', 27.1 * pxPerMm, 203.6 * pxPerMm);
+
+        [27, 66, 144, 183].forEach(function (sy) { drawBull(27.1, sy, true); });
+
+        // Badger Crest Text in middle of Sighter column
+        ctx.fillStyle = '#0e1014';
+        ctx.font = '900 ' + Math.round(3.4 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.fillText('BADGER', 27.1 * pxPerMm, 102.5 * pxPerMm);
+        ctx.font = 'bold ' + Math.round(2.3 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.fillText('AIR SPORT 25M', 27.1 * pxPerMm, 106.5 * pxPerMm);
+        ctx.font = Math.round(2.0 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.fillText('Print 100% Scale A4', 27.1 * pxPerMm, 110.0 * pxPerMm);
+
+        // 5x5 Scoring Grid (x = 45.05..252.96mm, y = 4.99..204.90mm)
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const num = r * 5 + c + 1;
+            const bx = (45.05 + c * 42.0) * pxPerMm;
+            const by = (4.99 + r * 40.0) * pxPerMm;
+            const bw = 39.91 * pxPerMm;
+            const bh = 39.91 * pxPerMm;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = Math.max(1, 0.25 * pxPerMm);
+            ctx.strokeRect(bx, by, bw, bh);
+
+            const cxMm = 65.0 + c * 42.0;
+            const cyMm = 24.95 + r * 40.0;
+            drawBull(cxMm, cyMm, false);
+
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold ' + Math.round(3.2 * pxPerMm) + 'px Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(String(num), bx + 1.4 * pxPerMm, by + 4.0 * pxPerMm);
+
+            if (withDemoShots) {
+              // Simulate realistic .22 pellet holes (mix of 10X, 10, 9, and one 8)
+              const offsets = [
+                [0.4, -0.3], [1.9, 0.5], [-0.6, 0.5], [0.2, 0.3], [3.6, -1.5],
+                [-1.2, 0.8], [0.5, 0.2], [5.8, 2.1], [-0.4, -0.4], [1.5, -0.9],
+                [0.1, -0.5], [-2.2, 1.4], [0.6, 0.4], [-0.3, 0.2], [2.4, 1.8],
+                [0.5, -0.2], [1.1, 1.2], [-0.5, 0.3], [4.4, -2.0], [0.3, -0.4],
+                [-0.2, 0.5], [1.8, -0.6], [0.4, 0.4], [-1.5, -1.1], [0.2, -0.2]
+              ];
+              const off = offsets[num - 1];
+              const hx = (cxMm + off[0]) * pxPerMm;
+              const hy = (cyMm + off[1]) * pxPerMm;
+              ctx.fillStyle = '#23272f';
+              ctx.beginPath();
+              ctx.arc(hx, hy, 2.35 * pxPerMm, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // 4 Bold Corner Fiducial L-Markers around the 5x5 grid for instant phone lock
+        const fidCoords = [
+          [45.05, 4.99, 1, 1],
+          [252.96, 4.99, -1, 1],
+          [252.96, 204.90, -1, -1],
+          [45.05, 204.90, 1, -1]
+        ];
+        ctx.fillStyle = '#000000';
+        fidCoords.forEach(function (fc) {
+          const fx = fc[0] * pxPerMm, fy = fc[1] * pxPerMm, sx = fc[2], sy = fc[3];
+          ctx.fillRect(fx - (sx > 0 ? 1.2 : 5.5) * pxPerMm, fy - (sy > 0 ? 1.2 : 0) * pxPerMm, 6.7 * pxPerMm, 1.2 * pxPerMm);
+          ctx.fillRect(fx - (sx > 0 ? 1.2 : 0) * pxPerMm, fy - (sy > 0 ? 1.2 : 5.5) * pxPerMm, 1.2 * pxPerMm, 6.7 * pxPerMm);
+        });
+
+        // Right Shooter Score Strip
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = Math.max(1, 0.28 * pxPerMm);
+        ctx.strokeRect(268.0 * pxPerMm, 5.0 * pxPerMm, 23.0 * pxPerMm, 200.0 * pxPerMm);
+        ctx.save();
+        ctx.translate(278.0 * pxPerMm, 105.0 * pxPerMm);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold ' + Math.round(3.4 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Badger Air Sport · Northcliff 50m Range · Official 25m Benchrest A4 Target', 0, 0);
+        ctx.font = Math.round(2.8 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.fillText('Date: ____________   Shooter #10__: ______________________   Rifle: __________________   Score: ____ / 250   X: ___', 0, 7.2 * pxPerMm);
+        ctx.restore();
+      }
+
+      document.getElementById('btnDemoTarget').addEventListener('click', function () {
+        // Render a simulated tilted phone photo on dark shooting bench!
+        const flat = document.createElement('canvas');
+        renderBadgerA4TargetCanvas(flat, 5.5, true);
+
+        const bench = document.createElement('canvas');
+        bench.width = 1280;
+        bench.height = 920;
+        const bctx = bench.getContext('2d');
+        bctx.fillStyle = '#191d24';
+        bctx.fillRect(0, 0, bench.width, bench.height);
+
+        // Draw sheet slightly inset like a real bench photo
+        const padX = 70, padY = 55;
+        const drawW = bench.width - padX * 2;
+        const drawH = bench.height - padY * 2;
+        bctx.drawImage(flat, padX, padY, drawW, drawH);
+
+        sourceImgCanvas = bench;
+        quadCanvas.width = bench.width;
+        quadCanvas.height = bench.height;
+        quadPts = [
+          { x: padX + drawW * (45.05 / 297.0), y: padY + drawH * (4.99 / 210.0) },
+          { x: padX + drawW * (252.96 / 297.0), y: padY + drawH * (4.99 / 210.0) },
+          { x: padX + drawW * (252.96 / 297.0), y: padY + drawH * (204.90 / 210.0) },
+          { x: padX + drawW * (45.05 / 297.0), y: padY + drawH * (204.90 / 210.0) }
+        ];
+        drawQuadOverlay();
+        warpAndScoreTarget();
+      });
+
+      document.getElementById('btnPrintA4Sheet').addEventListener('click', function () {
+        const hi = document.createElement('canvas');
+        renderBadgerA4TargetCanvas(hi, 11.811, false); // Exact 300 DPI (3508 x 2480 px)
+        const area = document.getElementById('printTargetArea');
+        area.innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Official A4 25m Target" />';
+        setTimeout(function () { window.print(); }, 120);
+      });
+
+      document.getElementById('btnDownloadA4Png').addEventListener('click', function () {
+        const hi = document.createElement('canvas');
+        renderBadgerA4TargetCanvas(hi, 11.811, false);
+        const a = document.createElement('a');
+        a.href = hi.toDataURL('image/png');
+        a.download = 'Badger-Air-Sport-Official-25m-A4-Target-300DPI.png';
+        a.click();
+      });
+
+      // =====================================================================
+      // 2. FX CHRONY PARSER (CSV + PASTE + WEB BLUETOOTH BLE)
+      // =====================================================================
+      function parseFxChronyText(rawText) {
+        const lines = String(rawText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        let detectedWeightGr = null;
+        let isMetricMs = false;
+        const speeds = [];
+
+        // Check header / metadata lines from FX Radar CSV exports
+        lines.forEach(function (line) {
+          if (/m\/s|mps/i.test(line) && !/fps|ft\/s/i.test(line)) isMetricMs = true;
+          const wm = line.match(/(?:weight|grain|gr|pellet)[^0-9]*([0-9]{1,2}(?:[.,][0-9]{1,2})?)/i);
+          if (wm && !detectedWeightGr) {
+            const wv = parseFloat(wm[1].replace(',', '.'));
+            if (wv >= 4 && wv <= 80) detectedWeightGr = wv;
+          }
+        });
+
+        // Parse structured CSV rows or freeform numbers
+        if (lines.length >= 3 && (lines[0].includes(',') || lines[0].includes(';'))) {
+          const delim = lines[0].includes(';') ? ';' : ',';
+          let speedCol = -1;
+          lines.forEach(function (line) {
+            const cols = line.split(delim).map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
+            if (speedCol < 0) {
+              const hIdx = cols.findIndex(function (c) { return /speed|vel|fps|m\/s/i.test(c); });
+              if (hIdx >= 0) {
+                speedCol = hIdx;
+                if (/m\/s/i.test(cols[hIdx])) isMetricMs = true;
+                return;
+              }
+            }
+            if (speedCol >= 0 && cols[speedCol] !== undefined) {
+              const v = parseFloat(cols[speedCol].replace(',', '.'));
+              if (v > 90 && v < 1600) speeds.push(v);
+            } else if (cols.length >= 2) {
+              // FX Radar typical row: Shot#, Speed (fps), Energy...
+              const c1 = parseFloat(cols[1].replace(',', '.'));
+              if (c1 > 90 && c1 < 1600) speeds.push(c1);
+            }
+          });
+        }
+
+        if (speeds.length === 0) {
+          const matches = String(rawText || '').match(/\d{2,4}(?:\.\d{1,2})?/g) || [];
+          matches.forEach(function (m) {
+            const v = parseFloat(m);
+            if (v >= 95 && v <= 1500) speeds.push(v);
+          });
+        }
+
+        if (speeds.length === 0) return null;
+
+        // Auto-detect m/s vs fps if median < 390 (e.g. 240-310 m/s = 787-1017 fps)
+        const avgRaw = speeds.reduce(function (a, b) { return a + b; }, 0) / speeds.length;
+        if (avgRaw < 380) isMetricMs = true;
+
+        const shotsFps = speeds.map(function (v) {
+          return isMetricMs ? Math.round(v * 3.28084 * 10) / 10 : Math.round(v * 10) / 10;
+        });
+
+        if (detectedWeightGr) {
+          document.getElementById('chWeightGr').value = String(detectedWeightGr);
+        }
+        return shotsFps;
+      }
+
+      function computeAndRenderChrony(shotsFps) {
+        if (!shotsFps || !shotsFps.length) {
+          showToast('No valid shot velocities found (expected 100–1400 fps or 95–380 m/s).', true);
+          return;
+        }
+        const weightGr = parseFloat(document.getElementById('chWeightGr').value) || 18.13;
+        const calibreMm = document.getElementById('chCalibre').value || '5.5';
+        const n = shotsFps.length;
+        const sum = shotsFps.reduce(function (a, b) { return a + b; }, 0);
+        const avgFps = sum / n;
+        const minFps = Math.min.apply(null, shotsFps);
+        const maxFps = Math.max.apply(null, shotsFps);
+        const esFps = maxFps - minFps;
+        const variance = shotsFps.reduce(function (acc, v) { return acc + Math.pow(v - avgFps, 2); }, 0) / n;
+        const sdFps = Math.sqrt(variance);
+
+        const fpe = (avgFps * avgFps * weightGr) / 450240.0;
+        const joules = fpe * 1.3558179;
+        const avgMs = avgFps / 3.28084;
+
+        currentChrony = {
+          shotsFps: shotsFps,
+          shotsCount: n,
+          avgFps: Math.round(avgFps * 10) / 10,
+          esFps: Math.round(esFps * 10) / 10,
+          sdFps: Math.round(sdFps * 100) / 100,
+          fpe: Math.round(fpe * 100) / 100,
+          joules: Math.round(joules * 100) / 100,
+          weightGr: weightGr,
+          calibreMm: calibreMm
+        };
+
+        document.getElementById('chAvgVal').textContent = currentChrony.avgFps.toFixed(1) + ' fps';
+        document.getElementById('chEsVal').textContent = currentChrony.esFps.toFixed(1) + ' fps';
+        document.getElementById('chSdVal').textContent = currentChrony.sdFps.toFixed(2) + ' fps';
+        document.getElementById('chFpeVal').textContent = currentChrony.fpe.toFixed(2) + ' FPE';
+        document.getElementById('chSubMeta').textContent =
+          'Metric: ' + avgMs.toFixed(1) + ' m/s · ' + currentChrony.joules.toFixed(2) + ' Joules · ' +
+          n + ' shots (Min ' + minFps.toFixed(0) + ' / Max ' + maxFps.toFixed(0) + ' fps · ' + weightGr + 'gr)';
+
+        // Class & SA Act 60 of 2000 Legal Badges
+        let badgesHtml = '';
+        if (currentChrony.fpe <= 12.0) {
+          badgesHtml += '<span class="chip chip-ok">Sub-12 FPE Class Legal (&le; 12.0 FPE)</span>';
+        } else if (currentChrony.fpe <= 20.0) {
+          badgesHtml += '<span class="chip chip-ok">Sub-20 FPE Class Legal (&le; 20.0 FPE)</span>';
+        } else {
+          badgesHtml += '<span class="chip">Open / Unlimited Class (&gt; 20.0 FPE)</span>';
+        }
+
+        if (Number(calibreMm) >= 5.5 && currentChrony.joules > 8.0) {
+          badgesHtml += '<span class="chip chip-warn">5.5mm &gt; 8 Joules (SAPS Licence Threshold)</span>';
+        } else {
+          badgesHtml += '<span class="chip chip-ok">SA Act 60 Licence-Exempt</span>';
+        }
+
+        if (currentChrony.sdFps <= 3.5) {
+          badgesHtml += '<span class="chip chip-ok">Match-Grade Regulator Tune (SD &le; 3.5)</span>';
+        }
+        document.getElementById('chClassBadges').innerHTML = badgesHtml;
+
+        // Render pure-CSS shot velocity bars
+        const span = Math.max(8, maxFps - minFps);
+        document.getElementById('chShotBars').innerHTML = shotsFps.map(function (v, i) {
+          const pct = Math.round(28 + ((v - minFps) / span) * 68);
+          return '<div class="shot-col" title="Shot #' + (i + 1) + ': ' + v + ' fps">' +
+            '<div class="shot-bar" style="height:' + pct + '%;"></div>' +
+            '<div class="shot-lbl">' + Math.round(v) + '</div>' +
+          '</div>';
+        }).join('');
+
+        notifyParentHeight();
+      }
+
+      document.getElementById('inpFxCsv').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          document.getElementById('chRawInput').value = String(reader.result || '');
+          const shots = parseFxChronyText(reader.result);
+          computeAndRenderChrony(shots);
+          showToast('Imported FX Chrony CSV (' + (shots ? shots.length : 0) + ' shots)!', false);
+        };
+        reader.readAsText(f);
+      });
+
+      document.getElementById('btnCalcChrony').addEventListener('click', function () {
+        const shots = parseFxChronyText(document.getElementById('chRawInput').value);
+        computeAndRenderChrony(shots);
+      });
+
+      document.getElementById('btnDemoChrony').addEventListener('click', function () {
+        const sample = 'Shot,Speed (fps),Energy (FPE)\n1,891.4,31.98\n2,893.1,32.10\n3,890.8,31.94\n4,892.2,32.04\n5,891.9,32.02\n6,889.7,31.86\n7,892.5,32.06\n8,891.0,31.95\n9,893.4,32.12\n10,891.8,32.01';
+        document.getElementById('chWeightGr').value = '18.13';
+        document.getElementById('chCalibre').value = '5.5';
+        document.getElementById('chRawInput').value = sample;
+        computeAndRenderChrony(parseFxChronyText(sample));
+        showToast('Loaded sample 10-shot FX Chrony string (SD 1.07 fps)!', false);
+      });
+
+      document.getElementById('btnClearChrony').addEventListener('click', function () {
+        currentChrony = null;
+        document.getElementById('chRawInput').value = '';
+        document.getElementById('chAvgVal').textContent = '-- fps';
+        document.getElementById('chEsVal').textContent = '-- fps';
+        document.getElementById('chSdVal').textContent = '-- fps';
+        document.getElementById('chFpeVal').textContent = '-- FPE';
+      });
+
+      // Web Bluetooth BLE for FX Pocket Chronograph (Android Chrome / Desktop Chrome & Edge)
+      document.getElementById('btnBleConnect').addEventListener('click', async function () {
+        if (!navigator.bluetooth) {
+          showToast('iPhone Safari blocks Web Bluetooth — tap "Import FX Radar (.csv)" to share strings from the FX Radar app in 1 tap!', true);
+          return;
+        }
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ namePrefix: 'FX' }, { namePrefix: 'Chrony' }, { namePrefix: 'Radar' }],
+            optionalServices: ['0000180a-0000-1000-8000-00805f9b34fb', '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '0000ffe0-0000-1000-8000-00805f9b34fb']
+          });
+          const server = await device.gatt.connect();
+          const services = await server.getPrimaryServices();
+          let subscribed = false;
+          const liveShots = currentChrony ? currentChrony.shotsFps.slice() : [];
+
+          for (let s = 0; s < services.length; s++) {
+            const chars = await services[s].getCharacteristics();
+            for (let c = 0; c < chars.length; c++) {
+              if (chars[c].properties.notify) {
+                await chars[c].startNotifications();
+                chars[c].addEventListener('characteristicvaluechanged', function (ev) {
+                  const dv = ev.target.value;
+                  let ascii = '';
+                  for (let i = 0; i < dv.byteLength; i++) ascii += String.fromCharCode(dv.getUint8(i));
+                  const parsed = parseFxChronyText(ascii);
+                  if (parsed && parsed.length) {
+                    parsed.forEach(function (v) { liveShots.push(v); });
+                    document.getElementById('chRawInput').value = liveShots.join(', ');
+                    computeAndRenderChrony(liveShots);
+                  }
+                });
+                subscribed = true;
+              }
+            }
+          }
+          showToast(subscribed ? ('Connected live to ' + (device.name || 'FX Chrony') + '! Fire shots to log.') : 'Connected to device — export CSV if custom firmware blocks raw GATT.', !subscribed);
+        } catch (err) {
+          if (err && err.name !== 'NotFoundError') {
+            showToast('BLE connection cancelled or unavailable: ' + (err.message || err), true);
+          }
+        }
+      });
+
+      // =====================================================================
+      // 3. CLOUD SYNC, WEATHER & PERSONAL LOAD-DEVELOPMENT JOURNAL
+      // =====================================================================
+      document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
+
+      async function fetchNorthcliffLiveWeather() {
+        try {
+          const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-26.135847&longitude=27.9647731&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m&timezone=Africa%2FJohannesburg');
+          const d = await r.json();
+          const c = d.current;
+          if (!c) return;
+          const T = Number(c.temperature_2m);
+          const RH = Number(c.relative_humidity_2m);
+          const P = Number(c.surface_pressure);
+          const es = 6.1078 * Math.pow(10, (7.5 * T) / (T + 237.3));
+          const e = es * (RH / 100);
+          const rho = ((P - e) * 100) / (287.058 * (T + 273.15)) + (e * 100) / (461.495 * (T + 273.15));
+          liveWeather = {
+            airDensityKgM3: Math.round(rho * 1000) / 1000,
+            summary: T.toFixed(1) + '°C · Wind ' + Number(c.wind_speed_10m).toFixed(1) + ' km/h · ' + P.toFixed(1) + ' hPa · Air Density ' + rho.toFixed(3) + ' kg/m³'
+          };
+          refreshSessionSummary();
+        } catch (_e) {}
+      }
+      fetchNorthcliffLiveWeather();
+
+      function populateRigSelector() {
+        const sel = document.getElementById('logRigSelect');
+        const rifles = (syncedShooter && Array.isArray(syncedShooter.rifles)) ? syncedShooter.rifles : [];
+        sel.innerHTML =
+          '<option value="">-- Custom / Manual Rifle --</option>' +
+          rifles.map(function (r, idx) {
+            return '<option value="' + idx + '"' + (idx === 0 ? ' selected' : '') + '>[' + esc(r.rigClass) + '] ' + esc(r.rifleModel) + ' (' + esc(r.calibreMm) + 'mm)</option>';
+          }).join('');
+        if (rifles[0]) {
+          document.getElementById('logRifle').value = rifles[0].rifleModel || '';
+          document.getElementById('logPellet').value = rifles[0].pelletSlug || '';
+          document.getElementById('chCalibre').value = rifles[0].calibreMm || '5.5';
+        }
+      }
+
+      document.getElementById('logRigSelect').addEventListener('change', function (e) {
+        const rifles = (syncedShooter && Array.isArray(syncedShooter.rifles)) ? syncedShooter.rifles : [];
+        const picked = rifles[Number(e.target.value)];
+        if (picked) {
+          document.getElementById('logRifle').value = picked.rifleModel || '';
+          document.getElementById('logPellet').value = picked.pelletSlug || '';
+          document.getElementById('chCalibre').value = picked.calibreMm || '5.5';
+        }
+      });
+
+      document.getElementById('btnSyncShooterProfile').addEventListener('click', async function () {
+        const shooterNumber = Number(document.getElementById('syncShooterNum').value);
+        const email = document.getElementById('syncEmail').value.trim();
+        if (!shooterNumber || !email) {
+          showToast('Enter both your #10xx Shooter ID and your registered Badger email.', true);
+          return;
+        }
+        try {
+          const r = await fetch(WIX_API_BASE + '/truescoreShooterSync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ shooterNumber: shooterNumber, email: email })
+          });
+          const data = await r.json();
+          if (!data.ok) throw new Error(data.error || 'Sync failed');
+          syncedShooter = Object.assign({ email: email }, data.shooter);
+          safeSaveLocal('bas_ts_shooter', syncedShooter);
+          if (Array.isArray(data.practiceLogs)) {
+            localLogs = data.practiceLogs;
+            safeSaveLocal('bas_ts_practice_logs', localLogs);
+          }
+          document.getElementById('syncStatusLbl').textContent = 'Synced #' + syncedShooter.shooterNumber + ' (' + syncedShooter.fullName + ')';
+          populateRigSelector();
+          renderPracticeLogs();
+          showToast('Synced Rifle Locker & Practice Logs for #' + syncedShooter.shooterNumber + ' ' + syncedShooter.fullName + '!', false);
+        } catch (err) {
+          showToast(err.message || 'Could not reach Wix sync endpoint yet (publish http-functions.js first).', true);
+        }
+      });
+
+      function refreshSessionSummary() {
+        const hasTarget = scoredBulls.length === 25;
+        const tot = scoredBulls.reduce(function (s, b) { return s + b.score; }, 0);
+        const xs = scoredBulls.filter(function (b) { return b.isX; }).length;
+        const parts = [];
+        parts.push(hasTarget ? ('Target: <strong>' + tot + ' / 250 (' + xs + 'X)</strong>') : 'Target: <span>None attached</span>');
+        parts.push(currentChrony ? ('FX Chrony: <strong>' + currentChrony.avgFps + ' fps (SD ' + currentChrony.sdFps + ' · ' + currentChrony.fpe + ' FPE)</strong>') : 'FX Chrony: <span>None attached</span>');
+        if (liveWeather) parts.push('Northcliff Air: <strong>' + esc(liveWeather.summary) + '</strong>');
+        document.getElementById('sessionSummaryBanner').innerHTML = parts.join(' &bull; ');
+      }
+
+      document.getElementById('btnSaveSession').addEventListener('click', async function () {
+        const hasTarget = scoredBulls.length === 25;
+        if (!hasTarget && !currentChrony) {
+          showToast('Scan a target on Tab 1 or calculate an FX Chrony string on Tab 2 before saving!', true);
+          return;
+        }
+        const tot = scoredBulls.reduce(function (s, b) { return s + b.score; }, 0);
+        const xs = scoredBulls.filter(function (b) { return b.isX; }).length;
+        let fm = 25;
+        for (let i = 0; i < scoredBulls.length; i++) if (scoredBulls[i].score < 10) { fm = i + 1; break; }
+
+        const rifles = (syncedShooter && Array.isArray(syncedShooter.rifles)) ? syncedShooter.rifles : [];
+        const pickedRig = rifles[Number(document.getElementById('logRigSelect').value)] || null;
+
+        const entry = {
+          _id: 'local_' + Date.now(),
+          sessionDate: document.getElementById('logDate').value || new Date().toISOString().slice(0, 10),
+          rigId: pickedRig ? pickedRig.id : '',
+          rigClass: pickedRig ? pickedRig.rigClass : 'OPEN',
+          rifleModel: document.getElementById('logRifle').value.trim(),
+          calibreMm: currentChrony ? currentChrony.calibreMm : (pickedRig ? pickedRig.calibreMm : document.getElementById('chCalibre').value),
+          pelletSlug: document.getElementById('logPellet').value.trim(),
+          pelletWeightGr: currentChrony ? currentChrony.weightGr : (parseFloat(document.getElementById('chWeightGr').value) || 0),
+          distanceM: 25,
+          totalScore: hasTarget ? tot : 0,
+          xCount: hasTarget ? xs : 0,
+          firstMiss: hasTarget ? fm : 25,
+          bullScores: hasTarget ? scoredBulls.map(function (b) { return { bull: b.bull, score: b.score, isX: b.isX }; }) : [],
+          chronyAvgFps: currentChrony ? currentChrony.avgFps : 0,
+          chronyEsFps: currentChrony ? currentChrony.esFps : 0,
+          chronySdFps: currentChrony ? currentChrony.sdFps : 0,
+          chronyEnergyFpe: currentChrony ? currentChrony.fpe : 0,
+          chronyEnergyJoules: currentChrony ? currentChrony.joules : 0,
+          chronyShotsCount: currentChrony ? currentChrony.shotsCount : 0,
+          chronyShots: currentChrony ? currentChrony.shotsFps : [],
+          weatherSummary: liveWeather ? liveWeather.summary : '',
+          airDensityKgM3: liveWeather ? liveWeather.airDensityKgM3 : 0,
+          notes: document.getElementById('logNotes').value.trim()
+        };
+
+        // 1) Save via Velo parent if embedded in /shooter-profile
+        if (isVeloConnected) {
+          try {
+            const saved = await callParentMemberRpc('savePracticeLog', entry);
+            localLogs.unshift(saved || entry);
+            renderPracticeLogs();
+            showToast('Saved session straight to your Badger Shooter Profile on Wix!', false);
+            return;
+          } catch (_e) {}
+        }
+
+        // 2) Save via Wix HTTP endpoint if synced on standalone PWA
+        if (syncedShooter && syncedShooter.shooterNumber && syncedShooter.email) {
+          try {
+            const r = await fetch(WIX_API_BASE + '/truescorePracticeLog', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(Object.assign({ shooterNumber: syncedShooter.shooterNumber, email: syncedShooter.email }, entry))
+            });
+            const d = await r.json();
+            if (d && d.ok && d.saved) entry._id = d.saved._id;
+          } catch (_e) {}
+        }
+
+        localLogs.unshift(entry);
+        safeSaveLocal('bas_ts_practice_logs', localLogs);
+        renderPracticeLogs();
+        showToast('Saved session to your Practice & Load-Development Log!', false);
+      });
+
+      function renderPracticeLogs() {
+        const box = document.getElementById('practiceLogsList');
+        if (!localLogs.length) {
+          box.innerHTML = '<div style="padding:20px;text-align:center;font-size:0.84rem;color:var(--engraved-slate);border:1px solid var(--subtle-seam);border-radius:10px;">No practice scans or FX Chrony strings saved yet.</div>';
+          return;
+        }
+        box.innerHTML = localLogs.slice(0, 25).map(function (l) {
+          return '<div class="log-card">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+              '<strong style="color:var(--chalk-white);">' + esc(l.rifleModel || 'Rifle Session') + (l.pelletSlug ? (' · ' + esc(l.pelletSlug)) : '') + '</strong>' +
+              '<span style="font-size:0.76rem;color:var(--engraved-slate);">' + esc(l.sessionDate || '') + '</span>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">' +
+              (l.totalScore ? ('<span class="chip chip-ok">25m Score: ' + l.totalScore + ' / 250 (' + (l.xCount || 0) + 'X)</span>') : '') +
+              (l.chronyAvgFps ? ('<span class="chip">Chrony: ' + l.chronyAvgFps + ' fps · SD ' + l.chronySdFps + ' · ES ' + l.chronyEsFps + ' · ' + l.chronyEnergyFpe + ' FPE</span>') : '') +
+              (l.airDensityKgM3 ? ('<span class="chip">Air: ' + l.airDensityKgM3 + ' kg/m³</span>') : '') +
+            '</div>' +
+            (l.notes ? ('<div style="font-size:0.79rem;color:var(--engraved-slate);">' + esc(l.notes) + '</div>') : '') +
+          '</div>';
+        }).join('');
+        notifyParentHeight();
+      }
+
+      // Initialize UI
+      if (syncedShooter) {
+        document.getElementById('syncShooterNum').value = syncedShooter.shooterNumber || '';
+        document.getElementById('syncEmail').value = syncedShooter.email || '';
+        document.getElementById('syncStatusLbl').textContent = 'Synced #' + syncedShooter.shooterNumber + ' (' + (syncedShooter.fullName || '') + ')';
+        populateRigSelector();
+      }
+      renderPracticeLogs();
+      renderBadgerA4TargetCanvas(document.getElementById('a4PreviewCanvas'), 4.0, false);
+
+      // Seed initial clean preview sheet on Quad Canvas so screen isn't empty on first open
+      const initSheet = document.createElement('canvas');
+      renderBadgerA4TargetCanvas(initSheet, 3.0, false);
+      setSourceCanvas(initSheet);
+    })();
+  </script>
+</body>
+</html>
