@@ -19,7 +19,6 @@ if ($staged) {
   git push origin main
 }
 
-git branch -D gh-pages 2>$null
 $splitSha = (git subtree split --prefix=truescore main).Trim()
 git push origin "$($splitSha):refs/heads/gh-pages" --force
 Write-Output "LIVE DEPLOYED -> https://wynandroos.github.io/badger-air-sport-brain/pwa/"
