@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Badger Air Sport — Official Club Rankings &amp; TrueScore Leaderboards</title>
+  <style>
+    :root {
+      --bore-black: #0e1014;
+      --recessed-bay: #13161d;
+      --anodized-gunmetal: #181b22;
+      --elevated-slate: #1e222b;
+      --subtle-seam: #222732;
+      --hairline-slate: #2a303c;
+      --chalk-white: #f3f5f8;
+      --machined-silver: #d5dbe6;
+      --engraved-slate: #9ba3b0;
+      --badger-ember: #f07d26;
+      --badger-ember-bright: #ff9442;
+      --copper-bevel: #c06830;
+      --filament-gold: #fcd878;
+      --range-emerald: #34d399;
+      --caution-gold: #fbbf24;
+      --highveld-cyan: #38bdf8;
+      --whatsapp-signal: #22c55e;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--chalk-white);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ts-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      background: var(--anodized-gunmetal);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .ts-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline-slate);
+    }
+
+    .ts-meta-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--filament-gold);
+      margin-top: 4px;
+    }
+
+    .ts-reticle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--badger-ember);
+      display: inline-block;
+    }
+
+    .ts-header h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--chalk-white);
+      line-height: 1.2;
+    }
+
+    .ts-subtitle {
+      margin: 6px 0 0;
+      font-size: 0.875rem;
+      color: var(--engraved-slate);
+      max-width: 66ch;
+    }
+
+    .ts-controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ts-select, .ts-input {
+      min-height: 44px;
+      background: var(--bore-black);
+      color: var(--chalk-white);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: var(--font);
+      font-size: 0.92rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ts-select:focus-visible, .ts-input:focus-visible, .ts-btn:focus-visible, .ts-tab:focus-visible {
+      outline: 2px solid var(--badger-ember);
+      outline-offset: 2px;
+    }
+
+    .ts-btn {
+      min-height: 44px;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .ts-btn-primary {
+      background: var(--badger-ember);
+      color: var(--bore-black);
+      border: 1px solid var(--badger-ember);
+    }
+
+    .ts-btn-primary:hover {
+      background: var(--badger-ember-bright);
+      border-color: var(--badger-ember-bright);
+    }
+
+    .ts-btn-secondary {
+      background: var(--elevated-slate);
+      color: var(--chalk-white);
+      border: 1px solid var(--hairline-slate);
+    }
+
+    .ts-btn-secondary:hover {
+      border-color: var(--badger-ember);
+      color: var(--filament-gold);
+    }
+
+    /* Mode Switch: Season Standings vs Match Results */
+    .ts-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .ts-seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 9px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .ts-tab {
+      min-height: 38px;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      background: transparent;
+      color: var(--machined-silver);
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .ts-tab.is-active {
+      background: var(--badger-ember);
+      color: var(--bore-black);
+    }
+
+    .ts-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    /* KPI Telemetry Strip */
+    .ts-kpi-bay {
+      margin-top: 18px;
+      background: var(--recessed-bay);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .ts-kpi-cell {
+      padding: 15px 18px;
+      border-right: 1px solid var(--subtle-seam);
+    }
+
+    .ts-kpi-cell:last-child { border-right: none; }
+
+    .ts-kpi-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--engraved-slate);
+    }
+
+    .ts-kpi-val {
+      margin-top: 4px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--chalk-white);
+      line-height: 1.15;
+    }
+
+    .ts-kpi-val.is-ember { color: var(--badger-ember); }
+    .ts-kpi-val.is-emerald { color: var(--range-emerald); }
+
+    .ts-kpi-sub {
+      margin-top: 3px;
+      font-size: 0.76rem;
+      color: var(--machined-silver);
+    }
+
+    /* Standings Table */
+    .ts-table-bay {
+      margin-top: 18px;
+      background: var(--recessed-bay);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .ts-bay-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--subtle-seam);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ts-bay-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--chalk-white);
+    }
+
+    .ts-rule-pill {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--highveld-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .ts-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.ts-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    .ts-table th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--engraved-slate);
+      background: var(--bore-black);
+      border-bottom: 1px solid var(--hairline-slate);
+      white-space: nowrap;
+    }
+
+    .ts-table th.num, .ts-table td.num { text-align: right; }
+
+    .ts-table td {
+      padding: 12px 14px;
+      font-size: 0.875rem;
+      color: var(--machined-silver);
+      border-bottom: 1px solid var(--subtle-seam);
+      vertical-align: middle;
+    }
+
+    .ts-table tbody tr {
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .ts-table tbody tr:hover {
+      background: rgba(240, 125, 38, 0.06);
+    }
+
+    .ts-rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      color: var(--machined-silver);
+    }
+
+    .ts-rank-1 {
+      background: var(--badger-ember);
+      border-color: var(--badger-ember);
+      color: var(--bore-black);
+    }
+
+    .ts-rank-2 {
+      background: rgba(213, 219, 230, 0.18);
+      border-color: var(--machined-silver);
+      color: var(--chalk-white);
+    }
+
+    .ts-rank-3 {
+      background: rgba(192, 104, 48, 0.22);
+      border-color: var(--copper-bevel);
+      color: var(--filament-gold);
+    }
+
+    .ts-shooter-name {
+      font-weight: 700;
+      color: var(--chalk-white);
+    }
+
+    .ts-shooter-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 0.74rem;
+      color: var(--engraved-slate);
+    }
+
+    .ts-tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid var(--hairline-slate);
+      background: var(--bore-black);
+      color: var(--engraved-slate);
+    }
+
+    .ts-tag-ncc {
+      color: var(--range-emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .ts-tag-guest {
+      color: var(--caution-gold);
+      border-color: rgba(251, 191, 36, 0.35);
+      background: rgba(251, 191, 36, 0.08);
+    }
+
+    .ts-score-main {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--chalk-white);
+    }
+
+    .ts-x-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(240, 125, 38, 0.14);
+      color: var(--filament-gold);
+      border: 1px solid rgba(192, 104, 48, 0.4);
+    }
+
+    /* Shooter History Modal */
+    .ts-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .ts-modal-backdrop.is-open { display: flex; }
+
+    .ts-modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--anodized-gunmetal);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .ts-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline-slate);
+    }
+
+    .ts-footer-cta {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--hairline-slate);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ts-weather-bar {
+      display: none;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .ts-weather-bar.is-visible { display: grid; }
+    .ts-wx-item { font-size: 0.78rem; color: var(--engraved-slate); }
+    .ts-wx-item strong { display: block; font-size: 0.92rem; color: var(--chalk-white); margin-top: 2px; }
+    .ts-wx-item strong.is-cyan { color: var(--highveld-cyan); }
+    .ts-wx-item strong.is-ember { color: var(--badger-ember); }
+    @media (max-width: 820px) {
+      .ts-weather-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .ts-empty {
+      padding: 32px 18px;
+      text-align: center;
+      color: var(--engraved-slate);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 820px) {
+      .ts-kpi-bay { grid-template-columns: repeat(2, 1fr); }
+      .ts-kpi-cell:nth-child(2) { border-right: none; }
+      .ts-kpi-cell:nth-child(1), .ts-kpi-cell:nth-child(2) { border-bottom: 1px solid var(--subtle-seam); }
+    }
+
+    @media (max-width: 560px) {
+      .ts-shell {
+        padding: 14px;
+        border-radius: 12px;
+        box-shadow: none;
+      }
+      .ts-header h2 { font-size: 1.18rem; }
+      .ts-select, .ts-input { font-size: 16px; width: 100%; }
+      .ts-controls-top { width: 100%; }
+      .ts-kpi-val { font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ts-shell" id="tsRoot">
+    <header class="ts-header">
+      <div>
+        <h2>Badger Air Sport Club Rankings &amp; Match Results</h2>
+        <p class="ts-subtitle">Official Northcliff 50m Range .22-plug benchrest &amp; 5-shot grouping standings across Open Month-End, Sub-12 FPE, and Sub-20 FPE competitions in Randburg.</p>
+      </div>
+      <div class="ts-controls-top">
+        <label for="seasonYearSelect" style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">Season</label>
+        <select id="seasonYearSelect" class="ts-select" aria-label="Select Season Year">
+          <option value="2026" selected>2026 Season</option>
+          <option value="2025">2025 Season</option>
+        </select>
+        <a href="https://www.badgerairsport.co.za/shooter-profile" target="_top" class="ts-btn ts-btn-primary">My Shooter Profile &amp; Book Slot &rarr;</a>
+      </div>
+    </header>
+
+    <!-- Primary View Mode & Championship Class Tabs -->
+    <div class="ts-mode-bar">
+      <div class="ts-seg-group" id="classTabs" role="tablist" aria-label="Competition Leaderboard">
+        <button type="button" class="ts-tab is-active" data-tab="OPEN">Open Championship</button>
+        <button type="button" class="ts-tab" data-tab="SUB12">Sub-12 FPE</button>
+        <button type="button" class="ts-tab" data-tab="SUB20">Sub-20 FPE</button>
+        <button type="button" class="ts-tab" data-tab="GROUPING">5-Shot Grouping</button>
+        <button type="button" class="ts-tab" data-tab="MATCH">Single Shoot Results</button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="clubFilter" class="ts-select" aria-label="Filter by Club">
+          <option value="ALL">All Shooters</option>
+          <option value="NCC">NCC Club Members</option>
+        </select>
+        <input type="search" id="shooterSearch" class="ts-input" placeholder="Search name or #1001..." aria-label="Search shooter" />
+      </div>
+    </div>
+
+    <!-- Match Picker (shown when Single Shoot Results tab is active) -->
+    <div id="matchPickerBar" class="ts-filter-row" style="display:none;">
+      <label for="matchSelect" style="font-size:0.76rem;font-weight:700;text-transform:uppercase;color:var(--filament-gold);">Select Official Shoot:</label>
+      <select id="matchSelect" class="ts-select" style="min-width:260px;"></select>
+      <div class="ts-seg-group" id="matchSubTabs">
+        <button type="button" class="ts-tab is-active" data-msub="AUTO">Main Aggregate</button>
+        <button type="button" class="ts-tab" data-msub="GROUPING">Day's Grouping</button>
+      </div>
+    </div>
+
+    <!-- KPI Telemetry Strip -->
+    <section class="ts-kpi-bay" aria-label="Season Summary Metrics">
+      <div class="ts-kpi-cell">
+        <div class="ts-kpi-label" id="kpi1Label">Current Leader</div>
+        <div class="ts-kpi-val is-ember" id="kpi1Val">--</div>
+        <div class="ts-kpi-sub" id="kpi1Sub">Waiting for standings</div>
+      </div>
+      <div class="ts-kpi-cell">
+        <div class="ts-kpi-label" id="kpi2Label">Shoots Held</div>
+        <div class="ts-kpi-val" id="kpi2Val">0</div>
+        <div class="ts-kpi-sub" id="kpi2Sub">Northcliff 50m Range</div>
+      </div>
+      <div class="ts-kpi-cell">
+        <div class="ts-kpi-label" id="kpi3Label">Ranked Shooters</div>
+        <div class="ts-kpi-val" id="kpi3Val">0</div>
+        <div class="ts-kpi-sub" id="kpi3Sub">Active competitors</div>
+      </div>
+      <div class="ts-kpi-cell">
+        <div class="ts-kpi-label" id="kpi4Label">Season High / Best</div>
+        <div class="ts-kpi-val is-emerald" id="kpi4Val">--</div>
+        <div class="ts-kpi-sub" id="kpi4Sub">.22 Plug Verified</div>
+      </div>
+    </section>
+
+    <!-- Match-Day Ballistic Weather Bar (Single Shoot Results) -->
+    <section id="matchWeatherBar" class="ts-weather-bar" aria-label="Match Day Atmospheric Conditions"></section>
+
+    <!-- Main Standings Table -->
+    <section class="ts-table-bay">
+      <div class="ts-bay-head">
+        <h3 id="tableHeading">2026 Open Club Championship</h3>
+        <span class="ts-rule-pill" id="ruleBadge">Best 8 Shoots Count &bull; .22 Plug</span>
+      </div>
+      <div class="ts-table-scroll">
+        <table class="ts-table" id="standingsTable">
+          <thead id="standingsHead"></thead>
+          <tbody id="standingsBody"></tbody>
+        </table>
+      </div>
+      <div id="guestSection" style="display:none;border-top:1px solid var(--hairline-slate);padding:14px 18px;">
+        <h4 style="font-size:0.88rem;font-weight:700;color:var(--caution-gold);margin:0 0 8px;">
+          Non-Competing &amp; Open Guest Cards Scored Alongside Match (Excluded from Sub-12 / Sub-20 Ranking)
+        </h4>
+        <div class="ts-table-scroll">
+          <table class="ts-table" id="guestTable">
+            <thead id="guestHead"></thead>
+            <tbody id="guestBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="ts-footer-cta">
+      <div style="font-size:0.81rem;color:var(--engraved-slate);">
+        Tap any shooter row to inspect their match-by-match score breakdown, X-counts, and equipment log. Earn <strong>Badger Marksman Rewards</strong> points automatically on every official shoot.
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="https://www.badgerairsport.co.za/events" target="_top" class="ts-btn ts-btn-secondary">Upcoming Shoot Dates</a>
+        <a href="https://wa.me/27816050700?text=Hi%20Wynand%2C%20I%20have%20a%20question%20about%20the%20Northcliff%20Club%20Shoots" target="_blank" rel="noopener" class="ts-btn ts-btn-secondary">WhatsApp Range (081 605 0700)</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Shooter Drilldown Modal -->
+  <div class="ts-modal-backdrop" id="shooterModal" role="dialog" aria-modal="true" aria-labelledby="modalShooterName">
+    <div class="ts-modal">
+      <div class="ts-modal-head">
+        <div>
+          <h3 id="modalShooterName" style="margin:0;font-size:1.2rem;color:var(--chalk-white);">Shooter Breakdown</h3>
+          <div class="ts-meta-badge" id="modalShooterCode">#1001</div>
+          <div id="modalShooterRig" style="font-size:0.82rem;color:var(--engraved-slate);margin-top:4px;"></div>
+        </div>
+        <button type="button" class="ts-btn ts-btn-secondary" id="closeModalBtn" style="min-height:36px;padding:6px 12px;">Close</button>
+      </div>
+      <div id="modalBody" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let isLiveWix = false;
+      let pendingRpc = {};
+      let rpcSeq = 1;
+
+      let currentTab = 'OPEN';
+      let currentMatchSub = 'AUTO';
+      let currentBundle = null;
+
+      // Embedded preview data (used until Velo responds or when opened locally)
+      const FALLBACK_BUNDLE = {
+        availableYears: [2026, 2025],
+        seasonYear: 2026,
+        seasonConfig: { openBestN: 8, sub12BestN: 4, sub20BestN: 4, groupingBestN: 6, groupingMinShoots: 3 },
+        shoots: [
+          {
+            shootSlug: '2026-12-open',
+            title: 'December 2026 Club Shoot',
+            shootDate: '2026-12-16',
+            matchType: 'OPEN',
+            weatherSummary: '22.9°C (18.8-25.8°C) · Wind 4.1 km/h WNW (gusts 27 km/h) · 852.1 hPa · Air Density 0.996 kg/m³ (81.3%)',
+            weatherJson: JSON.stringify({ tempC: 22.9, tempMinC: 18.8, tempMaxC: 25.8, windKmh: 4.1, windGustKmh: 27, windDir: 'WNW', windRating: 'Calm', stationPressureHpa: 852.1, humidityPct: 56, airDensityKgM3: 0.996, relAirDensityPct: 81.3, densityAltitudeM: 2107, mirageRating: 'High Scope Mirage' })
+          },
+          { shootSlug: '2026-11-open', title: 'November 2026 Club Shoot', shootDate: '2026-11-29', matchType: 'OPEN', weatherSummary: '24.6°C · Wind 10.1 km/h SSW (gusts 34.2 km/h) · 849.1 hPa · Air Density 0.990 kg/m³' },
+          { shootSlug: '2026-08-sub12', title: 'August 2026 Sub-12 & Sub-20 Shoot', shootDate: '2026-08-08', matchType: 'SUB12_SUB20', weatherSummary: '15.0°C · Wind 5.3 km/h NNW (gusts 23.4 km/h) · 853.8 hPa · Air Density 1.028 kg/m³' }
+        ],
+        open: [
+          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', pelletSlug: 'JSB Exact Jumbo 18.13gr', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11792, seasonX: 438, avgMatchScore: 1471.4, personalBestMatch: 1478, personalBestCard: 250, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 746, x25: 32, score50: 731, x50: 27, totalScore: 1477, totalX: 59 }] },
+          { rank: 2, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Daystate Red Wolf .22', pelletSlug: 'JSB Monster Redesigned', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11748, seasonX: 412, avgMatchScore: 1466.1, personalBestMatch: 1474, personalBestCard: 249, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 743, x25: 29, score50: 730, x50: 25, totalScore: 1473, totalX: 54 }] },
+          { rank: 3, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', pelletSlug: 'JTS Dead Center 18.1gr', shootsAttended: 8, shootsCounted: 8, bestNTarget: 8, seasonScore: 11710, seasonX: 405, avgMatchScore: 1463.8, personalBestMatch: 1475, personalBestCard: 248, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 741, x25: 32, score50: 734, x50: 28, totalScore: 1475, totalX: 60 }] },
+          { rank: 4, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms XTi-50', pelletSlug: 'JSB Exact', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11620, seasonX: 389, avgMatchScore: 1451.0, personalBestMatch: 1462, personalBestCard: 249, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 733, x25: 25, score50: 720, x50: 20, totalScore: 1453, totalX: 45 }] }
+        ],
+        sub12: [
+          { rank: 1, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms S400 .177', pelletSlug: 'JSB Exact 8.44gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 982, seasonX: 42, avgMatchScore: 491.0, personalBestMatch: 494, personalBestCard: 248, matches: [] }
+        ],
+        sub20: [
+          { rank: 1, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Weihrauch HW100 .177', pelletSlug: 'JSB Heavy 10.34gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 988, seasonX: 47, avgMatchScore: 494.0, personalBestMatch: 496, personalBestCard: 249, matches: [] }
+        ],
+        grouping: [
+          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 6.45, smallestMm: 5.20, matches: [] },
+          { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 7.12, smallestMm: 5.85, matches: [] }
+        ],
+        activeShootSlug: '2026-12-open',
+        matchDetail: {
+          shoot: {
+            shootSlug: '2026-12-open',
+            title: 'December 2026 Club Shoot',
+            shootDate: '2026-12-16',
+            matchType: 'OPEN',
+            weatherSummary: '22.9°C (18.8-25.8°C) · Wind 4.1 km/h WNW (gusts 27 km/h) · 852.1 hPa · Air Density 0.996 kg/m³ (81.3%)',
+            weatherJson: JSON.stringify({ tempC: 22.9, tempMinC: 18.8, tempMaxC: 25.8, windKmh: 4.1, windGustKmh: 27, windDir: 'WNW', windRating: 'Calm', stationPressureHpa: 852.1, humidityPct: 56, airDensityKgM3: 0.996, relAirDensityPct: 81.3, densityAltitudeM: 2107, mirageRating: 'High Scope Mirage' })
+          },
+          open: [
+            { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', s25: 746, x25: 32, s50: 731, x50: 27, totalScore: 1477, totalX: 59, stages: { '25M_1': { totalScore: 249, xCount: 10 }, '25M_2': { totalScore: 250, xCount: 11 }, '25M_SNAP': { totalScore: 247, xCount: 11 }, '50M_1': { totalScore: 243, xCount: 13 }, '50M_2': { totalScore: 245, xCount: 9 }, '50M_SNAP': { totalScore: 243, xCount: 5 } } },
+            { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', s25: 741, x25: 32, s50: 734, x50: 28, totalScore: 1475, totalX: 60, stages: { '25M_1': { totalScore: 246, xCount: 7 }, '25M_2': { totalScore: 247, xCount: 14 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 11 }, '50M_2': { totalScore: 246, xCount: 8 }, '50M_SNAP': { totalScore: 242, xCount: 9 } } },
+            { rank: 3, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', s25: 743, x25: 29, s50: 730, x50: 25, totalScore: 1473, totalX: 54, stages: { '25M_1': { totalScore: 248, xCount: 9 }, '25M_2': { totalScore: 247, xCount: 9 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 9 }, '50M_2': { totalScore: 243, xCount: 10 }, '50M_SNAP': { totalScore: 241, xCount: 6 } } }
+          ],
+          sub12: [],
+          sub20: [],
+          guests: [],
+          grouping: []
+        }
+      };
+
+      function notifyResize() {
+        const h = document.documentElement.scrollHeight || document.body.scrollHeight || 720;
+        window.parent.postMessage({ type: 'bas-resize', height: h + 16 }, '*');
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function callPublicRpc(action, payload) {
+        return new Promise((resolve, reject) => {
+          const requestId = 'pub_' + (rpcSeq++);
+          pendingRpc[requestId] = { resolve, reject };
+          window.parent.postMessage({ type: 'ts-public-rpc', requestId, action, payload }, '*');
+          setTimeout(() => {
+            if (pendingRpc[requestId]) {
+              delete pendingRpc[requestId];
+              reject(new Error('Request timed out'));
+            }
+          }, 14000);
+        });
+      }
+
+      window.addEventListener('message', async (ev) => {
+        const msg = ev.data || {};
+        if (msg.type === 'ts-velo-ready') {
+          isLiveWix = true;
+          await fetchBundle(0, '');
+        } else if (msg.type === 'ts-public-rpc-result' && pendingRpc[msg.requestId]) {
+          isLiveWix = true;
+          const { resolve, reject } = pendingRpc[msg.requestId];
+          delete pendingRpc[msg.requestId];
+          if (msg.ok) resolve(msg.result);
+          else reject(new Error(msg.error || 'RPC Error'));
+        }
+      });
+
+      async function fetchBundle(seasonYear, shootSlug) {
+        if (!isLiveWix) {
+          currentBundle = FALLBACK_BUNDLE;
+          populateSelectors();
+          renderView();
+          return;
+        }
+        try {
+          const res = await callPublicRpc('getLeaderboards', { seasonYear, shootSlug });
+          currentBundle = res;
+          populateSelectors();
+          renderView();
+        } catch (_err) {
+          if (!currentBundle) currentBundle = FALLBACK_BUNDLE;
+          renderView();
+        }
+      }
+
+      function populateSelectors() {
+        if (!currentBundle) return;
+        const yrSel = document.getElementById('seasonYearSelect');
+        const curYr = Number(currentBundle.seasonYear);
+        yrSel.innerHTML = (currentBundle.availableYears || [2026, 2025])
+          .map((y) => '<option value="' + y + '"' + (Number(y) === curYr ? ' selected' : '') + '>' + y + ' Season</option>')
+          .join('');
+
+        const mSel = document.getElementById('matchSelect');
+        const shoots = currentBundle.shoots || [];
+        mSel.innerHTML = shoots.length
+          ? shoots
+              .map(
+                (s) =>
+                  '<option value="' +
+                  escapeHtml(s.shootSlug) +
+                  '"' +
+                  (s.shootSlug === currentBundle.activeShootSlug ? ' selected' : '') +
+                  '>' +
+                  escapeHtml(s.title) +
+                  ' (' +
+                  escapeHtml(s.shootDate) +
+                  ')</option>'
+              )
+              .join('')
+          : '<option value="">No shoots recorded in this season</option>';
+      }
+
+      function filterRows(rows) {
+        const clubVal = document.getElementById('clubFilter').value;
+        const q = document.getElementById('shooterSearch').value.trim().toLowerCase();
+        return (rows || []).filter((r) => {
+          if (clubVal === 'NCC' && String(r.club || '').toUpperCase() !== 'NCC') return false;
+          if (q) {
+            const hay = (String(r.shooterNumber) + ' ' + String(r.shooterName || '') + ' ' + String(r.rifleModel || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function rankBadgeHtml(rank) {
+        if (!rank) return '<span class="ts-tag ts-tag-guest">GUEST</span>';
+        const cls = rank === 1 ? ' ts-rank-1' : rank === 2 ? ' ts-rank-2' : rank === 3 ? ' ts-rank-3' : '';
+        return '<span class="ts-rank-badge' + cls + '">' + rank + '</span>';
+      }
+
+      function shooterCellHtml(r) {
+        const ncc = String(r.club || '').toUpperCase() === 'NCC' ? '<span class="ts-tag ts-tag-ncc">NCC</span>' : '';
+        const rig = r.rifleModel ? '<span>' + escapeHtml(r.rifleModel) + (r.pelletSlug ? ' &bull; ' + escapeHtml(r.pelletSlug) : '') + '</span>' : '';
+        return (
+          '<div class="ts-shooter-name">' +
+          escapeHtml(r.shooterName) +
+          '</div>' +
+          '<div class="ts-shooter-meta"><span>#' +
+          r.shooterNumber +
+          '</span>' +
+          ncc +
+          rig +
+          '</div>'
+        );
+      }
+
+      function renderView() {
+        if (!currentBundle) return;
+        const yr = currentBundle.seasonYear;
+        const cfg = currentBundle.seasonConfig || {};
+        const matchBar = document.getElementById('matchPickerBar');
+        const guestSec = document.getElementById('guestSection');
+        guestSec.style.display = 'none';
+        matchBar.style.display = currentTab === 'MATCH' ? 'flex' : 'none';
+        const wxBar = document.getElementById('matchWeatherBar');
+        if (currentTab !== 'MATCH') wxBar.classList.remove('is-visible');
+
+        const thead = document.getElementById('standingsHead');
+        const tbody = document.getElementById('standingsBody');
+
+        if (currentTab === 'OPEN' || currentTab === 'SUB12' || currentTab === 'SUB20') {
+          const rawRows =
+            currentTab === 'OPEN'
+              ? currentBundle.open
+              : currentTab === 'SUB12'
+                ? currentBundle.sub12
+                : currentBundle.sub20;
+          const rows = filterRows(rawRows);
+          const bestN =
+            currentTab === 'OPEN'
+              ? cfg.openBestN || 8
+              : currentTab === 'SUB12'
+                ? cfg.sub12BestN || 4
+                : cfg.sub20BestN || 4;
+          const labelName =
+            currentTab === 'OPEN'
+              ? 'Open Club Championship'
+              : currentTab === 'SUB12'
+                ? 'Sub-12 FPE Championship (25m)'
+                : 'Sub-20 FPE Championship (25m)';
+
+          document.getElementById('tableHeading').textContent = yr + ' ' + labelName;
+          document.getElementById('ruleBadge').textContent = 'Best ' + bestN + ' Shoots Count \u2022 .22 Plug';
+
+          const leader = rawRows && rawRows[0];
+          document.getElementById('kpi1Label').textContent = 'Season Leader';
+          document.getElementById('kpi1Val').textContent = leader ? leader.shooterName : '--';
+          document.getElementById('kpi1Sub').textContent = leader ? leader.seasonScore + ' pts (' + leader.seasonX + 'X)' : 'No scores yet';
+          document.getElementById('kpi2Label').textContent = 'Season Shoots';
+          document.getElementById('kpi2Val').textContent = String((currentBundle.shoots || []).length);
+          document.getElementById('kpi2Sub').textContent = 'Best ' + bestN + ' shoots counted';
+          document.getElementById('kpi3Label').textContent = 'Ranked Shooters';
+          document.getElementById('kpi3Val').textContent = String((rawRows || []).length);
+          document.getElementById('kpi3Sub').textContent = 'Official classified entries';
+          const topCard = (rawRows || []).reduce((mx, r) => Math.max(mx, r.personalBestCard || 0), 0);
+          document.getElementById('kpi4Label').textContent = 'High Single Card';
+          document.getElementById('kpi4Val').textContent = topCard ? topCard + ' / 250' : '--';
+          document.getElementById('kpi4Sub').textContent = topCard === 250 ? '250 Club Achieved' : 'Out of 250 max';
+
+          thead.innerHTML =
+            '<tr><th style="width:62px;">Rank</th><th>Shooter &amp; Rig</th><th class="num">Shoots (Counted)</th><th class="num">Season Score</th><th class="num">Match Avg</th><th class="num">Best Shoot</th><th class="num">Best Card</th></tr>';
+
+          if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="ts-empty">No shoots scored yet for the ' + yr + ' Season &mdash; rankings build automatically from Shoot #1! (Switch the Season dropdown above to view previous years.)</td></tr>';
+          } else {
+            tbody.innerHTML = rows
+              .map(
+                (r) =>
+                  '<tr data-snum="' +
+                  r.shooterNumber +
+                  '"><td>' +
+                  rankBadgeHtml(r.rank) +
+                  '</td><td>' +
+                  shooterCellHtml(r) +
+                  '</td><td class="num">' +
+                  r.shootsAttended +
+                  ' <span style="color:var(--engraved-slate);">(' +
+                  r.shootsCounted +
+                  '/' +
+                  r.bestNTarget +
+                  ')</span></td><td class="num"><span class="ts-score-main">' +
+                  r.seasonScore +
+                  '</span><span class="ts-x-pill">' +
+                  r.seasonX +
+                  'X</span></td><td class="num">' +
+                  r.avgMatchScore.toFixed(1) +
+                  '</td><td class="num">' +
+                  r.personalBestMatch +
+                  '</td><td class="num">' +
+                  r.personalBestCard +
+                  '</td></tr>'
+              )
+              .join('');
+          }
+        } else if (currentTab === 'GROUPING') {
+          const rawRows = currentBundle.grouping || [];
+          const rows = filterRows(rawRows);
+          document.getElementById('tableHeading').textContent = yr + ' Annual 5-Shot Grouping Consistency';
+          document.getElementById('ruleBadge').textContent =
+            'Lowest Avg CTC mm (Best ' + (cfg.groupingBestN || 6) + ' Shoots)';
+
+          const leader = rawRows[0];
+          document.getElementById('kpi1Label').textContent = 'Grouping Leader';
+          document.getElementById('kpi1Val').textContent = leader ? leader.shooterName : '--';
+          document.getElementById('kpi1Sub').textContent = leader ? leader.avgBestMm.toFixed(2) + ' mm avg CTC' : 'No groups yet';
+          document.getElementById('kpi2Label').textContent = 'Best Single Group';
+          const minGrp = rawRows.reduce((mn, r) => Math.min(mn, r.smallestMm || 999), 999);
+          document.getElementById('kpi2Val').textContent = minGrp < 999 ? minGrp.toFixed(2) + ' mm' : '--';
+          document.getElementById('kpi2Sub').textContent = '5 Verified Shots (CTC)';
+          document.getElementById('kpi3Label').textContent = 'Ranked Shooters';
+          document.getElementById('kpi3Val').textContent = String(rawRows.length);
+          document.getElementById('kpi3Sub').textContent = 'Calibre-deducted CTC';
+          document.getElementById('kpi4Label').textContent = 'Min Shoots Rule';
+          document.getElementById('kpi4Val').textContent = String(cfg.groupingMinShoots || 3) + ' Shoots';
+          document.getElementById('kpi4Sub').textContent = 'Full qualification threshold';
+
+          thead.innerHTML =
+            '<tr><th style="width:62px;">Rank</th><th>Shooter &amp; Rig</th><th class="num">Groups Shot</th><th class="num">Avg Best CTC (mm)</th><th class="num">Smallest 5-Shot (mm)</th><th class="num">Status</th></tr>';
+
+          if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="ts-empty">No 5-shot grouping sheets scored yet for the ' + yr + ' Season &mdash; standings build automatically from Shoot #1!</td></tr>';
+          } else {
+            tbody.innerHTML = rows
+              .map(
+                (r) =>
+                  '<tr data-snum="' +
+                  r.shooterNumber +
+                  '"><td>' +
+                  rankBadgeHtml(r.rank) +
+                  '</td><td>' +
+                  shooterCellHtml(r) +
+                  '</td><td class="num">' +
+                  r.shootsAttended +
+                  '</td><td class="num"><span class="ts-score-main">' +
+                  r.avgBestMm.toFixed(2) +
+                  ' mm</span></td><td class="num" style="color:var(--range-emerald);font-weight:700;">' +
+                  r.smallestMm.toFixed(2) +
+                  ' mm</td><td class="num">' +
+                  (r.qualified
+                    ? '<span class="ts-tag ts-tag-ncc">Qualified</span>'
+                    : '<span class="ts-tag">Provisional</span>') +
+                  '</td></tr>'
+              )
+              .join('');
+          }
+        } else if (currentTab === 'MATCH') {
+          renderSingleMatchTable();
+        }
+
+        notifyResize();
+      }
+
+      function renderSingleMatchTable() {
+        const md = currentBundle.matchDetail;
+        const thead = document.getElementById('standingsHead');
+        const tbody = document.getElementById('standingsBody');
+        const guestSec = document.getElementById('guestSection');
+
+        if (!md || !md.shoot) {
+          document.getElementById('tableHeading').textContent = 'Single Shoot Results';
+          tbody.innerHTML = '<tr><td colspan="6" class="ts-empty">Select a shoot above to view stage-by-stage scores.</td></tr>';
+          return;
+        }
+
+        document.getElementById('tableHeading').textContent = md.shoot.title + ' (' + md.shoot.shootDate + ')';
+
+        const wxBar = document.getElementById('matchWeatherBar');
+        let wx = null;
+        try { wx = md.shoot.weatherJson ? JSON.parse(md.shoot.weatherJson) : null; } catch (_e) { wx = null; }
+        if (wx && wx.tempC !== undefined) {
+          wxBar.innerHTML =
+            '<div class="ts-wx-item">Range Temperature<strong class="is-cyan">' + wx.tempC + '&deg;C' + (wx.tempMinC !== undefined && wx.tempMinC !== wx.tempC ? ' (' + wx.tempMinC + '&ndash;' + wx.tempMaxC + '&deg;C)' : '') + '</strong></div>' +
+            '<div class="ts-wx-item">Wind &amp; Peak Gusts<strong>' + wx.windKmh + ' km/h ' + escapeHtml(wx.windDir || '') + ' (gusts ' + wx.windGustKmh + ' km/h)</strong></div>' +
+            '<div class="ts-wx-item">Highveld Pressure &amp; RH<strong>' + wx.stationPressureHpa + ' hPa &middot; ' + wx.humidityPct + '% RH</strong></div>' +
+            '<div class="ts-wx-item">Ballistic Air Density<strong class="is-ember">' + wx.airDensityKgM3 + ' kg/m&sup3; (' + wx.relAirDensityPct + '%)</strong></div>' +
+            '<div class="ts-wx-item">Drift &amp; 50m Mirage<strong>' + escapeHtml((wx.windRating || 'Calm') + ' · ' + (wx.mirageRating || 'Low Mirage')) + '</strong></div>';
+          wxBar.classList.add('is-visible');
+        } else {
+          wxBar.classList.remove('is-visible');
+        }
+
+        if (currentMatchSub === 'GROUPING') {
+          const gRows = filterRows(md.grouping || []);
+          document.getElementById('ruleBadge').textContent = '5-Shot Grouping \u2022 Outer Span Minus Calibre';
+          thead.innerHTML =
+            '<tr><th style="width:62px;">Rank</th><th>Shooter</th><th class="num">Selected Bull</th><th class="num">Exact CTC (mm)</th><th class="num">MOA</th></tr>';
+          tbody.innerHTML = gRows.length
+            ? gRows
+                .map(
+                  (r) =>
+                    '<tr data-snum="' +
+                    r.shooterNumber +
+                    '"><td>' +
+                    rankBadgeHtml(r.rank) +
+                    '</td><td>' +
+                    shooterCellHtml(r) +
+                    '</td><td class="num">' +
+                    escapeHtml(r.selectedBull || 'TL') +
+                    '</td><td class="num"><span class="ts-score-main">' +
+                    r.groupMm.toFixed(2) +
+                    ' mm</span></td><td class="num">' +
+                    (r.groupMoa ? r.groupMoa.toFixed(2) + ' MOA' : '--') +
+                    '</td></tr>'
+                )
+                .join('')
+            : '<tr><td colspan="5" class="ts-empty">No 5-shot grouping cards recorded for this shoot.</td></tr>';
+          return;
+        }
+
+        if (md.open && md.open.length > 0) {
+          const rows = filterRows(md.open);
+          document.getElementById('ruleBadge').textContent = '25m (/750) + 50m (/750) = /1500 Grand Aggregate';
+          const top = md.open[0];
+          document.getElementById('kpi1Label').textContent = 'Match Winner';
+          document.getElementById('kpi1Val').textContent = top.shooterName;
+          document.getElementById('kpi1Sub').textContent = top.totalScore + ' (' + top.totalX + 'X)';
+          document.getElementById('kpi2Label').textContent = '25m High';
+          const top25 = Math.max(...md.open.map((r) => r.s25 || 0));
+          document.getElementById('kpi2Val').textContent = top25 + ' / 750';
+          document.getElementById('kpi3Label').textContent = '50m High';
+          const top50 = Math.max(...md.open.map((r) => r.s50 || 0));
+          document.getElementById('kpi3Val').textContent = top50 ? top50 + ' / 750' : '--';
+          document.getElementById('kpi4Label').textContent = 'Entries';
+          document.getElementById('kpi4Val').textContent = String(md.open.length);
+
+          thead.innerHTML =
+            '<tr><th style="width:56px;">Pos</th><th>Shooter</th><th class="num">25m (C1 / C2 / Snap)</th><th class="num">25m Tot</th><th class="num">50m (C1 / C2 / Snap)</th><th class="num">50m Tot</th><th class="num">Grand Total</th></tr>';
+          tbody.innerHTML = rows
+            .map((r) => {
+              const st = r.stages || {};
+              const c25 = [st['25M_1']?.totalScore || '-', st['25M_2']?.totalScore || '-', st['25M_SNAP']?.totalScore || '-'].join(' / ');
+              const c50 = [st['50M_1']?.totalScore || '-', st['50M_2']?.totalScore || '-', st['50M_SNAP']?.totalScore || '-'].join(' / ');
+              return (
+                '<tr data-snum="' +
+                r.shooterNumber +
+                '"><td>' +
+                rankBadgeHtml(r.rank) +
+                '</td><td>' +
+                shooterCellHtml(r) +
+                '</td><td class="num" style="color:var(--engraved-slate);font-size:0.8rem;">' +
+                c25 +
+                '</td><td class="num">' +
+                r.s25 +
+                ' <small style="color:var(--filament-gold);">(' +
+                r.x25 +
+                'X)</small></td><td class="num" style="color:var(--engraved-slate);font-size:0.8rem;">' +
+                c50 +
+                '</td><td class="num">' +
+                (r.s50 ? r.s50 + ' <small style="color:var(--filament-gold);">(' + r.x50 + 'X)</small>' : '--') +
+                '</td><td class="num"><span class="ts-score-main">' +
+                r.totalScore +
+                '</span><span class="ts-x-pill">' +
+                r.totalX +
+                'X</span></td></tr>'
+              );
+            })
+            .join('');
+        } else {
+          // Sub-12 & Sub-20 Combined Match View
+          const combined = [
+            ...(md.sub12 || []).map((x) => ({ ...x, divClass: 'Sub-12 FPE' })),
+            ...(md.sub20 || []).map((x) => ({ ...x, divClass: 'Sub-20 FPE' }))
+          ];
+          const rows = filterRows(combined);
+          document.getElementById('ruleBadge').textContent = '25m Card 1 + Card 2 (/500) \u2022 .22 Plug';
+          thead.innerHTML =
+            '<tr><th style="width:56px;">Pos</th><th>Class</th><th>Shooter</th><th class="num">Card 1</th><th class="num">Card 2</th><th class="num">Total (/500)</th></tr>';
+          tbody.innerHTML = rows.length
+            ? rows
+                .map(
+                  (r) =>
+                    '<tr data-snum="' +
+                    r.shooterNumber +
+                    '"><td>' +
+                    rankBadgeHtml(r.rank) +
+                    '</td><td><span class="ts-tag">' +
+                    escapeHtml(r.divClass) +
+                    '</span></td><td>' +
+                    shooterCellHtml(r) +
+                    '</td><td class="num">' +
+                    r.card1 +
+                    ' (' +
+                    r.x1 +
+                    'X)</td><td class="num">' +
+                    r.card2 +
+                    ' (' +
+                    r.x2 +
+                    'X)</td><td class="num"><span class="ts-score-main">' +
+                    r.totalScore +
+                    '</span><span class="ts-x-pill">' +
+                    r.totalX +
+                    'X</span></td></tr>'
+                )
+                .join('')
+            : '<tr><td colspan="6" class="ts-empty">No Sub-12 / Sub-20 cards scored yet.</td></tr>';
+
+          if (md.guests && md.guests.length > 0) {
+            guestSec.style.display = 'block';
+            document.getElementById('guestHead').innerHTML =
+              '<tr><th>Guest</th><th>Shooter</th><th class="num">Card 1</th><th class="num">Card 2</th><th class="num">Total</th></tr>';
+            document.getElementById('guestBody').innerHTML = md.guests
+              .map(
+                (g) =>
+                  '<tr><td><span class="ts-tag ts-tag-guest">Non-Competing</span></td><td>' +
+                  shooterCellHtml(g) +
+                  '</td><td class="num">' +
+                  g.card1 +
+                  '</td><td class="num">' +
+                  g.card2 +
+                  '</td><td class="num">' +
+                  g.totalScore +
+                  ' (' +
+                  g.totalX +
+                  'X)</td></tr>'
+              )
+              .join('');
+          }
+        }
+      }
+
+      // Event Listeners
+      document.getElementById('classTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.ts-tab');
+        if (!btn) return;
+        document.querySelectorAll('#classTabs .ts-tab').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        currentTab = btn.getAttribute('data-tab');
+        renderView();
+      });
+
+      document.getElementById('matchSubTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.ts-tab');
+        if (!btn) return;
+        document.querySelectorAll('#matchSubTabs .ts-tab').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        currentMatchSub = btn.getAttribute('data-msub');
+        renderView();
+      });
+
+      document.getElementById('seasonYearSelect').addEventListener('change', (e) => {
+        fetchBundle(Number(e.target.value), '');
+      });
+
+      document.getElementById('matchSelect').addEventListener('change', (e) => {
+        fetchBundle(Number(document.getElementById('seasonYearSelect').value), e.target.value);
+      });
+
+      document.getElementById('clubFilter').addEventListener('change', renderView);
+      document.getElementById('shooterSearch').addEventListener('input', renderView);
+
+      document.getElementById('standingsBody').addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-snum]');
+        if (!tr || !currentBundle) return;
+        const sNum = Number(tr.getAttribute('data-snum'));
+        const pool =
+          currentTab === 'SUB12'
+            ? currentBundle.sub12
+            : currentTab === 'SUB20'
+              ? currentBundle.sub20
+              : currentTab === 'GROUPING'
+                ? currentBundle.grouping
+                : currentBundle.open;
+        const shooter = (pool || []).find((x) => Number(x.shooterNumber) === sNum);
+        if (!shooter) return;
+
+        document.getElementById('modalShooterCode').textContent = 'Shooter #' + shooter.shooterNumber + ' \u2022 ' + (shooter.club || 'Visitor');
+        document.getElementById('modalShooterName').textContent = shooter.shooterName;
+        document.getElementById('modalShooterRig').textContent = shooter.rifleModel
+          ? 'Rig: ' + shooter.rifleModel + (shooter.pelletSlug ? ' \u2022 ' + shooter.pelletSlug : '')
+          : 'Northcliff Registered Competitor';
+
+        const matches = shooter.matches || [];
+        if (!matches.length) {
+          document.getElementById('modalBody').innerHTML =
+            '<p style="color:var(--engraved-slate);font-size:0.86rem;">Select the Season Championship tab to view full match-by-match history for this shooter.</p>';
+        } else if (currentTab === 'GROUPING') {
+          document.getElementById('modalBody').innerHTML =
+            '<table class="ts-table" style="min-width:100%;"><thead><tr><th>Shoot Date</th><th>Bull</th><th class="num">Exact CTC (mm)</th></tr></thead><tbody>' +
+            matches
+              .map(
+                (m) =>
+                  '<tr><td>' +
+                  escapeHtml(m.shootDate) +
+                  '</td><td>' +
+                  escapeHtml(m.selectedBull || 'TL') +
+                  '</td><td class="num" style="font-weight:700;color:var(--range-emerald);">' +
+                  m.groupMm.toFixed(2) +
+                  ' mm</td></tr>'
+              )
+              .join('') +
+            '</tbody></table>';
+        } else {
+          document.getElementById('modalBody').innerHTML =
+            '<table class="ts-table" style="min-width:100%;"><thead><tr><th>Shoot Date</th><th class="num">25m</th><th class="num">50m</th><th class="num">Total Score</th></tr></thead><tbody>' +
+            matches
+              .map(
+                (m) =>
+                  '<tr><td>' +
+                  escapeHtml(m.shootDate) +
+                  ' <small style="color:var(--engraved-slate);">(' +
+                  escapeHtml(m.shootSlug) +
+                  ')</small></td><td class="num">' +
+                  (m.score25 !== undefined ? m.score25 + ' (' + m.x25 + 'X)' : m.card1 || '--') +
+                  '</td><td class="num">' +
+                  (m.score50 !== undefined ? (m.score50 ? m.score50 + ' (' + m.x50 + 'X)' : '--') : m.card2 || '--') +
+                  '</td><td class="num"><strong style="color:var(--chalk-white);">' +
+                  m.totalScore +
+                  '</strong> <span class="ts-x-pill">' +
+                  m.totalX +
+                  'X</span></td></tr>'
+              )
+              .join('') +
+            '</tbody></table>';
+        }
+        document.getElementById('shooterModal').classList.add('is-open');
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', () => {
+        document.getElementById('shooterModal').classList.remove('is-open');
+      });
+      document.getElementById('shooterModal').addEventListener('click', (e) => {
+        if (e.target.id === 'shooterModal') {
+          document.getElementById('shooterModal').classList.remove('is-open');
+        }
+      });
+
+      // Boot initial state & actively probe Wix Velo parent (immune to $w.onReady race)
+      currentBundle = FALLBACK_BUNDLE;
+      populateSelectors();
+      renderView();
+      window.addEventListener('resize', notifyResize);
+
+      function probePublicVelo() {
+        if (isLiveWix || window.parent === window) return;
+        window.parent.postMessage({ type: 'ts-iframe-ready' }, '*');
+        callPublicRpc('getLeaderboards', { seasonYear: 0, shootSlug: '' })
+          .then((res) => {
+            if (res) {
+              isLiveWix = true;
+              currentBundle = res;
+              populateSelectors();
+              renderView();
+            }
+          })
+          .catch(() => {});
+      }
+      probePublicVelo();
+      setTimeout(probePublicVelo, 800);
+    })();
+  </script>
+</body>
+</html>
