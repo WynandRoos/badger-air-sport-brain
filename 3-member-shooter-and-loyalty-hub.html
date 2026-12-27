@@ -963,18 +963,18 @@
     #printTargetArea { display: none; }
 
     @media print {
-      @page { size: A4 landscape; margin: 0; }
+      @page { size: A4 portrait; margin: 0; }
       body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
       #hubRoot, #cardModal { display: none !important; }
       #printTargetArea {
         display: block !important;
-        width: 297mm;
-        height: 210mm;
+        width: 210mm;
+        height: 297mm;
         overflow: hidden;
       }
       #printTargetArea img {
-        width: 297mm;
-        height: 210mm;
+        width: 210mm;
+        height: 297mm;
         display: block;
       }
     }
@@ -1037,9 +1037,11 @@
     </div>
   </div>
 
-  <!-- Dedicated 1:1 A4 Landscape Print Container -->
+  <!-- Dedicated 1:1 A4 Portrait Print Container -->
   <div id="printTargetArea"></div>
 
+  <script src="./pwa/crest-data.js"></script>
+  <script src="./pwa/target-engine.js"></script>
   <script>
     (function () {
       'use strict';
@@ -2413,26 +2415,34 @@
       }
 
       // =======================================================================
-      // TAB 4: PHONE A4 25M TARGET SCANNER + FX CHRONY LAB + PRACTICE JOURNAL
+      // TAB 4: PHONE TARGET SCANNER (25M / 50M + 5-SHOT GROUPING) & FX CHRONY
       // =======================================================================
-      const GRID_W_MM = 207.91;
-      const GRID_H_MM = 199.91;
-      const WARP_PX_PER_MM = 8.0;
-      const WARP_W = Math.round(GRID_W_MM * WARP_PX_PER_MM);
-      const WARP_H = Math.round(GRID_H_MM * WARP_PX_PER_MM);
-      const PLUG_RADIUS_MM = 2.75;
+      const TEngine = window.BadgerTargetEngine;
+      if (TEngine && window.BADGER_CREST_DATA_URI) {
+        TEngine.initCrest(window.BADGER_CREST_DATA_URI);
+      }
 
+      let labScanMode = 'BR25'; // 'BR25' | 'BR50' | 'GROUPING'
+      let labUserPhoto = false;
       let labSourceCanvas = null;
       let labQuadPts = [
-        { x: 115, y: 14 },
-        { x: 645, y: 14 },
-        { x: 645, y: 524 },
-        { x: 115, y: 524 }
+        { x: 15, y: 80 },
+        { x: 615, y: 80 },
+        { x: 615, y: 703 },
+        { x: 15, y: 703 }
       ];
       let labDraggingCorner = -1;
       let labWarpedCanvas = null;
       let labScoredBulls = [];
       let labSelectedBullIdx = 0;
+
+      let labGrpWarpedCanvas = null;
+      let labGrpBulls = null;
+      let labSelectedGrpId = 'TL';
+      let labDraggingGrpHandle = null;
+      let labGrpDist = '50';
+      let labGrpCal = '5.5';
+
       let labChrony = null;
       let labRawText = '';
       let labLiveWeather = null;
@@ -2444,9 +2454,7 @@
           const d = await r.json();
           const c = d.current;
           if (!c) return;
-          const T = Number(c.temperature_2m);
-          const RH = Number(c.relative_humidity_2m);
-          const P = Number(c.surface_pressure);
+          const T = Number(c.temperature_2m), RH = Number(c.relative_humidity_2m), P = Number(c.surface_pressure);
           const es = 6.1078 * Math.pow(10, (7.5 * T) / (T + 237.3));
           const e = es * (RH / 100);
           const rho = ((P - e) * 100) / (287.058 * (T + 273.15)) + (e * 100) / (461.495 * (T + 273.15));
@@ -2464,53 +2472,94 @@
         const locker = getShooterRifleLocker(sh);
         const logs = state.myPracticeLogs || [];
         const today = new Date().toISOString().slice(0, 10);
+        const isGrp = labScanMode === 'GROUPING';
+        const is50 = labScanMode === 'BR50';
 
         return '<div class="panel-box" style="margin-bottom:16px;">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">' +
             '<div>' +
-              '<h3>Phone 25m A4 Target Scanner &amp; FX Chrony Tuning Lab</h3>' +
-              '<p class="panel-desc" style="margin-bottom:0;">Snap a photo of your 25m A4 Benchrest target to score all 25 bulls with a digital <code>.22</code> (<code>5.5mm</code>) plug, pair your <strong>FX Chrony</strong> velocity string (<code>.csv</code> or Bluetooth BLE), and save load-development sessions without affecting official club rankings.</p>' +
+              '<h3>Phone 25m / 50m Target &amp; 5-Shot Grouping Scanner + Printable Portrait A4 Targets</h3>' +
+              '<p class="panel-desc" style="margin-bottom:0;">Choose <strong>25m Benchrest</strong>, <strong>50m Benchrest</strong> (same card scored with 50m ring thresholds), or <strong>5-Shot Grouping (CTC mm)</strong> &mdash; or print/download either official Portrait A4 Badger target at 100% scale.</p>' +
             '</div>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabPrintA4">Print Badger Official A4 Target</button>' +
-              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDownloadA4">Download 300 DPI Target (.png)</button>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabPrintBr">Print 25m/50m Target (A4)</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDlBr">Download 25m/50m (.png)</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabPrintGrp">Print Grouping Target (A4)</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDlGrp">Download Grouping (.png)</button>' +
             '</div>' +
           '</div>' +
+
+          '<div class="hub-tabs" id="labModePills" style="margin-bottom:14px;">' +
+            '<button type="button" class="hub-tab ' + (labScanMode === 'BR25' ? 'is-active' : '') + '" data-lmode="BR25">25m Benchrest (25 Bulls)</button>' +
+            '<button type="button" class="hub-tab ' + (labScanMode === 'BR50' ? 'is-active' : '') + '" data-lmode="BR50">50m Benchrest (Same Card)</button>' +
+            '<button type="button" class="hub-tab ' + (labScanMode === 'GROUPING' ? 'is-active' : '') + '" data-lmode="GROUPING">5-Shot Grouping (CTC mm)</button>' +
+          '</div>' +
+
+          (isGrp
+            ? '<div class="form-grid" style="margin-bottom:12px;">' +
+                '<div class="field">' +
+                  '<label for="labGrpDist">Grouping Distance (for MOA)</label>' +
+                  '<select id="labGrpDist" class="select">' +
+                    '<option value="50"' + (labGrpDist === '50' ? ' selected' : '') + '>50m Outdoor Range</option>' +
+                    '<option value="25"' + (labGrpDist === '25' ? ' selected' : '') + '>25m Benchrest</option>' +
+                  '</select>' +
+                '</div>' +
+                '<div class="field">' +
+                  '<label for="labGrpCal">Barrel Calibre (CTC Deduction)</label>' +
+                  '<select id="labGrpCal" class="select">' +
+                    '<option value="4.5"' + (labGrpCal === '4.5' ? ' selected' : '') + '>4.5mm (.177)</option>' +
+                    '<option value="5.0"' + (labGrpCal === '5.0' ? ' selected' : '') + '>5.0mm (.20)</option>' +
+                    '<option value="5.5"' + (labGrpCal === '5.5' ? ' selected' : '') + '>5.5mm (.22)</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>'
+            : '') +
 
           '<div class="lab-grid-two">' +
             '<div>' +
               '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
                 '<label class="btn btn-primary btn-sm file-btn">' +
-                  'Snap / Upload A4 Target Photo' +
+                  'Snap / Upload Portrait A4 Photo' +
                   '<input type="file" id="inpLabPhoto" accept="image/*" capture="environment" />' +
                 '</label>' +
                 '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDemoCard">Load Demo Shot Card</button>' +
                 '<button type="button" class="btn btn-secondary btn-sm" id="btnLabRotate">Rotate 90&deg;</button>' +
-                '<button type="button" class="btn btn-primary btn-sm" id="btnLabScoreNow">Flatten &amp; Score 25 Bulls</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" id="btnLabScoreNow">' + (isGrp ? 'Flatten &amp; Measure Groups' : ('Flatten &amp; Score (' + (is50 ? '50m' : '25m') + ')')) + '</button>' +
               '</div>' +
               '<div class="cam-stage">' +
-                '<canvas id="labQuadCanvas" width="760" height="538"></canvas>' +
-                '<div style="font-size:0.75rem;color:var(--engraved-slate);margin-top:6px;">Drag the 4 orange corners onto the outer corners of the 5&times;5 target grid (Bulls 1, 5, 25, 21), then tap <strong>Flatten &amp; Score 25 Bulls</strong>.</div>' +
+                '<canvas id="labQuadCanvas" width="630" height="891" style="max-height:520px;"></canvas>' +
+                '<div style="font-size:0.75rem;color:var(--engraved-slate);margin-top:6px;">Drag the 4 orange corners onto the outer fiducial corners of the target grid, then tap <strong>Flatten &amp; Score</strong>.</div>' +
               '</div>' +
             '</div>' +
 
             '<div>' +
               '<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px;">' +
-                '<div class="kpi-box"><div class="kpi-label">25m Card Score</div><div class="kpi-val is-ember" id="labScTotal">-- / 250</div></div>' +
-                '<div class="kpi-box"><div class="kpi-label">10X Wipeouts</div><div class="kpi-val" id="labScX">--</div></div>' +
-                '<div class="kpi-box"><div class="kpi-label">First Miss</div><div class="kpi-val" id="labScFm">--</div></div>' +
+                '<div class="kpi-box"><div class="kpi-label">' + (isGrp ? 'Smallest Group' : ((is50 ? '50m' : '25m') + ' Card Score')) + '</div><div class="kpi-val is-ember" id="labScTotal">' + (isGrp ? '-- mm' : '-- / 250') + '</div></div>' +
+                '<div class="kpi-box"><div class="kpi-label">' + (isGrp ? 'Angular MOA' : 'Center Xs') + '</div><div class="kpi-val" id="labScX">--</div></div>' +
+                '<div class="kpi-box"><div class="kpi-label">' + (isGrp ? 'Winning Bull' : 'First Miss') + '</div><div class="kpi-val" id="labScFm">--</div></div>' +
               '</div>' +
 
+              '<div id="labGrpWarn" style="display:none;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.45);color:var(--caution-gold);border-radius:8px;padding:8px 11px;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>' +
+
               '<div style="background:var(--bore-black);border:1px solid var(--hairline-slate);border-radius:12px;padding:12px;">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-                  '<strong style="font-size:0.84rem;color:var(--chalk-white);" id="labLoupeTitle">Bull #1 Inspector (.22 Plug)</strong>' +
-                  '<button type="button" class="btn btn-secondary btn-sm" id="btnLabMarkMiss" style="min-height:34px;padding:4px 10px;">Mark 0 / Miss</button>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
+                  '<strong style="font-size:0.84rem;color:var(--chalk-white);" id="labLoupeTitle">' + (isGrp ? 'Grouping Bull Inspector' : 'Bull #1 Inspector (.22 Plug)') + '</strong>' +
+                  (isGrp
+                    ? '<div style="display:flex;gap:6px;">' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabGrpOk5" style="min-height:32px;padding:3px 9px;">Confirm 5 Shots</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabGrpDq" style="min-height:32px;padding:3px 9px;">Disqualify (&lt;5)</button>' +
+                      '</div>'
+                    : '<button type="button" class="btn btn-secondary btn-sm" id="btnLabMarkMiss" style="min-height:34px;padding:4px 10px;">Mark 0 / Miss</button>') +
                 '</div>' +
                 '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">' +
-                  '<canvas id="labLoupeCanvas" width="168" height="168" style="border:1px solid var(--hairline-slate);border-radius:8px;cursor:crosshair;background:#0e1014;"></canvas>' +
-                  '<div style="flex:1;min-width:150px;font-size:0.78rem;color:var(--engraved-slate);">Tap any bull below to inspect it up close, or tap directly inside the zoomed bull to reposition the <code>.22</code> (<code>2.75mm</code> radius) scoring plug.</div>' +
+                  '<canvas id="labLoupeCanvas" width="176" height="176" style="border:1px solid var(--hairline-slate);border-radius:8px;cursor:crosshair;background:#0e1014;"></canvas>' +
+                  '<div style="flex:1;min-width:150px;font-size:0.78rem;color:var(--engraved-slate);">' +
+                    (isGrp
+                      ? 'Tap or drag inside the zoomed bull to fine-tune the orange/emerald <strong>outer-span calipers</strong>.'
+                      : ('Tap any bull below to inspect, or tap inside the zoomed bull to move the <code>.22</code> plug' + (is50 ? ' (cyan dashed circle = 50m 10-ring).' : '.'))) +
+                  '</div>' +
                 '</div>' +
-                '<div class="bull-matrix-25" id="labBullMatrix"></div>' +
+                '<div class="bull-matrix-25" id="labBullMatrix" style="' + (isGrp ? 'grid-template-columns:repeat(2,minmax(0,1fr));' : '') + '"></div>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -2564,7 +2613,7 @@
 
         '<div class="panel-box">' +
           '<h3>Save Combined Tuning Session &amp; Personal Log (' + logs.length + ')</h3>' +
-          '<p class="panel-desc" id="labWeatherLbl">' + (labLiveWeather ? ('Northcliff Live Air: ' + esc(labLiveWeather.summary)) : 'Link your scanned 25m practice target and/or FX Chrony velocity string to a rifle in your Multi-Rifle Locker.') + '</p>' +
+          '<p class="panel-desc" id="labWeatherLbl">' + (labLiveWeather ? ('Northcliff Live Air: ' + esc(labLiveWeather.summary)) : 'Link your scanned 25m/50m target, 5-Shot Grouping CTC, and/or FX Chrony string to a rifle in your Multi-Rifle Locker.') + '</p>' +
           '<div class="form-grid" style="margin-bottom:16px;">' +
             '<div class="field">' +
               '<label for="labRigIdx">Rifle Setup (From My Locker)</label>' +
@@ -2593,6 +2642,7 @@
             (logs.length === 0
               ? '<div style="padding:20px;text-align:center;color:var(--engraved-slate);border:1px solid var(--subtle-seam);border-radius:10px;">No practice targets or FX Chrony sessions saved yet.</div>'
               : logs.map(function (l) {
+                  const distLbl = (Number(l.distanceM) || 25) + 'm';
                   return '<div class="log-card">' +
                     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
                       '<strong style="color:var(--chalk-white);">' + esc(l.rifleModel || 'Rifle Session') + (l.pelletSlug ? (' &middot; ' + esc(l.pelletSlug)) : '') + '</strong>' +
@@ -2602,7 +2652,8 @@
                       '</div>' +
                     '</div>' +
                     '<div class="meta-chips" style="margin-top:4px;margin-bottom:6px;">' +
-                      (Number(l.totalScore) > 0 ? ('<span class="chip chip-emerald">25m Card: ' + Number(l.totalScore) + ' / 250 (' + Number(l.xCount || 0) + 'X)</span>') : '') +
+                      (Number(l.totalScore) > 0 ? ('<span class="chip chip-emerald">' + distLbl + ' Card: ' + Number(l.totalScore) + ' / 250 (' + Number(l.xCount || 0) + 'X)</span>') : '') +
+                      (Number(l.groupMm) > 0 ? ('<span class="chip chip-emerald">' + distLbl + ' 5-Shot Group: ' + Number(l.groupMm).toFixed(2) + ' mm CTC</span>') : '') +
                       (Number(l.chronyAvgFps) > 0 ? ('<span class="chip">FX Chrony: ' + Number(l.chronyAvgFps).toFixed(1) + ' fps &middot; SD ' + Number(l.chronySdFps || 0).toFixed(2) + ' &middot; ES ' + Number(l.chronyEsFps || 0).toFixed(1) + ' &middot; ' + Number(l.chronyEnergyFpe || 0).toFixed(2) + ' FPE</span>') : '') +
                       (Number(l.airDensityKgM3) > 0 ? ('<span class="chip">Air: ' + Number(l.airDensityKgM3).toFixed(3) + ' kg/m&sup3;</span>') : '') +
                     '</div>' +
@@ -2612,156 +2663,9 @@
           '</div>' +
         '</div>';
       }
-
-      function renderBadgerA4Sheet(canvas, pxPerMm, withDemoShots) {
-        const W = Math.round(297.0 * pxPerMm);
-        const H = Math.round(210.0 * pxPerMm);
-        canvas.width = W;
-        canvas.height = H;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, W, H);
-
-        function drawBull(cxMm, cyMm, isSighter) {
-          const cx = cxMm * pxPerMm;
-          const cy = cyMm * pxPerMm;
-          ctx.lineWidth = Math.max(1, 0.16 * pxPerMm);
-          ctx.strokeStyle = '#000000';
-          if (!isSighter) {
-            ctx.beginPath(); ctx.arc(cx, cy, 19.5 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
-          }
-          ctx.fillStyle = '#000000';
-          ctx.beginPath(); ctx.arc(cx, cy, 15.0 * pxPerMm, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx, cy, 11.0 * pxPerMm, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(cx, cy, 11.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(cx, cy, 7.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = '#d4d6da';
-          ctx.beginPath(); ctx.arc(cx, cy, 4.0 * pxPerMm, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(cx, cy, 4.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx, cy, 1.0 * pxPerMm, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(cx, cy, 1.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
-        }
-
-        ctx.strokeStyle = '#c0392b';
-        ctx.lineWidth = Math.max(1.2, 0.35 * pxPerMm);
-        ctx.strokeRect(12.1 * pxPerMm, 5.0 * pxPerMm, 30.0 * pxPerMm, 200.0 * pxPerMm);
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold ' + Math.round(3.3 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('SIGHTERS', 27.1 * pxPerMm, 9.2 * pxPerMm);
-        ctx.font = 'bold ' + Math.round(2.8 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.fillText('30 mm', 27.1 * pxPerMm, 203.6 * pxPerMm);
-        [27, 66, 144, 183].forEach(function (sy) { drawBull(27.1, sy, true); });
-
-        ctx.fillStyle = '#0e1014';
-        ctx.font = '900 ' + Math.round(3.4 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.fillText('BADGER', 27.1 * pxPerMm, 102.5 * pxPerMm);
-        ctx.font = 'bold ' + Math.round(2.3 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.fillText('AIR SPORT 25M', 27.1 * pxPerMm, 106.5 * pxPerMm);
-        ctx.font = Math.round(2.0 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.fillText('Print 100% Scale A4', 27.1 * pxPerMm, 110.0 * pxPerMm);
-
-        const offsets = [
-          [0.4, -0.3], [1.9, 0.5], [-0.6, 0.5], [0.2, 0.3], [3.6, -1.5],
-          [-1.2, 0.8], [0.5, 0.2], [5.8, 2.1], [-0.4, -0.4], [1.5, -0.9],
-          [0.1, -0.5], [-2.2, 1.4], [0.6, 0.4], [-0.3, 0.2], [2.4, 1.8],
-          [0.5, -0.2], [1.1, 1.2], [-0.5, 0.3], [4.4, -2.0], [0.3, -0.4],
-          [-0.2, 0.5], [1.8, -0.6], [0.4, 0.4], [-1.5, -1.1], [0.2, -0.2]
-        ];
-
-        for (let r = 0; r < 5; r++) {
-          for (let c = 0; c < 5; c++) {
-            const num = r * 5 + c + 1;
-            const bx = (45.05 + c * 42.0) * pxPerMm;
-            const by = (4.99 + r * 40.0) * pxPerMm;
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = Math.max(1, 0.25 * pxPerMm);
-            ctx.strokeRect(bx, by, 39.91 * pxPerMm, 39.91 * pxPerMm);
-            const cxMm = 65.0 + c * 42.0;
-            const cyMm = 24.95 + r * 40.0;
-            drawBull(cxMm, cyMm, false);
-            ctx.fillStyle = '#000000';
-            ctx.font = 'bold ' + Math.round(3.2 * pxPerMm) + 'px Arial, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(String(num), bx + 1.4 * pxPerMm, by + 4.0 * pxPerMm);
-
-            if (withDemoShots) {
-              const off = offsets[num - 1];
-              ctx.fillStyle = '#23272f';
-              ctx.beginPath();
-              ctx.arc((cxMm + off[0]) * pxPerMm, (cyMm + off[1]) * pxPerMm, 2.35 * pxPerMm, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-        }
-
-        [[45.05, 4.99, 1, 1], [252.96, 4.99, -1, 1], [252.96, 204.90, -1, -1], [45.05, 204.90, 1, -1]].forEach(function (fc) {
-          const fx = fc[0] * pxPerMm, fy = fc[1] * pxPerMm, sx = fc[2], sy = fc[3];
-          ctx.fillStyle = '#000000';
-          ctx.fillRect(fx - (sx > 0 ? 1.2 : 5.5) * pxPerMm, fy - (sy > 0 ? 1.2 : 0) * pxPerMm, 6.7 * pxPerMm, 1.2 * pxPerMm);
-          ctx.fillRect(fx - (sx > 0 ? 1.2 : 0) * pxPerMm, fy - (sy > 0 ? 1.2 : 5.5) * pxPerMm, 1.2 * pxPerMm, 6.7 * pxPerMm);
-        });
-
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = Math.max(1, 0.28 * pxPerMm);
-        ctx.strokeRect(268.0 * pxPerMm, 5.0 * pxPerMm, 23.0 * pxPerMm, 200.0 * pxPerMm);
-        ctx.save();
-        ctx.translate(278.0 * pxPerMm, 105.0 * pxPerMm);
-        ctx.rotate(Math.PI / 2);
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold ' + Math.round(3.4 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Badger Air Sport · Northcliff 50m Range · Official 25m Benchrest A4 Target', 0, 0);
-        ctx.font = Math.round(2.8 * pxPerMm) + 'px Arial, sans-serif';
-        ctx.fillText('Date: ____________   Shooter #10__: ______________________   Rifle: __________________   Score: ____ / 250   X: ___', 0, 7.2 * pxPerMm);
-        ctx.restore();
-      }
-
-      function computeLabHomography(dstW, dstH, srcQuad) {
-        const dstQuad = [{ x: 0, y: 0 }, { x: dstW, y: 0 }, { x: dstW, y: dstH }, { x: 0, y: dstH }];
-        const A = [], B = [];
-        for (let i = 0; i < 4; i++) {
-          const X = dstQuad[i].x, Y = dstQuad[i].y, u = srcQuad[i].x, v = srcQuad[i].y;
-          A.push([X, Y, 1, 0, 0, 0, -u * X, -u * Y]); B.push(u);
-          A.push([0, 0, 0, X, Y, 1, -v * X, -v * Y]); B.push(v);
-        }
-        for (let col = 0; col < 8; col++) {
-          let pivot = col;
-          for (let r = col + 1; r < 8; r++) if (Math.abs(A[r][col]) > Math.abs(A[pivot][col])) pivot = r;
-          const tA = A[col]; A[col] = A[pivot]; A[pivot] = tA;
-          const tB = B[col]; B[col] = B[pivot]; B[pivot] = tB;
-          const div = A[col][col] || 1e-12;
-          for (let c = col; c < 8; c++) A[col][c] /= div;
-          B[col] /= div;
-          for (let r = 0; r < 8; r++) {
-            if (r === col) continue;
-            const f = A[r][col];
-            for (let c = col; c < 8; c++) A[r][c] -= f * A[col][c];
-            B[r] -= f * B[col];
-          }
-        }
-        return [B[0], B[1], B[2], B[3], B[4], B[5], B[6], B[7], 1];
-      }
-
-      function evalLab25mPlug(cxPx, cyPx, pxPerMm, hitX, hitY, hasShot) {
-        if (!hasShot) return { score: 0, isX: false };
-        const innerEdgeMm = (Math.hypot(hitX - cxPx, hitY - cyPx) / pxPerMm) - PLUG_RADIUS_MM;
-        if (innerEdgeMm <= -1.0) return { score: 10, isX: true };
-        if (innerEdgeMm <= 1.0) return { score: 10, isX: false };
-        if (innerEdgeMm <= 4.0) return { score: 9, isX: false };
-        if (innerEdgeMm <= 7.0) return { score: 8, isX: false };
-        if (innerEdgeMm <= 11.0) return { score: 7, isX: false };
-        if (innerEdgeMm <= 15.0) return { score: 6, isX: false };
-        if (innerEdgeMm <= 19.5) return { score: 5, isX: false };
-        return { score: 4, isX: false };
-      }
-
       function parseLabFxText(rawText) {
         const lines = String(rawText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
-        let detectedWeightGr = null;
-        let isMetricMs = false;
+        let detectedWeightGr = null, isMetricMs = false;
         const speeds = [];
 
         lines.forEach(function (line) {
@@ -2780,11 +2684,7 @@
             const cols = line.split(delim).map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
             if (speedCol < 0) {
               const hIdx = cols.findIndex(function (c) { return /speed|vel|fps|m\/s/i.test(c); });
-              if (hIdx >= 0) {
-                speedCol = hIdx;
-                if (/m\/s/i.test(cols[hIdx])) isMetricMs = true;
-                return;
-              }
+              if (hIdx >= 0) { speedCol = hIdx; if (/m\/s/i.test(cols[hIdx])) isMetricMs = true; return; }
             }
             if (speedCol >= 0 && cols[speedCol] !== undefined) {
               const v = parseFloat(cols[speedCol].replace(',', '.'));
@@ -2818,8 +2718,16 @@
       function bindLabEvents() {
         ensureLabWeather();
         const qCanvas = document.getElementById('labQuadCanvas');
-        if (!qCanvas) return;
+        if (!qCanvas || !TEngine) return;
         const qCtx = qCanvas.getContext('2d');
+
+        function bilerpLab(u, v) {
+          const tX = labQuadPts[0].x + (labQuadPts[1].x - labQuadPts[0].x) * u;
+          const tY = labQuadPts[0].y + (labQuadPts[1].y - labQuadPts[0].y) * u;
+          const bX = labQuadPts[3].x + (labQuadPts[2].x - labQuadPts[3].x) * u;
+          const bY = labQuadPts[3].y + (labQuadPts[2].y - labQuadPts[3].y) * u;
+          return { x: tX + (bX - tX) * v, y: tY + (bY - tY) * v };
+        }
 
         function drawLabQuad() {
           if (!labSourceCanvas) return;
@@ -2831,7 +2739,7 @@
 
           qCtx.save();
           qCtx.strokeStyle = '#f07d26';
-          qCtx.lineWidth = Math.max(3, w / 240);
+          qCtx.lineWidth = Math.max(3, w / 220);
           qCtx.beginPath();
           qCtx.moveTo(labQuadPts[0].x, labQuadPts[0].y);
           qCtx.lineTo(labQuadPts[1].x, labQuadPts[1].y);
@@ -2840,62 +2748,35 @@
           qCtx.closePath();
           qCtx.stroke();
 
-          qCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-          qCtx.lineWidth = Math.max(1.5, w / 520);
-          for (let i = 1; i < 5; i++) {
-            const t = i / 5;
-            qCtx.beginPath();
-            qCtx.moveTo(labQuadPts[0].x + (labQuadPts[1].x - labQuadPts[0].x) * t, labQuadPts[0].y + (labQuadPts[1].y - labQuadPts[0].y) * t);
-            qCtx.lineTo(labQuadPts[3].x + (labQuadPts[2].x - labQuadPts[3].x) * t, labQuadPts[3].y + (labQuadPts[2].y - labQuadPts[3].y) * t);
-            qCtx.stroke();
-            qCtx.beginPath();
-            qCtx.moveTo(labQuadPts[0].x + (labQuadPts[3].x - labQuadPts[0].x) * t, labQuadPts[0].y + (labQuadPts[3].y - labQuadPts[0].y) * t);
-            qCtx.lineTo(labQuadPts[1].x + (labQuadPts[2].x - labQuadPts[1].x) * t, labQuadPts[1].y + (labQuadPts[2].y - labQuadPts[1].y) * t);
-            qCtx.stroke();
+          qCtx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+          qCtx.lineWidth = Math.max(1.5, w / 460);
+          if (labScanMode === 'GROUPING') {
+            TEngine.GRP_BULL_SPECS.forEach(function (g) {
+              const c = bilerpLab(g.wxMm / TEngine.GRP_FRAME_W_MM, g.wyMm / TEngine.GRP_FRAME_H_MM);
+              const rAp = Math.hypot(labQuadPts[1].x - labQuadPts[0].x, labQuadPts[1].y - labQuadPts[0].y) * (30.48 / TEngine.GRP_FRAME_W_MM);
+              qCtx.beginPath(); qCtx.arc(c.x, c.y, rAp, 0, Math.PI * 2); qCtx.stroke();
+            });
+          } else {
+            for (let i = 1; i < 5; i++) {
+              const t = i / 5;
+              const pT = bilerpLab(t, 0), pB = bilerpLab(t, 1);
+              qCtx.beginPath(); qCtx.moveTo(pT.x, pT.y); qCtx.lineTo(pB.x, pB.y); qCtx.stroke();
+              const pL = bilerpLab(0, t), pR = bilerpLab(1, t);
+              qCtx.beginPath(); qCtx.moveTo(pL.x, pL.y); qCtx.lineTo(pR.x, pR.y); qCtx.stroke();
+            }
           }
 
           const tags = ['TL', 'TR', 'BR', 'BL'];
-          const rH = Math.max(14, w / 46);
+          const rH = Math.max(14, Math.min(w, h) / 38);
           labQuadPts.forEach(function (pt, idx) {
             qCtx.fillStyle = '#f07d26';
             qCtx.beginPath(); qCtx.arc(pt.x, pt.y, rH, 0, Math.PI * 2); qCtx.fill();
             qCtx.fillStyle = '#0e1014';
             qCtx.font = 'bold ' + Math.max(11, Math.round(rH * 0.72)) + 'px sans-serif';
-            qCtx.textAlign = 'center';
-            qCtx.textBaseline = 'middle';
+            qCtx.textAlign = 'center'; qCtx.textBaseline = 'middle';
             qCtx.fillText(tags[idx], pt.x, pt.y);
           });
           qCtx.restore();
-        }
-
-        function autoLabCorners() {
-          if (!labSourceCanvas) return;
-          const w = labSourceCanvas.width, h = labSourceCanvas.height;
-          const data = labSourceCanvas.getContext('2d').getImageData(0, 0, w, h).data;
-          let minX = w, maxX = 0, minY = h, maxY = 0, cnt = 0;
-          const st = Math.max(2, Math.floor(Math.min(w, h) / 240));
-          for (let y = 0; y < h; y += st) {
-            for (let x = 0; x < w; x += st) {
-              const p = (y * w + x) * 4;
-              if (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114 > 165) {
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-                cnt++;
-              }
-            }
-          }
-          if (cnt < 100 || (minX <= st * 2 && maxX >= w - st * 3 && minY <= st * 2 && maxY >= h - st * 3)) {
-            minX = 0; maxX = w; minY = 0; maxY = h;
-          }
-          const pw = maxX - minX, ph = maxY - minY;
-          labQuadPts = [
-            { x: minX + pw * 0.1517, y: minY + ph * 0.0238 },
-            { x: minX + pw * 0.8517, y: minY + ph * 0.0238 },
-            { x: minX + pw * 0.8517, y: minY + ph * 0.9757 },
-            { x: minX + pw * 0.1517, y: minY + ph * 0.9757 }
-          ];
         }
 
         function canvasPt(canvas, e) {
@@ -2907,14 +2788,162 @@
           };
         }
 
+        function recalcLabGrp() {
+          if (!labGrpBulls) return;
+          const cal = parseFloat(labGrpCal) || 5.5;
+          Object.keys(labGrpBulls).forEach(function (k) {
+            const b = labGrpBulls[k];
+            if (!b.isUnshot && b.ptA && b.ptB) {
+              b.outerMm = Math.round((Math.hypot(b.ptA.x - b.ptB.x, b.ptA.y - b.ptB.y) / TEngine.WARP_PX_PER_MM) * 100) / 100;
+              b.ctcMm = Math.round(Math.max(0.05, b.outerMm - cal) * 100) / 100;
+            }
+          });
+        }
+
+        function autoPickLabGrp() {
+          if (!labGrpBulls) return;
+          recalcLabGrp();
+          const valid = Object.keys(labGrpBulls).map(function (k) { return labGrpBulls[k]; })
+            .filter(function (b) { return !b.isUnshot && !b.disqualified && (!b.suspectedShort || b.confirmed5); });
+          if (valid.length) { valid.sort(function (a, b) { return a.ctcMm - b.ctcMm; }); labSelectedGrpId = valid[0].id; return; }
+          const any = Object.keys(labGrpBulls).map(function (k) { return labGrpBulls[k]; })
+            .filter(function (b) { return !b.isUnshot && !b.disqualified; });
+          if (any.length) { any.sort(function (a, b) { return a.ctcMm - b.ctcMm; }); labSelectedGrpId = any[0].id; }
+        }
+
+        function renderLabResults() {
+          const mat = document.getElementById('labBullMatrix');
+          const lc = document.getElementById('labLoupeCanvas');
+          if (!mat || !lc) return;
+          const lctx = lc.getContext('2d');
+          lctx.fillStyle = '#0e1014';
+          lctx.fillRect(0, 0, lc.width, lc.height);
+          const warnEl = document.getElementById('labGrpWarn');
+          if (warnEl) warnEl.style.display = 'none';
+
+          if (labScanMode === 'GROUPING') {
+            if (!labGrpBulls || !labGrpWarpedCanvas) return;
+            const sel = labGrpBulls[labSelectedGrpId] || labGrpBulls.TL;
+            const distM = Number(labGrpDist) || 50;
+            const moa = sel && !sel.isUnshot ? (sel.ctcMm / (distM * 0.290888)) : 0;
+            document.getElementById('labScTotal').textContent = sel && !sel.isUnshot ? (sel.ctcMm.toFixed(2) + ' mm') : 'Unshot';
+            document.getElementById('labScX').textContent = sel && !sel.isUnshot ? (moa.toFixed(2) + ' MOA') : '--';
+            document.getElementById('labScFm').textContent = sel ? ('Bull ' + sel.id) : '--';
+
+            if (warnEl && sel && sel.suspectedShort && !sel.confirmed5 && !sel.disqualified) {
+              warnEl.style.display = 'block';
+              warnEl.textContent = 'Suspected < 5 shots on ' + sel.label + ': hole area looks smaller than 5 impacts. Verify zoom below!';
+            }
+
+            const hw = 32.0 * TEngine.WARP_PX_PER_MM, sc = lc.width / (hw * 2);
+            lctx.drawImage(labGrpWarpedCanvas, sel.cx - hw, sel.cy - hw, hw * 2, hw * 2, 0, 0, lc.width, lc.height);
+            if (!sel.isUnshot && sel.ptA && sel.ptB) {
+              const ax = (sel.ptA.x - (sel.cx - hw)) * sc, ay = (sel.ptA.y - (sel.cy - hw)) * sc;
+              const bx = (sel.ptB.x - (sel.cx - hw)) * sc, by = (sel.ptB.y - (sel.cy - hw)) * sc;
+              lctx.strokeStyle = '#38bdf8'; lctx.lineWidth = 2.2;
+              lctx.beginPath(); lctx.moveTo(ax, ay); lctx.lineTo(bx, by); lctx.stroke();
+              [{ x: ax, y: ay, c: '#f07d26' }, { x: bx, y: by, c: '#34d399' }].forEach(function (p) {
+                lctx.fillStyle = p.c; lctx.beginPath(); lctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2); lctx.fill();
+              });
+            }
+            document.getElementById('labLoupeTitle').textContent = sel.label + ' — ' + (sel.isUnshot ? 'Unshot' : (sel.ctcMm.toFixed(2) + ' mm CTC'));
+
+            mat.innerHTML = TEngine.GRP_BULL_SPECS.map(function (sp) {
+              const b = labGrpBulls[sp.id];
+              const cls = (labSelectedGrpId === sp.id ? ' is-selected' : '') + (!b.isUnshot && !b.disqualified ? ' is-ten' : '');
+              const txt = b.isUnshot ? 'Unshot' : (b.disqualified ? 'DQ (<5)' : (b.suspectedShort && !b.confirmed5 ? '<5? Verify' : (b.ctcMm.toFixed(2) + ' mm')));
+              return '<button type="button" class="bull-btn' + cls + '" data-gid="' + sp.id + '"><span class="b-idx">' + sp.label + '</span><span class="b-sc">' + txt + '</span></button>';
+            }).join('');
+            mat.querySelectorAll('[data-gid]').forEach(function (btn) {
+              btn.addEventListener('click', function () { labSelectedGrpId = btn.getAttribute('data-gid'); renderLabResults(); });
+            });
+            notifyHeight();
+            return;
+          }
+
+          let tot = 0, xs = 0, fm = 25;
+          labScoredBulls.forEach(function (b, idx) {
+            tot += b.score; if (b.isX) xs++; if (fm === 25 && b.score < 10) fm = idx;
+          });
+          document.getElementById('labScTotal').textContent = labScoredBulls.length ? (tot + ' / 250') : '-- / 250';
+          document.getElementById('labScX').textContent = labScoredBulls.length ? (xs + 'X') : '--';
+          document.getElementById('labScFm').textContent = labScoredBulls.length ? ('Bull ' + (fm === 25 ? '25 (Clean)' : (fm + 1))) : '--';
+
+          mat.innerHTML = labScoredBulls.map(function (b, idx) {
+            const cls = (idx === labSelectedBullIdx ? ' is-selected' : '') + (b.isX ? ' is-x' : (b.score === 10 ? ' is-ten' : ''));
+            return '<button type="button" class="bull-btn' + cls + '" data-bidx="' + idx + '"><span class="b-idx">T' + b.bull + '</span><span class="b-sc">' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0') + '</span></button>';
+          }).join('');
+          mat.querySelectorAll('.bull-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () { labSelectedBullIdx = Number(btn.getAttribute('data-bidx')); renderLabResults(); });
+          });
+
+          if (labWarpedCanvas && labScoredBulls[labSelectedBullIdx]) {
+            const b = labScoredBulls[labSelectedBullIdx];
+            const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2), mid = lc.width / 2;
+            lctx.drawImage(labWarpedCanvas, b.cxPx - hw, b.cyPx - hw, hw * 2, hw * 2, 0, 0, lc.width, lc.height);
+            if (labScanMode === 'BR50') {
+              lctx.save(); lctx.setLineDash([4, 3]); lctx.strokeStyle = 'rgba(56,189,248,0.85)'; lctx.lineWidth = 1.4;
+              lctx.beginPath(); lctx.arc(mid, mid, 3.175 * b.pxPerMm * sc, 0, Math.PI * 2); lctx.stroke(); lctx.restore();
+            }
+            lctx.strokeStyle = 'rgba(56,189,248,0.75)'; lctx.lineWidth = 1.2;
+            lctx.beginPath(); lctx.moveTo(mid - 8, mid); lctx.lineTo(mid + 8, mid); lctx.moveTo(mid, mid - 8); lctx.lineTo(mid, mid + 8); lctx.stroke();
+            if (b.hasShot) {
+              const px = (b.hitX - (b.cxPx - hw)) * sc, py = (b.hitY - (b.cyPx - hw)) * sc;
+              const pr = TEngine.PLUG_RADIUS_MM * b.pxPerMm * sc;
+              lctx.fillStyle = 'rgba(240,125,38,0.28)'; lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 2.2;
+              lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
+            }
+            document.getElementById('labLoupeTitle').textContent = 'Bull #' + b.bull + ' (' + (labScanMode === 'BR50' ? '50m' : '25m') + ') — ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
+          }
+          notifyHeight();
+        }
+
+        function seedLabDefault() {
+          const seed = document.createElement('canvas');
+          if (labScanMode === 'GROUPING') TEngine.renderGroupingPortraitA4(seed, 3.0, false);
+          else TEngine.renderBenchrestPortraitA4(seed, 3.0, false);
+          labSourceCanvas = seed;
+          labQuadPts = TEngine.autoDetectQuad(seed, labScanMode);
+          drawLabQuad();
+        }
+
+        if (!labSourceCanvas) {
+          seedLabDefault();
+          TEngine.onCrestReady(function () { if (!labUserPhoto) seedLabDefault(); });
+        } else {
+          drawLabQuad();
+        }
+        renderLabResults();
+
+        document.querySelectorAll('#labModePills [data-lmode]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const prevGrp = labScanMode === 'GROUPING';
+            labScanMode = btn.getAttribute('data-lmode');
+            if (labScanMode !== 'GROUPING' && labScoredBulls.length === 25) {
+              const is50 = labScanMode === 'BR50';
+              labScoredBulls.forEach(function (b) {
+                const sc = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50);
+                b.score = sc.score; b.isX = sc.isX;
+              });
+            }
+            if (prevGrp !== (labScanMode === 'GROUPING')) {
+              if (!labUserPhoto) labSourceCanvas = null;
+              else labQuadPts = TEngine.autoDetectQuad(labSourceCanvas, labScanMode);
+            }
+            render();
+          });
+        });
+
+        const distSel = document.getElementById('labGrpDist');
+        if (distSel) distSel.addEventListener('change', function () { labGrpDist = distSel.value; renderLabResults(); });
+        const calSel = document.getElementById('labGrpCal');
+        if (calSel) calSel.addEventListener('change', function () { labGrpCal = calSel.value; autoPickLabGrp(); renderLabResults(); });
+
         qCanvas.addEventListener('mousedown', function (e) {
           if (!labSourceCanvas) return;
           const p = canvasPt(qCanvas, e);
-          let best = -1, bestD = Math.max(40, qCanvas.width / 14);
-          labQuadPts.forEach(function (q, i) {
-            const d = Math.hypot(q.x - p.x, q.y - p.y);
-            if (d < bestD) { bestD = d; best = i; }
-          });
+          let best = -1, bestD = Math.max(40, Math.min(qCanvas.width, qCanvas.height) / 11);
+          labQuadPts.forEach(function (q, i) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bestD) { bestD = d; best = i; } });
           if (best >= 0) { labDraggingCorner = best; e.preventDefault(); }
         });
         qCanvas.addEventListener('mousemove', function (e) {
@@ -2924,15 +2953,12 @@
           labQuadPts[labDraggingCorner].y = Math.max(0, Math.min(qCanvas.height, p.y));
           drawLabQuad();
         });
-        window.addEventListener('mouseup', function () { labDraggingCorner = -1; });
+        window.addEventListener('mouseup', function () { labDraggingCorner = -1; labDraggingGrpHandle = null; });
         qCanvas.addEventListener('touchstart', function (e) {
           if (!labSourceCanvas) return;
           const p = canvasPt(qCanvas, e);
-          let best = -1, bestD = Math.max(44, qCanvas.width / 12);
-          labQuadPts.forEach(function (q, i) {
-            const d = Math.hypot(q.x - p.x, q.y - p.y);
-            if (d < bestD) { bestD = d; best = i; }
-          });
+          let best = -1, bestD = Math.max(44, Math.min(qCanvas.width, qCanvas.height) / 10);
+          labQuadPts.forEach(function (q, i) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bestD) { bestD = d; best = i; } });
           if (best >= 0) { labDraggingCorner = best; e.preventDefault(); }
         }, { passive: false });
         qCanvas.addEventListener('touchmove', function (e) {
@@ -2945,192 +2971,22 @@
         }, { passive: false });
         qCanvas.addEventListener('touchend', function () { labDraggingCorner = -1; });
 
-        function renderLabBullsAndLoupe() {
-          const mat = document.getElementById('labBullMatrix');
-          const lc = document.getElementById('labLoupeCanvas');
-          if (!mat || !lc) return;
-          let tot = 0, xs = 0, fm = 25;
-          labScoredBulls.forEach(function (b, idx) {
-            tot += b.score;
-            if (b.isX) xs++;
-            if (fm === 25 && b.score < 10) fm = idx;
-          });
-          document.getElementById('labScTotal').textContent = labScoredBulls.length ? (tot + ' / 250') : '-- / 250';
-          document.getElementById('labScX').textContent = labScoredBulls.length ? (xs + 'X') : '--';
-          document.getElementById('labScFm').textContent = labScoredBulls.length ? ('Bull ' + (fm === 25 ? '25 (Clean)' : (fm + 1))) : '--';
-
-          mat.innerHTML = labScoredBulls.map(function (b, idx) {
-            const cls = (idx === labSelectedBullIdx ? ' is-selected' : '') + (b.isX ? ' is-x' : (b.score === 10 ? ' is-ten' : ''));
-            return '<button type="button" class="bull-btn' + cls + '" data-bidx="' + idx + '">' +
-              '<span class="b-idx">T' + b.bull + '</span>' +
-              '<span class="b-sc">' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0') + '</span>' +
-            '</button>';
-          }).join('');
-          mat.querySelectorAll('.bull-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              labSelectedBullIdx = Number(btn.getAttribute('data-bidx'));
-              renderLabBullsAndLoupe();
-            });
-          });
-
-          const lctx = lc.getContext('2d');
-          lctx.fillStyle = '#0e1014';
-          lctx.fillRect(0, 0, lc.width, lc.height);
-          if (labWarpedCanvas && labScoredBulls[labSelectedBullIdx]) {
-            const b = labScoredBulls[labSelectedBullIdx];
-            const hw = 21.0 * b.pxPerMm;
-            lctx.drawImage(labWarpedCanvas, b.cxPx - hw, b.cyPx - hw, hw * 2, hw * 2, 0, 0, lc.width, lc.height);
-            const sc = lc.width / (hw * 2);
-            const mid = lc.width / 2;
-            lctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-            lctx.lineWidth = 1.2;
-            lctx.beginPath(); lctx.moveTo(mid - 8, mid); lctx.lineTo(mid + 8, mid); lctx.moveTo(mid, mid - 8); lctx.lineTo(mid, mid + 8); lctx.stroke();
-            if (b.hasShot) {
-              const px = (b.hitX - (b.cxPx - hw)) * sc;
-              const py = (b.hitY - (b.cyPx - hw)) * sc;
-              const pr = PLUG_RADIUS_MM * b.pxPerMm * sc;
-              lctx.fillStyle = 'rgba(240, 125, 38, 0.28)';
-              lctx.strokeStyle = '#f07d26';
-              lctx.lineWidth = 2.2;
-              lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
-            }
-            document.getElementById('labLoupeTitle').textContent = 'Bull #' + b.bull + ' — Scored ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
-          }
-          notifyHeight();
-        }
-
-        function runLabWarpAndScore() {
-          if (!labSourceCanvas) return;
-          const H = computeLabHomography(WARP_W, WARP_H, labQuadPts);
-          const sW = labSourceCanvas.width, sH = labSourceCanvas.height;
-          const sData = labSourceCanvas.getContext('2d').getImageData(0, 0, sW, sH).data;
-          labWarpedCanvas = document.createElement('canvas');
-          labWarpedCanvas.width = WARP_W;
-          labWarpedCanvas.height = WARP_H;
-          const wCtx = labWarpedCanvas.getContext('2d');
-          const dstImg = wCtx.createImageData(WARP_W, WARP_H);
-          const dst = dstImg.data;
-          const gray = new Float32Array(WARP_W * WARP_H);
-
-          for (let y = 0; y < WARP_H; y++) {
-            for (let x = 0; x < WARP_W; x++) {
-              const den = H[6] * x + H[7] * y + 1.0;
-              const sx = Math.max(0, Math.min(sW - 1, Math.floor((H[0] * x + H[1] * y + H[2]) / den)));
-              const sy = Math.max(0, Math.min(sH - 1, Math.floor((H[3] * x + H[4] * y + H[5]) / den)));
-              const si = (sy * sW + sx) * 4;
-              const di = (y * WARP_W + x) * 4;
-              dst[di] = sData[si]; dst[di + 1] = sData[si + 1]; dst[di + 2] = sData[si + 2]; dst[di + 3] = 255;
-              gray[y * WARP_W + x] = sData[si] * 0.299 + sData[si + 1] * 0.587 + sData[si + 2] * 0.114;
-            }
-          }
-          wCtx.putImageData(dstImg, 0, 0);
-
-          const angs = [];
-          for (let a = 0; a < 24; a++) angs.push({ c: Math.cos((a / 24) * Math.PI * 2), s: Math.sin((a / 24) * Math.PI * 2) });
-          labScoredBulls = [];
-
-          for (let r = 0; r < 5; r++) {
-            for (let c = 0; c < 5; c++) {
-              const bullNum = r * 5 + c + 1;
-              const nomX = (19.95 + c * 42.0) * WARP_PX_PER_MM;
-              const nomY = (19.96 + r * 40.0) * WARP_PX_PER_MM;
-              let bCx = nomX, bCy = nomY, bSc = 1.0, bContrast = -1e9;
-
-              for (let dy = -20; dy <= 20; dy += 4) {
-                for (let dx = -20; dx <= 20; dx += 4) {
-                  const cx = nomX + dx, cy = nomY + dy;
-                  let dk = 0, lt = 0;
-                  for (let k = 0; k < angs.length; k++) {
-                    const bx = Math.round(cx + angs[k].c * 13.0 * WARP_PX_PER_MM);
-                    const by = Math.round(cy + angs[k].s * 13.0 * WARP_PX_PER_MM);
-                    const wx = Math.round(cx + angs[k].c * 9.0 * WARP_PX_PER_MM);
-                    const wy = Math.round(cy + angs[k].s * 9.0 * WARP_PX_PER_MM);
-                    if (bx >= 0 && bx < WARP_W && by >= 0 && by < WARP_H) dk += gray[by * WARP_W + bx];
-                    if (wx >= 0 && wx < WARP_W && wy >= 0 && wy < WARP_H) lt += gray[wy * WARP_W + wx];
-                  }
-                  if (lt - dk > bContrast) { bContrast = lt - dk; bCx = cx; bCy = cy; }
-                }
-              }
-
-              const lPxMm = WARP_PX_PER_MM * bSc;
-              let wRef = 0, kRef = 0;
-              for (let k = 0; k < angs.length; k++) {
-                const wx = Math.round(bCx + angs[k].c * 9.2 * lPxMm), wy = Math.round(bCy + angs[k].s * 9.2 * lPxMm);
-                const kx = Math.round(bCx + angs[k].c * 13.0 * lPxMm), ky = Math.round(bCy + angs[k].s * 13.0 * lPxMm);
-                wRef += gray[wy * WARP_W + wx];
-                kRef += gray[ky * WARP_W + kx];
-              }
-              wRef /= angs.length; kRef /= angs.length;
-
-              const sR = Math.round(19.2 * lPxMm), pR = Math.round(1.9 * lPxMm);
-              let bestAnom = 0, hitX = bCx, hitY = bCy;
-              for (let py = Math.round(bCy - sR); py <= Math.round(bCy + sR); py += 2) {
-                for (let px = Math.round(bCx - sR); px <= Math.round(bCx + sR); px += 2) {
-                  if (px < pR || px >= WARP_W - pR || py < pR || py >= WARP_H - pR) continue;
-                  if (Math.hypot(px - bCx, py - bCy) / lPxMm > 19.4) continue;
-                  let anom = 0, smp = 0;
-                  for (let oy = -pR; oy <= pR; oy += 2) {
-                    for (let ox = -pR; ox <= pR; ox += 2) {
-                      if (ox * ox + oy * oy > pR * pR) continue;
-                      const sx = px + ox, sy = py + oy;
-                      const srMm = Math.hypot(sx - bCx, sy - bCy) / lPxMm;
-                      const lum = gray[sy * WARP_W + sx];
-                      smp++;
-                      if (srMm >= 10.9 && srMm <= 15.1) {
-                        const df = lum - (kRef + 26);
-                        if (df > 0) anom += df * 1.25;
-                      } else {
-                        const nearR = Math.abs(srMm - 0.95) < 0.35 || Math.abs(srMm - 3.95) < 0.35 || Math.abs(srMm - 6.95) < 0.35;
-                        const df = (nearR ? wRef - 75 : wRef - 42) - lum;
-                        if (df > 0) anom += df;
-                      }
-                    }
-                  }
-                  if (smp > 0 && anom / smp > bestAnom) { bestAnom = anom / smp; hitX = px; hitY = py; }
-                }
-              }
-
-              const hasShot = bestAnom > 14.0;
-              const res = evalLab25mPlug(bCx, bCy, lPxMm, hitX, hitY, hasShot);
-              labScoredBulls.push({ bull: bullNum, cxPx: bCx, cyPx: bCy, pxPerMm: lPxMm, hitX: hitX, hitY: hitY, hasShot: hasShot, score: res.score, isX: res.isX });
-            }
-          }
-          labSelectedBullIdx = 0;
-          renderLabBullsAndLoupe();
-        }
-
-        if (!labSourceCanvas) {
-          const seed = document.createElement('canvas');
-          renderBadgerA4Sheet(seed, 3.0, false);
-          labSourceCanvas = seed;
-          autoLabCorners();
-        }
-        drawLabQuad();
-        if (labScoredBulls.length) renderLabBullsAndLoupe();
-
         document.getElementById('inpLabPhoto').addEventListener('change', function (e) {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
           const img = new Image();
           img.onload = function () {
+            labUserPhoto = true;
             const maxD = 2000;
             let w = img.width, h = img.height;
             if (Math.max(w, h) > maxD) { const sc = maxD / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
             const cv = document.createElement('canvas');
             cv.width = w; cv.height = h;
             cv.getContext('2d').drawImage(img, 0, 0, w, h);
-            if (h > w * 1.1) {
-              const rot = document.createElement('canvas');
-              rot.width = h; rot.height = w;
-              const rctx = rot.getContext('2d');
-              rctx.translate(h, 0); rctx.rotate(Math.PI / 2); rctx.drawImage(cv, 0, 0);
-              labSourceCanvas = rot;
-            } else {
-              labSourceCanvas = cv;
-            }
-            autoLabCorners();
+            labSourceCanvas = cv;
+            labQuadPts = TEngine.autoDetectQuad(cv, labScanMode);
             drawLabQuad();
-            showToast('Photo loaded! Verify the 4 orange corners and tap Flatten & Score 25 Bulls.', false);
+            showToast('Photo loaded! Check the 4 orange corners and tap Flatten & Score.', false);
           };
           img.src = URL.createObjectURL(f);
         });
@@ -3142,74 +2998,130 @@
           const rctx = rot.getContext('2d');
           rctx.translate(rot.width, 0); rctx.rotate(Math.PI / 2); rctx.drawImage(labSourceCanvas, 0, 0);
           labSourceCanvas = rot;
-          autoLabCorners();
+          labQuadPts = TEngine.autoDetectQuad(rot, labScanMode);
           drawLabQuad();
         });
 
         document.getElementById('btnLabDemoCard').addEventListener('click', function () {
+          labUserPhoto = false;
           const flat = document.createElement('canvas');
-          renderBadgerA4Sheet(flat, 5.2, true);
+          if (labScanMode === 'GROUPING') TEngine.renderGroupingPortraitA4(flat, 5.0, true);
+          else TEngine.renderBenchrestPortraitA4(flat, 5.0, true);
           const bench = document.createElement('canvas');
-          bench.width = 1200; bench.height = 860;
+          bench.width = 1120; bench.height = 1560;
           const bctx = bench.getContext('2d');
           bctx.fillStyle = '#191d24'; bctx.fillRect(0, 0, bench.width, bench.height);
-          const px = 60, py = 48, dw = bench.width - 120, dh = bench.height - 96;
+          const px = 50, py = 55, dw = bench.width - 100, dh = bench.height - 110;
           bctx.drawImage(flat, px, py, dw, dh);
           labSourceCanvas = bench;
-          labQuadPts = [
-            { x: px + dw * (45.05 / 297.0), y: py + dh * (4.99 / 210.0) },
-            { x: px + dw * (252.96 / 297.0), y: py + dh * (4.99 / 210.0) },
-            { x: px + dw * (252.96 / 297.0), y: py + dh * (204.90 / 210.0) },
-            { x: px + dw * (45.05 / 297.0), y: py + dh * (204.90 / 210.0) }
-          ];
+          if (labScanMode === 'GROUPING') {
+            labQuadPts = [
+              { x: px + dw * (16.0 / 210.0), y: py + dh * (26.0 / 297.0) },
+              { x: px + dw * (194.0 / 210.0), y: py + dh * (26.0 / 297.0) },
+              { x: px + dw * (194.0 / 210.0), y: py + dh * (254.0 / 297.0) },
+              { x: px + dw * (16.0 / 210.0), y: py + dh * (254.0 / 297.0) }
+            ];
+          } else {
+            labQuadPts = [
+              { x: px + dw * (5.045 / 210.0), y: py + dh * (26.545 / 297.0) },
+              { x: px + dw * (204.955 / 210.0), y: py + dh * (26.545 / 297.0) },
+              { x: px + dw * (204.955 / 210.0), y: py + dh * (234.455 / 297.0) },
+              { x: px + dw * (5.045 / 210.0), y: py + dh * (234.455 / 297.0) }
+            ];
+          }
           drawLabQuad();
-          runLabWarpAndScore();
-          showToast('Scored simulated 25m A4 benchrest target card!', false);
+          document.getElementById('btnLabScoreNow').click();
         });
 
         document.getElementById('btnLabScoreNow').addEventListener('click', function () {
-          runLabWarpAndScore();
-          showToast('Scored all 25 bulls! Tap any bull to inspect or adjust its .22 plug.', false);
+          if (!labSourceCanvas) return;
+          if (labScanMode === 'GROUPING') {
+            const res = TEngine.scoreGroupingFromCanvas(labSourceCanvas, labQuadPts, parseFloat(labGrpCal) || 5.5);
+            labGrpWarpedCanvas = res.canvas; labGrpBulls = res.bulls;
+            autoPickLabGrp(); renderLabResults();
+            showToast('Measured all 4 grouping bulls! Smallest valid 5-shot group auto-selected.', false);
+          } else {
+            const is50 = labScanMode === 'BR50';
+            const res = TEngine.scoreBenchrestFromCanvas(labSourceCanvas, labQuadPts, is50);
+            labWarpedCanvas = res.canvas; labScoredBulls = res.bulls; labSelectedBullIdx = 0;
+            renderLabResults();
+            showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! Switch 25m/50m above anytime.', false);
+          }
         });
 
-        document.getElementById('labLoupeCanvas').addEventListener('click', function (e) {
-          if (!labWarpedCanvas || !labScoredBulls[labSelectedBullIdx]) return;
+        document.getElementById('labLoupeCanvas').addEventListener('mousedown', function (e) {
           const lc = document.getElementById('labLoupeCanvas');
           const p = canvasPt(lc, e);
+          if (labScanMode === 'GROUPING') {
+            if (!labGrpWarpedCanvas || !labGrpBulls || !labGrpBulls[labSelectedGrpId]) return;
+            const sel = labGrpBulls[labSelectedGrpId];
+            if (sel.isUnshot || !sel.ptA || !sel.ptB) return;
+            const hw = 32.0 * TEngine.WARP_PX_PER_MM, sc = lc.width / (hw * 2);
+            const gx = (sel.cx - hw) + p.x / sc, gy = (sel.cy - hw) + p.y / sc;
+            labDraggingGrpHandle = Math.hypot(gx - sel.ptA.x, gy - sel.ptA.y) <= Math.hypot(gx - sel.ptB.x, gy - sel.ptB.y) ? 'ptA' : 'ptB';
+            sel[labDraggingGrpHandle] = { x: gx, y: gy };
+            recalcLabGrp(); renderLabResults();
+            return;
+          }
+          if (!labWarpedCanvas || !labScoredBulls[labSelectedBullIdx]) return;
           const b = labScoredBulls[labSelectedBullIdx];
-          const hw = 21.0 * b.pxPerMm;
-          const sc = lc.width / (hw * 2);
-          b.hitX = (b.cxPx - hw) + p.x / sc;
-          b.hitY = (b.cyPx - hw) + p.y / sc;
-          b.hasShot = true;
-          const res = evalLab25mPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, true);
+          const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2);
+          b.hitX = (b.cxPx - hw) + p.x / sc; b.hitY = (b.cyPx - hw) + p.y / sc; b.hasShot = true;
+          const res = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, true, labScanMode === 'BR50');
           b.score = res.score; b.isX = res.isX;
-          renderLabBullsAndLoupe();
+          renderLabResults();
+        });
+        document.getElementById('labLoupeCanvas').addEventListener('mousemove', function (e) {
+          if (!labDraggingGrpHandle || labScanMode !== 'GROUPING' || !labGrpBulls) return;
+          const lc = document.getElementById('labLoupeCanvas');
+          const p = canvasPt(lc, e);
+          const sel = labGrpBulls[labSelectedGrpId];
+          const hw = 32.0 * TEngine.WARP_PX_PER_MM, sc = lc.width / (hw * 2);
+          sel[labDraggingGrpHandle] = { x: (sel.cx - hw) + p.x / sc, y: (sel.cy - hw) + p.y / sc };
+          recalcLabGrp(); renderLabResults();
         });
 
-        document.getElementById('btnLabMarkMiss').addEventListener('click', function () {
+        const btnMiss = document.getElementById('btnLabMarkMiss');
+        if (btnMiss) btnMiss.addEventListener('click', function () {
           if (!labScoredBulls[labSelectedBullIdx]) return;
-          labScoredBulls[labSelectedBullIdx].hasShot = false;
-          labScoredBulls[labSelectedBullIdx].score = 0;
-          labScoredBulls[labSelectedBullIdx].isX = false;
-          renderLabBullsAndLoupe();
+          labScoredBulls[labSelectedBullIdx].hasShot = false; labScoredBulls[labSelectedBullIdx].score = 0; labScoredBulls[labSelectedBullIdx].isX = false;
+          renderLabResults();
+        });
+        const btnOk5 = document.getElementById('btnLabGrpOk5');
+        if (btnOk5) btnOk5.addEventListener('click', function () {
+          if (!labGrpBulls || !labGrpBulls[labSelectedGrpId]) return;
+          labGrpBulls[labSelectedGrpId].confirmed5 = true; labGrpBulls[labSelectedGrpId].disqualified = false;
+          autoPickLabGrp(); renderLabResults();
+        });
+        const btnDq = document.getElementById('btnLabGrpDq');
+        if (btnDq) btnDq.addEventListener('click', function () {
+          if (!labGrpBulls || !labGrpBulls[labSelectedGrpId]) return;
+          labGrpBulls[labSelectedGrpId].disqualified = true; labGrpBulls[labSelectedGrpId].confirmed5 = false;
+          autoPickLabGrp(); renderLabResults();
         });
 
-        document.getElementById('btnLabPrintA4').addEventListener('click', function () {
+        function printPortraitSheet(isGrp) {
           const hi = document.createElement('canvas');
-          renderBadgerA4Sheet(hi, 11.811, false);
-          document.getElementById('printTargetArea').innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Air Sport Official 25m A4 Target" />';
+          if (isGrp) TEngine.renderGroupingPortraitA4(hi, 11.811, false);
+          else TEngine.renderBenchrestPortraitA4(hi, 11.811, false);
+          document.getElementById('printTargetArea').innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Official Portrait A4 Target" />';
           setTimeout(function () { window.print(); }, 120);
-        });
-
-        document.getElementById('btnLabDownloadA4').addEventListener('click', function () {
+        }
+        function dlPortraitSheet(isGrp) {
           const hi = document.createElement('canvas');
-          renderBadgerA4Sheet(hi, 11.811, false);
+          if (isGrp) TEngine.renderGroupingPortraitA4(hi, 11.811, false);
+          else TEngine.renderBenchrestPortraitA4(hi, 11.811, false);
           const a = document.createElement('a');
           a.href = hi.toDataURL('image/png');
-          a.download = 'Badger-Air-Sport-Official-25m-A4-Target-300DPI.png';
+          a.download = isGrp
+            ? 'Badger-Air-Sport-Official-5-Shot-Grouping-Portrait-A4-300DPI.png'
+            : 'Badger-Air-Sport-Official-25m-50m-Benchrest-Portrait-A4-300DPI.png';
           a.click();
-        });
+        }
+        document.getElementById('btnLabPrintBr').addEventListener('click', function () { printPortraitSheet(false); });
+        document.getElementById('btnLabDlBr').addEventListener('click', function () { dlPortraitSheet(false); });
+        document.getElementById('btnLabPrintGrp').addEventListener('click', function () { printPortraitSheet(true); });
+        document.getElementById('btnLabDlGrp').addEventListener('click', function () { dlPortraitSheet(true); });
 
         function renderLabChronyResult(shotsFps) {
           if (!shotsFps || !shotsFps.length) {
@@ -3220,23 +3132,17 @@
           const calibreMm = document.getElementById('labChCal').value || '5.5';
           const n = shotsFps.length;
           const avgFps = shotsFps.reduce(function (a, b) { return a + b; }, 0) / n;
-          const minFps = Math.min.apply(null, shotsFps);
-          const maxFps = Math.max.apply(null, shotsFps);
+          const minFps = Math.min.apply(null, shotsFps), maxFps = Math.max.apply(null, shotsFps);
           const esFps = maxFps - minFps;
           const sdFps = Math.sqrt(shotsFps.reduce(function (acc, v) { return acc + Math.pow(v - avgFps, 2); }, 0) / n);
           const fpe = (avgFps * avgFps * weightGr) / 450240.0;
           const joules = fpe * 1.3558179;
 
           labChrony = {
-            shotsFps: shotsFps,
-            shotsCount: n,
-            avgFps: Math.round(avgFps * 10) / 10,
-            esFps: Math.round(esFps * 10) / 10,
-            sdFps: Math.round(sdFps * 100) / 100,
-            fpe: Math.round(fpe * 100) / 100,
-            joules: Math.round(joules * 100) / 100,
-            weightGr: weightGr,
-            calibreMm: calibreMm
+            shotsFps: shotsFps, shotsCount: n,
+            avgFps: Math.round(avgFps * 10) / 10, esFps: Math.round(esFps * 10) / 10,
+            sdFps: Math.round(sdFps * 100) / 100, fpe: Math.round(fpe * 100) / 100,
+            joules: Math.round(joules * 100) / 100, weightGr: weightGr, calibreMm: calibreMm
           };
 
           document.getElementById('labChAvg').textContent = labChrony.avgFps.toFixed(1) + ' fps';
@@ -3267,9 +3173,7 @@
           notifyHeight();
         }
 
-        if (labChrony && labChrony.shotsFps) {
-          renderLabChronyResult(labChrony.shotsFps);
-        }
+        if (labChrony && labChrony.shotsFps) renderLabChronyResult(labChrony.shotsFps);
 
         document.getElementById('inpLabFxCsv').addEventListener('change', function (e) {
           const f = e.target.files && e.target.files[0];
@@ -3298,8 +3202,7 @@
         });
 
         document.getElementById('btnLabClearChrony').addEventListener('click', function () {
-          labChrony = null;
-          labRawText = '';
+          labChrony = null; labRawText = '';
           document.getElementById('labChRaw').value = '';
           document.getElementById('labChAvg').textContent = '-- fps';
           document.getElementById('labChEs').textContent = '-- fps';
@@ -3352,18 +3255,24 @@
         });
 
         document.getElementById('btnLabSaveSession').addEventListener('click', async function () {
-          const hasTarget = labScoredBulls.length === 25;
-          if (!hasTarget && !labChrony) {
-            showToast('Score a 25m target card or calculate an FX Chrony string before saving!', true);
+          const hasBr = labScanMode !== 'GROUPING' && labScoredBulls.length === 25;
+          const selGrp = (labScanMode === 'GROUPING' && labGrpBulls && labGrpBulls[labSelectedGrpId] && !labGrpBulls[labSelectedGrpId].isUnshot)
+            ? labGrpBulls[labSelectedGrpId]
+            : null;
+          if (!hasBr && !selGrp && !labChrony) {
+            showToast('Score a 25m/50m target, 5-Shot Grouping sheet, or FX Chrony string before saving!', true);
             return;
           }
           const sh = hubState.shooter;
           const locker = getShooterRifleLocker(sh);
           const rig = locker[Number(document.getElementById('labRigIdx').value)] || null;
-          const tot = labScoredBulls.reduce(function (s, b) { return s + b.score; }, 0);
-          const xs = labScoredBulls.filter(function (b) { return b.isX; }).length;
+          const tot = hasBr ? labScoredBulls.reduce(function (s, b) { return s + b.score; }, 0) : 0;
+          const xs = hasBr ? labScoredBulls.filter(function (b) { return b.isX; }).length : 0;
           let fm = 25;
-          for (let i = 0; i < labScoredBulls.length; i++) if (labScoredBulls[i].score < 10) { fm = i + 1; break; }
+          if (hasBr) {
+            for (let i = 0; i < labScoredBulls.length; i++) if (labScoredBulls[i].score < 10) { fm = i + 1; break; }
+          }
+          const distM = selGrp ? (Number(labGrpDist) || 50) : (labScanMode === 'BR50' ? 50 : 25);
 
           const btn = document.getElementById('btnLabSaveSession');
           btn.disabled = true;
@@ -3373,14 +3282,15 @@
               rigId: rig ? rig.id : '',
               rigClass: rig ? rig.rigClass : 'OPEN',
               rifleModel: rig ? rig.rifleModel : (sh.defaultRifle || ''),
-              calibreMm: labChrony ? labChrony.calibreMm : (rig ? rig.calibreMm : '5.5'),
+              calibreMm: selGrp ? labGrpCal : (labChrony ? labChrony.calibreMm : (rig ? rig.calibreMm : '5.5')),
               pelletSlug: rig ? rig.pelletSlug : (sh.defaultPellet || ''),
               pelletWeightGr: labChrony ? labChrony.weightGr : (parseFloat(document.getElementById('labChWeight').value) || 0),
-              distanceM: 25,
-              totalScore: hasTarget ? tot : 0,
-              xCount: hasTarget ? xs : 0,
-              firstMiss: hasTarget ? fm : 25,
-              bullScores: hasTarget ? labScoredBulls.map(function (b) { return { bull: b.bull, score: b.score, isX: b.isX }; }) : [],
+              distanceM: distM,
+              totalScore: hasBr ? tot : 0,
+              xCount: hasBr ? xs : 0,
+              firstMiss: hasBr ? fm : 25,
+              groupMm: selGrp ? selGrp.ctcMm : 0,
+              bullScores: hasBr ? labScoredBulls.map(function (b) { return { bull: b.bull, score: b.score, isX: b.isX }; }) : [],
               chronyAvgFps: labChrony ? labChrony.avgFps : 0,
               chronyEsFps: labChrony ? labChrony.esFps : 0,
               chronySdFps: labChrony ? labChrony.sdFps : 0,
