@@ -3,7 +3,10 @@ $dir = "c:\Users\wynan\Downloads\Gemini Projects\BAS\truescore"
 
 $wAdmin  = [System.IO.File]::ReadAllText("$dir\1-admin-scoring-and-range-console.html", [System.Text.Encoding]::UTF8)
 $wPublic = [System.IO.File]::ReadAllText("$dir\2-public-season-leaderboards.html", [System.Text.Encoding]::UTF8)
-$wMember = [System.IO.File]::ReadAllText("$dir\3-member-shooter-and-loyalty-hub.html", [System.Text.Encoding]::UTF8)
+$crestJs = [System.IO.File]::ReadAllText("$dir\pwa\crest-data.js", [System.Text.Encoding]::UTF8)
+$engJs   = [System.IO.File]::ReadAllText("$dir\pwa\target-engine.js", [System.Text.Encoding]::UTF8)
+$wMemberRaw = [System.IO.File]::ReadAllText("$dir\3-member-shooter-and-loyalty-hub.html", [System.Text.Encoding]::UTF8)
+$wMember = $wMemberRaw.Replace('<script src="./pwa/crest-data.js"></script>', "<script>`n$crestJs`n</script>").Replace('<script src="./pwa/target-engine.js"></script>', "<script>`n$engJs`n</script>")
 $veloBackend = [System.IO.File]::ReadAllText("$dir\velo-backend\truescore.web.js", [System.Text.Encoding]::UTF8)
 $httpFuncs   = [System.IO.File]::ReadAllText("$dir\..\site-foundation\velo-backend\http-functions.js", [System.Text.Encoding]::UTF8)
 
