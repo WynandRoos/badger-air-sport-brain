@@ -17,8 +17,10 @@ $staged = git diff --cached --name-only
 if ($staged) {
   git commit -m $Message
   git push origin main
+  if ($LASTEXITCODE -ne 0) { throw "git push origin main failed" }
 }
 
 $splitSha = (git subtree split --prefix=truescore main).Trim()
 git push origin "$($splitSha):refs/heads/gh-pages" --force
+if ($LASTEXITCODE -ne 0) { throw "git push gh-pages failed" }
 Write-Output "LIVE DEPLOYED -> https://wynandroos.github.io/badger-air-sport-brain/pwa/"

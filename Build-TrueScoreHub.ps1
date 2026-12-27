@@ -223,6 +223,8 @@ $b64_wMember = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($
 $b64_pMember = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($pMemberCode))
 $b64_wAdmin  = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($wAdmin))
 $b64_pAdmin  = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($pAdminCode))
+$pwaUrlText  = "https://wynandroos.github.io/badger-air-sport-brain/pwa/"
+$b64_pwaUrl  = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($pwaUrlText))
 
 $hubHtml = @"
 <!DOCTYPE html>
@@ -514,8 +516,26 @@ $hubHtml = @"
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Step 5: Installable Mobile PWA + Zero-Touch GitHub Auto-Updates</h2>
-          <span class="slug">Backend &rarr; Expose Site API (http-functions.js) + GitHub Pages</span>
+          <h2>Step 5: Add "Range Target &amp; Chrony App" Under Shooting Range Menu</h2>
+          <span class="slug">Menu Sub-Page under Shooting Range: /range-app &middot; Element ID: htmlShooterHub</span>
+        </div>
+        <div class="btn-pair">
+          <button type="button" class="copy-btn" data-b64="$b64_pwaUrl">1. Copy App Website URL</button>
+          <button type="button" class="copy-btn is-secondary" data-b64="$b64_pMember">2. Copy Page Code</button>
+        </div>
+      </div>
+      <ol class="steps">
+        <li>In Wix Editor &rarr; <strong>Pages &amp; Menu &rarr; Site Menu</strong>, click <strong>+ Add Page &rarr; Blank Page</strong>, name it <code>Range Target &amp; Chrony App</code> (SEO slug: <code>range-app</code>), and drag it slightly to the right underneath <strong>Shooting Range</strong> so it appears in your Shooting Range dropdown!</li>
+        <li>Add an <strong>Embed HTML</strong> element, select <strong>Website address (HTTPS only)</strong>, paste <strong>1. Copy App Website URL</strong> (<code>https://wynandroos.github.io/badger-air-sport-brain/pwa/</code>), stretch it full width, and set its <strong>ID</strong> in Properties to <code>htmlShooterHub</code>.</li>
+        <li>Paste <strong>2. Copy Page Code</strong> into the bottom <strong>Page Code</strong> panel and click <strong>Publish</strong>! Logged-out visitors see the Members-Only Sign-In Gate + iPhone/Android Home Screen instructions; signed-in Badger members get instant full access + 1-tap phone installation!</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Step 6: Standalone Mobile App API (Already Live) &amp; GitHub Auto-Updates</h2>
+          <span class="slug">Backend &rarr; Expose Site API (http-functions.js) + Publish-TrueScoreLive.ps1</span>
         </div>
         <div class="btn-pair">
           <button type="button" class="copy-btn" data-b64="$b64_hf">Copy Complete http-functions.js</button>
@@ -524,7 +544,7 @@ $hubHtml = @"
       <ol class="steps">
         <li><strong>How to Create or Open <code>http-functions.js</code> in Wix Editor:</strong> In the left <strong>Code Files</strong> panel (<code>{ }</code> icon) &rarr; expand <strong>Public &amp; Backend</strong> &rarr; hover over <strong>Backend</strong> &rarr; click the <strong><code>+</code></strong> button &rarr; click <strong>Expose Site API</strong> (Wix automatically creates or opens <code>Backend/http-functions.js</code>!).</li>
         <li><strong>Paste Complete File (Preserves Google/Meta Safe Gear Feed + Adds TrueScore PWA):</strong> Inside <code>http-functions.js</code>, press <code>Ctrl+A</code> then <code>Ctrl+V</code> to paste <strong>Copy Complete http-functions.js</strong> above, and click <strong>Publish</strong>.</li>
-        <li><strong>Enable GitHub Auto-Deploy Once:</strong> Open <code>https://github.com/WynandRoos/badger-air-sport-brain/settings/pages</code> &rarr; under <strong>Build and deployment &rarr; Source</strong>, select <strong>GitHub Actions</strong>. Every <code>git push</code> now auto-updates your phone app at <code>https://wynandroos.github.io/badger-air-sport-brain/pwa/</code> and your widget URLs!</li>
+        <li><strong>Zero-Touch Updates:</strong> Running <code>Publish-TrueScoreLive.ps1</code> pushes updates to <code>gh-pages</code> so both your Home-Screen phone app and all Wix Website-Address embeds update automatically!</li>
       </ol>
     </section>
 

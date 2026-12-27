@@ -531,30 +531,185 @@
       .field-row { grid-template-columns: 1fr; }
       .loupe-wrap { flex-direction: column; align-items: flex-start; }
     }
+
+    .install-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .step-card {
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .step-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--chalk-white);
+    }
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.82rem;
+      color: var(--machined-silver);
+    }
+    .step-list li { margin-bottom: 6px; }
+    .step-list strong { color: var(--filament-gold); }
+    @media (max-width: 720px) {
+      .install-steps-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="pwa-wrap" id="pwaRoot">
+    <!-- Local Simulator Switcher (Only shown on file:// or localhost Setup Hub) -->
+    <div id="pwaSimBar" style="display:none;background:var(--recessed-bay);border:1px solid var(--hairline-slate);border-radius:10px;padding:9px 13px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:0.8rem;color:var(--engraved-slate);">
+      <span><strong style="color:var(--chalk-white);">Local Simulator Preview</strong> &mdash; Test both Member Sign-In Gate and Unlocked App:</span>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn btn-sm btn-primary" id="btnSimUnlocked">Signed-In Member (#1008)</button>
+        <button type="button" class="btn btn-sm" id="btnSimLocked">Logged-Out Sign-In Gate</button>
+      </div>
+    </div>
+
     <div class="app-card">
       <header class="top-bar">
         <div>
-          <h1>Badger TrueScore &mdash; Phone Scanner &amp; FX Chrony Lab</h1>
+          <h1>Badger TrueScore &mdash; Phone Scanner &amp; FX Chrony App</h1>
           <p class="top-sub">Northcliff 50m Range Companion &middot; 25m / 50m Benchrest (.22 Plug), 5-Shot Grouping (CTC) &amp; FX Chrony Telemetry</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <div class="sync-pill"><span class="dot" id="syncDot"></span> <span id="syncStatusLbl">Ready (Offline + Cloud Sync)</span></div>
-          <button type="button" class="btn btn-sm" id="btnInstallPwa" style="display:none;">Install App</button>
+          <div class="sync-pill"><span class="dot" id="syncDot"></span> <span id="syncStatusLbl">Members-Only App</span></div>
+          <button type="button" class="btn btn-sm" id="btnTogglePhoneGuide">Install on Phone</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnInstallPwa" style="display:none;">Add to Home Screen</button>
+          <button type="button" class="btn btn-sm" id="btnSignOutPwa" style="display:none;">Sign Out</button>
         </div>
       </header>
 
+      <div id="appToast" class="toast" role="status" aria-live="polite" style="margin-top:12px;"></div>
+
+      <!-- Collapsible Mobile Install Drawer (Available anytime once signed in) -->
+      <div id="phoneInstallDrawer" class="bay" style="display:none;margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h2>How to Add Badger TrueScore to Your Mobile Phone Home Screen</h2>
+            <p class="bay-desc" style="margin-bottom:8px;">Install TrueScore directly to your iPhone or Android Home Screen as a fast, full-screen range app (works even offline on the firing line — no App Store download needed).</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary btn-sm" id="lnkLaunchStandalonePwa" href="https://wynandroos.github.io/badger-air-sport-brain/pwa/" target="_blank" rel="noopener">Open Full-Screen Mobile App &rarr;</a>
+            <button type="button" class="btn btn-sm" id="btnCopyPwaLink">Copy Link for My Phone</button>
+          </div>
+        </div>
+        <div id="memberCredHint" style="display:none;background:var(--bore-black);border:1px solid var(--subtle-seam);border-radius:8px;padding:9px 12px;font-size:0.8rem;color:var(--machined-silver);margin-top:6px;"></div>
+        <div class="install-steps-grid">
+          <div class="step-card">
+            <h3>iPhone &amp; iPad (Apple Safari)</h3>
+            <ol class="step-list">
+              <li>Open <strong>Open Full-Screen Mobile App</strong> above in <strong>Safari</strong> on your iPhone.</li>
+              <li>Tap the <strong>Share</strong> icon (square with upward arrow at the bottom of Safari).</li>
+              <li>Scroll down and tap <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</li>
+              <li>Open the <strong>TrueScore</strong> icon on your Home Screen and sign in once with your <strong>#10xx Shooter ID &amp; Badger email</strong>!</li>
+            </ol>
+          </div>
+          <div class="step-card">
+            <h3>Android Phones (Google Chrome)</h3>
+            <ol class="step-list">
+              <li>Open <strong>Open Full-Screen Mobile App</strong> above in <strong>Google Chrome</strong> on your phone.</li>
+              <li>Tap <strong>Add to Home Screen</strong> at the top of the app (or tap Chrome's <strong>3-dot menu</strong> at top-right &rarr; <strong>Install app / Add to Home screen</strong>).</li>
+              <li>Launch <strong>TrueScore</strong> from your Home Screen and sign in once with your <strong>#10xx Shooter ID &amp; Badger email</strong>!</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- MEMBERS-ONLY SIGN-IN GATE (Shown until Badger Member Verified)    -->
+      <!-- ================================================================= -->
+      <section id="authGateSection" style="margin-top:16px;">
+        <div class="grid-2">
+          <div class="bay">
+            <h2>Sign In Required &mdash; Badger Air Sport Member Range App</h2>
+            <p class="bay-desc">
+              Exclusively for registered <strong>Badger Air Sport</strong> shooters. Sign in once to unlock phone camera scoring for <strong>25m &amp; 50m Benchrest (.22 Plug)</strong>, <strong>5-Shot Grouping (CTC mm &amp; MOA)</strong>, <strong>FX Chrony (.csv &amp; Bluetooth)</strong>, and <strong>100%-Scale Portrait A4 Printable Targets</strong>.
+            </p>
+
+            <!-- Shown when embedded inside badgerairsport.co.za (/range-app) and visitor is logged out of Wix -->
+            <div id="wixWebLoginBox" style="display:none;padding:8px 0;">
+              <p style="font-size:0.86rem;color:var(--machined-silver);margin:0 0 14px;">
+                Sign into your free <strong>BadgerAirSport.co.za</strong> account to unlock the live app right here and get your personal 1-tap phone installation link:
+              </p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-primary" id="btnTriggerWixLogin">Sign In / Create Free Badger Account</button>
+                <a class="btn" href="https://www.badgerairsport.co.za/rankings" target="_top">View Club Rankings</a>
+              </div>
+            </div>
+
+            <!-- Shown when signed into Wix on /range-app but member has no #10xx Shooter ID yet -->
+            <div id="wixIssueIdBox" style="display:none;padding:8px 0;">
+              <p style="font-size:0.86rem;color:var(--machined-silver);margin:0 0 12px;">
+                Welcome! Activate your free <strong>#10xx Badger Shooter ID</strong> in one tap to unlock the Range Scanner &amp; Mobile Phone App:
+              </p>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="inpActivateName">Your Full Name (For Target Labels &amp; Profile)</label>
+                <input type="text" id="inpActivateName" class="input" placeholder="e.g. Johan van der Merwe" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btnActivateMyId" style="width:100%;">Issue My #10xx Shooter ID &amp; Unlock App</button>
+            </div>
+
+            <!-- Shown on Standalone Mobile Phone PWA -->
+            <form id="pwaGateLoginForm">
+              <div class="field-row">
+                <div class="field">
+                  <label for="gateShooterNum">Badger Shooter ID (#1001+)</label>
+                  <input type="number" id="gateShooterNum" class="input" placeholder="e.g. 1008" required />
+                </div>
+                <div class="field">
+                  <label for="gateEmail">Registered Badger Email</label>
+                  <input type="email" id="gateEmail" class="input" placeholder="you@example.co.za" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" id="btnGateSubmit" style="width:100%;margin-bottom:10px;">Sign In &amp; Unlock Badger Range App</button>
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:0.79rem;color:var(--engraved-slate);">
+                <span>Don't have a #10xx Shooter ID yet?</span>
+                <a href="https://www.badgerairsport.co.za/shooter-profile" target="_blank" rel="noopener" style="color:var(--badger-ember);font-weight:800;text-decoration:none;">Join Free / View My #10xx ID on BadgerAirSport.co.za &rarr;</a>
+              </div>
+            </form>
+          </div>
+
+          <div class="bay">
+            <h2>Put Badger TrueScore on Your Mobile Phone (30 Seconds)</h2>
+            <p class="bay-desc">Works on both <strong>iPhone</strong> and <strong>Android</strong> without an App Store download &mdash; updates itself automatically whenever new range features launch!</p>
+            <div class="step-card" style="margin-bottom:10px;">
+              <h3>On iPhone / iPad (Use Safari)</h3>
+              <ol class="step-list">
+                <li>Open this page in <strong>Safari</strong> on your iPhone.</li>
+                <li>Tap the <strong>Share</strong> icon (square with upward arrow at the bottom bar).</li>
+                <li>Scroll down and tap <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>, then sign in once!</li>
+              </ol>
+            </div>
+            <div class="step-card">
+              <h3>On Android (Use Chrome)</h3>
+              <ol class="step-list">
+                <li>Open this page in <strong>Google Chrome</strong> on your phone.</li>
+                <li>Tap <strong>Add to Home Screen</strong> (or Chrome's top-right <strong>3-dot menu &rarr; Install app</strong>), then sign in once!</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- UNLOCKED MEMBERS-ONLY APP AREA                                    -->
+      <!-- ================================================================= -->
+      <div id="unlockedAppArea" style="display:none;">
       <nav class="nav-tabs" id="mainNav" aria-label="TrueScore Lab Sections">
         <button type="button" class="nav-tab is-active" data-pane="paneScanner">1. Phone Target Scanner</button>
         <button type="button" class="nav-tab" data-pane="paneChrony">2. FX Chrony Lab</button>
         <button type="button" class="nav-tab" data-pane="paneSaveLog">3. Save &amp; Tuning Log</button>
         <button type="button" class="nav-tab" data-pane="panePrint">4. Print Badger Targets</button>
       </nav>
-
-      <div id="appToast" class="toast" role="status" aria-live="polite"></div>
 
       <!-- ================================================================= -->
       <!-- PANE 1: PHONE CAMERA A4 TARGET SCANNER (25M / 50M + 5-SHOT GROUP) -->
@@ -830,6 +985,7 @@
           </div>
         </div>
       </section>
+      </div><!-- /#unlockedAppArea -->
     </div>
   </div>
 
@@ -967,8 +1123,113 @@
       });
 
       // =====================================================================
-      // VELO PARENT BRIDGE (WHEN EMBEDDED IN /shooter-profile) + STANDALONE SYNC
+      // MEMBERS-ONLY AUTH GATE + VELO PARENT BRIDGE + AUTO-SIGN-IN
       // =====================================================================
+      const PWA_PUBLIC_URL = 'https://wynandroos.github.io/badger-air-sport-brain/pwa/';
+      const refUrl = String(document.referrer || '').toLowerCase();
+      const isEmbeddedOnWix =
+        isEmbeddedInParent &&
+        (refUrl.includes('badgerairsport') || refUrl.includes('wix.com') || refUrl.includes('filesusr.com'));
+      const isLocalPreview =
+        !isEmbeddedOnWix &&
+        (window.location.protocol === 'file:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1');
+
+      function buildAutoLoginPwaUrl(sh) {
+        if (!sh || !sh.shooterNumber || !sh.email) return PWA_PUBLIC_URL;
+        return PWA_PUBLIC_URL + '?sn=' + encodeURIComponent(sh.shooterNumber) + '&em=' + encodeURIComponent(sh.email);
+      }
+
+      function applyAuthUIState() {
+        const authed = Boolean(syncedShooter && syncedShooter.shooterNumber);
+        document.getElementById('authGateSection').style.display = authed ? 'none' : 'block';
+        document.getElementById('unlockedAppArea').style.display = authed ? 'block' : 'none';
+        document.getElementById('btnSignOutPwa').style.display = (authed && !isEmbeddedOnWix) ? 'inline-flex' : 'none';
+
+        if (authed) {
+          document.getElementById('syncStatusLbl').textContent =
+            'Member #' + syncedShooter.shooterNumber + ' · ' + (syncedShooter.fullName || 'Verified');
+          document.getElementById('syncShooterNum').value = syncedShooter.shooterNumber || '';
+          document.getElementById('syncEmail').value = syncedShooter.email || '';
+          if (isVeloConnected) document.getElementById('pwaAccountBox').style.display = 'none';
+
+          const appLink = buildAutoLoginPwaUrl(syncedShooter);
+          document.getElementById('lnkLaunchStandalonePwa').href = appLink;
+          const credHint = document.getElementById('memberCredHint');
+          credHint.style.display = 'block';
+          credHint.innerHTML =
+            'Your Home-Screen Sign-In Details: <strong>Shooter ID #' + esc(syncedShooter.shooterNumber) +
+            '</strong> &middot; Email: <strong>' + esc(syncedShooter.email || 'Registered Badger Email') + '</strong>';
+          populateRigSelector();
+          renderPracticeLogs();
+        } else {
+          document.getElementById('syncStatusLbl').textContent = 'Sign In Required';
+        }
+        notifyParentHeight();
+      }
+
+      async function verifyStandaloneCredentials(shooterNumber, email, silent) {
+        const r = await fetch(WIX_API_BASE + '/truescoreShooterSync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shooterNumber: Number(shooterNumber), email: String(email).trim() })
+        });
+        const data = await r.json();
+        if (!data.ok) throw new Error(data.error || 'Could not verify Badger Shooter ID & email.');
+        syncedShooter = Object.assign({ email: String(email).trim() }, data.shooter);
+        safeSaveLocal('bas_ts_shooter', syncedShooter);
+        if (Array.isArray(data.practiceLogs)) {
+          localLogs = data.practiceLogs;
+          safeSaveLocal('bas_ts_practice_logs', localLogs);
+        }
+        applyAuthUIState();
+        if (!silent) {
+          showToast('Welcome #' + syncedShooter.shooterNumber + ' ' + syncedShooter.fullName + '! Range App unlocked.', false);
+        }
+      }
+
+      document.getElementById('pwaGateLoginForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const sn = Number(document.getElementById('gateShooterNum').value);
+        const em = document.getElementById('gateEmail').value.trim();
+        if (!sn || !em) {
+          showToast('Enter both your #10xx Shooter ID and your registered Badger email.', true);
+          return;
+        }
+        const btn = document.getElementById('btnGateSubmit');
+        btn.disabled = true;
+        try {
+          await verifyStandaloneCredentials(sn, em, false);
+        } catch (err) {
+          showToast(err.message || 'Verification failed. Check your #10xx ID and registered Badger email.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btnTogglePhoneGuide').addEventListener('click', function () {
+        const drw = document.getElementById('phoneInstallDrawer');
+        drw.style.display = drw.style.display === 'none' ? 'block' : 'none';
+        notifyParentHeight();
+      });
+
+      document.getElementById('btnCopyPwaLink').addEventListener('click', function () {
+        const link = buildAutoLoginPwaUrl(syncedShooter);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(function () {
+            showToast('Copied your personal Mobile App link! WhatsApp or email it to your phone.', false);
+          });
+        }
+      });
+
+      document.getElementById('btnSignOutPwa').addEventListener('click', function () {
+        syncedShooter = null;
+        try { localStorage.removeItem('bas_ts_shooter'); } catch (_e) {}
+        applyAuthUIState();
+        showToast('Signed out of Badger Range App on this device.', false);
+      });
+
       function callParentMemberRpc(action, payload) {
         return new Promise(function (resolve, reject) {
           const requestId = 'pwa_m_' + (veloReqSeq++);
@@ -981,9 +1242,64 @@
         });
       }
 
+      function applyWixHubPayload(hub) {
+        if (!hub) return;
+        isVeloConnected = true;
+        if (!hub.signedIn) {
+          syncedShooter = null;
+          document.getElementById('pwaGateLoginForm').style.display = 'none';
+          document.getElementById('wixIssueIdBox').style.display = 'none';
+          document.getElementById('wixWebLoginBox').style.display = 'block';
+          applyAuthUIState();
+          return;
+        }
+        if (!hub.shooter) {
+          syncedShooter = null;
+          document.getElementById('pwaGateLoginForm').style.display = 'none';
+          document.getElementById('wixWebLoginBox').style.display = 'none';
+          document.getElementById('wixIssueIdBox').style.display = 'block';
+          document.getElementById('inpActivateName').value = (hub.member && hub.member.fullName) || '';
+          applyAuthUIState();
+          return;
+        }
+        syncedShooter = Object.assign({ email: (hub.member && hub.member.email) || hub.shooter.email || '' }, hub.shooter);
+        if (Array.isArray(hub.myPracticeLogs)) localLogs = hub.myPracticeLogs;
+        document.getElementById('phoneInstallDrawer').style.display = 'block';
+        applyAuthUIState();
+      }
+
+      document.getElementById('btnTriggerWixLogin').addEventListener('click', function () {
+        window.parent.postMessage({ type: 'ts-prompt-login' }, '*');
+      });
+
+      document.getElementById('btnActivateMyId').addEventListener('click', async function () {
+        const fullName = document.getElementById('inpActivateName').value.trim();
+        if (!fullName) {
+          showToast('Please enter your full name to issue your #10xx Shooter ID.', true);
+          return;
+        }
+        const btn = document.getElementById('btnActivateMyId');
+        btn.disabled = true;
+        try {
+          await callParentMemberRpc('saveProfile', { fullName: fullName, club: 'NCC', division: 'Snr' });
+          const refreshed = await callParentMemberRpc('loadHub', {});
+          applyWixHubPayload(refreshed);
+          showToast('Issued your #' + (syncedShooter && syncedShooter.shooterNumber) + ' Shooter ID & unlocked the Range App!', false);
+        } catch (err) {
+          showToast(err.message || 'Could not activate Shooter ID.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       window.addEventListener('message', function (ev) {
         const msg = ev.data || {};
-        if (msg.type === 'ts-member-rpc-result' && pendingVelo.has(msg.requestId)) {
+        if (msg.type === 'ts-velo-ready') {
+          isVeloConnected = true;
+          callParentMemberRpc('loadHub', {}).then(applyWixHubPayload).catch(function () {});
+        } else if (msg.type === 'ts-auth-refreshed' && msg.ok && msg.result) {
+          applyWixHubPayload(msg.result);
+        } else if (msg.type === 'ts-member-rpc-result' && pendingVelo.has(msg.requestId)) {
           isVeloConnected = true;
           const p = pendingVelo.get(msg.requestId);
           clearTimeout(p.timer);
@@ -994,27 +1310,69 @@
           isVeloConnected = true;
           syncedShooter = msg.shooter;
           if (Array.isArray(msg.practiceLogs)) localLogs = msg.practiceLogs;
-          document.getElementById('pwaAccountBox').style.display = 'none';
-          document.getElementById('syncStatusLbl').textContent = 'Linked #' + syncedShooter.shooterNumber + ' (' + syncedShooter.fullName + ')';
-          populateRigSelector();
-          renderPracticeLogs();
+          applyAuthUIState();
         }
       });
 
-      if (isEmbeddedInParent) {
-        callParentMemberRpc('loadHub', {})
-          .then(function (hub) {
-            if (hub && hub.shooter) {
-              isVeloConnected = true;
-              syncedShooter = hub.shooter;
-              localLogs = hub.myPracticeLogs || localLogs;
-              document.getElementById('pwaAccountBox').style.display = 'none';
-              document.getElementById('syncStatusLbl').textContent = 'Linked #' + syncedShooter.shooterNumber + ' (' + syncedShooter.fullName + ')';
-              populateRigSelector();
-              renderPracticeLogs();
-            }
-          })
-          .catch(function () {});
+      function probeWixParent() {
+        if (!isEmbeddedInParent || isLocalPreview) return;
+        try { window.parent.postMessage({ type: 'ts-iframe-ready' }, '*'); } catch (_e) {}
+        callParentMemberRpc('loadHub', {}).then(applyWixHubPayload).catch(function () {});
+      }
+      if (isEmbeddedOnWix) {
+        document.getElementById('pwaGateLoginForm').style.display = 'none';
+        document.getElementById('wixWebLoginBox').style.display = 'block';
+        probeWixParent();
+        setTimeout(probeWixParent, 800);
+        setTimeout(probeWixParent, 2000);
+      } else if (isEmbeddedInParent && !isLocalPreview) {
+        probeWixParent();
+      }
+
+      // Check 1-tap auto-sign-in query params (?sn=1008&em=...) when launched from BadgerAirSport.co.za
+      try {
+        const qp = new URLSearchParams(window.location.search);
+        const qSn = Number(qp.get('sn') || 0);
+        const qEm = String(qp.get('em') || '').trim();
+        if (qSn && qEm) {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+          verifyStandaloneCredentials(qSn, qEm, false).catch(function () {});
+        }
+      } catch (_e) {}
+
+      // Local Setup Hub Simulator Preview Controls
+      if (isLocalPreview) {
+        document.getElementById('pwaSimBar').style.display = 'flex';
+        if (!syncedShooter) {
+          syncedShooter = {
+            shooterNumber: 1008,
+            fullName: 'Wynand Roos',
+            email: 'wynand@badgerairsport.co.za',
+            rifles: [
+              { id: 'rig_open', rigClass: 'OPEN', rifleModel: 'FX Impact M4', calibreMm: '5.5', pelletSlug: 'JSB Exact 18.13gr' },
+              { id: 'rig_sub12', rigClass: 'SUB12', rifleModel: 'Steyr Challenge FT', calibreMm: '4.5', pelletSlug: 'JSB Exact 8.44gr' }
+            ]
+          };
+        }
+        document.getElementById('btnSimUnlocked').addEventListener('click', function () {
+          syncedShooter = {
+            shooterNumber: 1008,
+            fullName: 'Wynand Roos',
+            email: 'wynand@badgerairsport.co.za',
+            rifles: [{ id: 'rig_open', rigClass: 'OPEN', rifleModel: 'FX Impact M4', calibreMm: '5.5', pelletSlug: 'JSB Exact 18.13gr' }]
+          };
+          document.getElementById('btnSimUnlocked').classList.add('btn-primary');
+          document.getElementById('btnSimLocked').classList.remove('btn-primary');
+          applyAuthUIState();
+        });
+        document.getElementById('btnSimLocked').addEventListener('click', function () {
+          syncedShooter = null;
+          document.getElementById('btnSimLocked').classList.add('btn-primary');
+          document.getElementById('btnSimUnlocked').classList.remove('btn-primary');
+          applyAuthUIState();
+        });
       }
 
       // =====================================================================
@@ -1962,13 +2320,7 @@
         notifyParentHeight();
       }
 
-      if (syncedShooter) {
-        document.getElementById('syncShooterNum').value = syncedShooter.shooterNumber || '';
-        document.getElementById('syncEmail').value = syncedShooter.email || '';
-        document.getElementById('syncStatusLbl').textContent = 'Synced #' + syncedShooter.shooterNumber + ' (' + (syncedShooter.fullName || '') + ')';
-        populateRigSelector();
-      }
-      renderPracticeLogs();
+      applyAuthUIState();
       Engine.onCrestReady(function () {
         refreshPrintPreview();
         if (!userLoadedCustomPhoto) seedDefaultScannerSheet();

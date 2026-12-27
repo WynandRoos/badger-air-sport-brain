@@ -2475,7 +2475,29 @@
         const isGrp = labScanMode === 'GROUPING';
         const is50 = labScanMode === 'BR50';
 
-        return '<div class="panel-box" style="margin-bottom:16px;">' +
+        const memberEmail = (state.member && state.member.email) || sh.email || '';
+        const pwaAutoUrl = 'https://wynandroos.github.io/badger-air-sport-brain/pwa/' +
+          (sh.shooterNumber && memberEmail ? ('?sn=' + encodeURIComponent(sh.shooterNumber) + '&em=' + encodeURIComponent(memberEmail)) : '');
+
+        return '<div class="panel-box" style="margin-bottom:16px;background:var(--bore-black);">' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+            '<div>' +
+              '<h3>Install Badger TrueScore App on Your Mobile Phone (iPhone &amp; Android)</h3>' +
+              '<p class="panel-desc" style="margin-bottom:8px;">Put TrueScore directly on your phone Home Screen as a fast, full-screen range companion (works even offline on the firing line &mdash; no App Store download needed).</p>' +
+              '<div style="font-size:0.8rem;color:var(--machined-silver);">' +
+                '<strong>iPhone (Safari):</strong> Tap <em>Open Mobile App</em> &rarr; Safari <strong>Share</strong> icon &rarr; <strong>Add to Home Screen</strong>. &nbsp;|&nbsp; ' +
+                '<strong>Android (Chrome):</strong> Tap <em>Open Mobile App</em> &rarr; <strong>Add to Home Screen / Install App</strong>.<br />' +
+                '<span style="color:var(--engraved-slate);">Your Home-Screen Sign-In: <strong>Shooter ID #' + esc(sh.shooterNumber) + '</strong> &middot; Email: <strong>' + esc(memberEmail || 'Registered Badger Email') + '</strong></span>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+              '<a class="btn btn-primary btn-sm" href="' + esc(pwaAutoUrl) + '" target="_blank" rel="noopener">Open Full-Screen Mobile App &rarr;</a>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnCopyMyPwaUrl" data-url="' + esc(pwaAutoUrl) + '">Copy App Link for My Phone</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="panel-box" style="margin-bottom:16px;">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">' +
             '<div>' +
               '<h3>Phone 25m / 50m Target &amp; 5-Shot Grouping Scanner + Printable Portrait A4 Targets</h3>' +
@@ -2717,6 +2739,17 @@
 
       function bindLabEvents() {
         ensureLabWeather();
+        const btnCopyApp = document.getElementById('btnCopyMyPwaUrl');
+        if (btnCopyApp) {
+          btnCopyApp.addEventListener('click', function () {
+            const u = btnCopyApp.getAttribute('data-url') || 'https://wynandroos.github.io/badger-air-sport-brain/pwa/';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(u).then(function () {
+                showToast('Copied your personal Mobile App link! Open it in Safari (iPhone) or Chrome (Android) to Add to Home Screen.', false);
+              });
+            }
+          });
+        }
         const qCanvas = document.getElementById('labQuadCanvas');
         if (!qCanvas || !TEngine) return;
         const qCtx = qCanvas.getContext('2d');
