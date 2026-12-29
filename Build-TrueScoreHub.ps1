@@ -6,7 +6,7 @@ $wPublic = [System.IO.File]::ReadAllText("$dir\2-public-season-leaderboards.html
 $crestJs = [System.IO.File]::ReadAllText("$dir\pwa\crest-data.js", [System.Text.Encoding]::UTF8)
 $engJs   = [System.IO.File]::ReadAllText("$dir\pwa\target-engine.js", [System.Text.Encoding]::UTF8)
 $wMemberRaw = [System.IO.File]::ReadAllText("$dir\3-member-shooter-and-loyalty-hub.html", [System.Text.Encoding]::UTF8)
-$wMember = $wMemberRaw.Replace('<script src="./pwa/crest-data.js"></script>', "<script>`n$crestJs`n</script>").Replace('<script src="./pwa/target-engine.js"></script>', "<script>`n$engJs`n</script>")
+$wMember = $wMemberRaw.Replace('<script src="./pwa/crest-data.js"></script>', "<script>`n$crestJs`n</script>").Replace('<script src="./pwa/target-engine.js?v=5"></script>', "<script>`n$engJs`n</script>").Replace('<script src="./pwa/target-engine.js"></script>', "<script>`n$engJs`n</script>")
 $veloBackend = [System.IO.File]::ReadAllText("$dir\velo-backend\truescore.web.js", [System.Text.Encoding]::UTF8)
 $httpFuncs   = [System.IO.File]::ReadAllText("$dir\..\site-foundation\velo-backend\http-functions.js", [System.Text.Encoding]::UTF8)
 

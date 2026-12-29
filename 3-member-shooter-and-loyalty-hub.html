@@ -1047,7 +1047,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./pwa/crest-data.js"></script>
-  <script src="./pwa/target-engine.js"></script>
+  <script src="./pwa/target-engine.js?v=5"></script>
   <script>
     (function () {
       'use strict';
@@ -2446,6 +2446,8 @@
       let labLockHoldMs = 0;
       let labBestBurst = null;
       let labBestQual = -1e9;
+      let labAutoDet = null;
+      let labPrevC4 = null;
       let labWarpedCanvas = null;
       let labScoredBulls = [];
       let labSelectedBullIdx = 0;
@@ -2470,6 +2472,7 @@
         labTorchOn = false;
         labCoachState = null;
         labPrevLums = null;
+        labPrevC4 = null;
         labLockHoldMs = 0;
         labBestBurst = null;
         labBestQual = -1e9;
@@ -2829,17 +2832,42 @@
 
         function drawLabQuad() {
           if (labCamStream) return;
+          if (labScanMode !== 'GROUPING' && labAutoDet && labAutoDet.ok && labSourceCanvas) {
+            TEngine.drawAutoBullOverlay(
+              qCtx,
+              qCanvas,
+              labSourceCanvas,
+              labAutoDet,
+              labAutoDet.bullsFound + '/25 Scoring Bulls Locked — Tap Rotate 90° if Bull 1 is not Top-Left',
+              true
+            );
+            return;
+          }
           TEngine.drawFixedFrameStage(qCtx, qCanvas.width, qCanvas.height, labSourceCanvas, labViewState, labFrameRect, labScanMode, null);
         }
 
-        function setLabSource(cv) {
+        function setLabSource(cv, autoScoreNow) {
           stopLabCamera();
           labSourceCanvas = cv;
+          const slBar = document.getElementById('labSliderBar');
+          if (labScanMode !== 'GROUPING') {
+            const det = TEngine.detect25ScoringBulls(cv, 560);
+            if (det && det.ok) {
+              labAutoDet = det;
+              if (slBar) slBar.style.display = 'none';
+              drawLabQuad();
+              if (autoScoreNow) document.getElementById('btnLabScoreNow').click();
+              return;
+            }
+          }
+          labAutoDet = null;
+          if (slBar) slBar.style.display = 'grid';
           updateLabGeometry();
           labViewState = TEngine.autoFitTransform(cv, labFrameRect, labScanMode);
           labBaseScale = labViewState.scale || 1.0;
           syncLabSliders();
           drawLabQuad();
+          if (autoScoreNow) document.getElementById('btnLabScoreNow').click();
         }
 
         function canvasPt(canvas, e) {
@@ -2876,26 +2904,70 @@
         });
 
         function finalizeLabCapture(snapCv, wasAuto) {
-          const vw = snapCv.width, vh = snapCv.height;
-          const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
           if (wasAuto && navigator.vibrate) { try { navigator.vibrate(45); } catch (_e) {} }
           stopLabCamera();
           document.getElementById('labLiveCoachBar').style.display = 'none';
-          document.getElementById('labSliderBar').style.display = 'grid';
           labUserPhoto = true;
-          labSourceCanvas = snapCv;
-          labViewState = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
-          labBaseScale = cScale;
-          syncLabSliders();
-          drawLabQuad();
-          document.getElementById('btnLabScoreNow').click();
-          if (wasAuto) showToast('Hands-free Auto-Snap captured the sharpest frame and scored your target!', false);
+          setLabSource(snapCv, true);
+          if (wasAuto) showToast('Auto-snapped & scored all 25 bulls! (Tap Rotate 90° if Bull 1 was not Top-Left.)', false);
         }
 
         function renderLabCamLoop(nowMs) {
           if (!labCamStream || !lVideo) return;
           const vw = lVideo.videoWidth || 0, vh = lVideo.videoHeight || 0;
           if (vw > 20 && vh > 20) {
+            if (labScanMode !== 'GROUPING') {
+              if (nowMs - labLastAnalyzeMs > 95) {
+                labLastAnalyzeMs = nowMs;
+                const det = TEngine.detect25ScoringBulls(lVideo, 420);
+                labCoachState = det;
+                const bar = document.getElementById('labLiveCoachBar');
+                const msgEl = document.getElementById('labLiveCoachMsg');
+                if (det && det.ok && det.bullsFound >= 22) {
+                  if (bar) { bar.style.borderColor = 'rgba(52,211,153,0.55)'; bar.style.background = 'rgba(52,211,153,0.14)'; bar.style.color = 'var(--range-emerald)'; }
+                  const c4 = det.cornersFull;
+                  const span = Math.max(40, Math.hypot(c4[1].x - c4[0].x, c4[1].y - c4[0].y));
+                  let maxShift = 9999;
+                  if (labPrevC4) {
+                    maxShift = 0;
+                    for (let i = 0; i < 4; i++) {
+                      const sh = Math.hypot(c4[i].x - labPrevC4[i].x, c4[i].y - labPrevC4[i].y);
+                      if (sh > maxShift) maxShift = sh;
+                    }
+                  }
+                  labPrevC4 = c4;
+                  if (!labBestBurst || (det.sharpness || 0) >= labBestQual) {
+                    if (!labBestBurst) labBestBurst = document.createElement('canvas');
+                    labBestBurst.width = vw; labBestBurst.height = vh;
+                    labBestBurst.getContext('2d').drawImage(lVideo, 0, 0, vw, vh);
+                    labBestQual = det.sharpness || 0;
+                  }
+                  if (labAutoSnapOn && maxShift <= span * 0.075 && labBestBurst) {
+                    const chosen = labBestBurst;
+                    labBestBurst = null;
+                    finalizeLabCapture(chosen, true);
+                    return;
+                  }
+                  if (msgEl) msgEl.textContent = labAutoSnapOn ? (det.bullsFound + '/25 Bulls Locked — Auto-Snapping...') : (det.bullsFound + '/25 Bulls Locked — Tap Snap Manually!');
+                } else {
+                  labPrevC4 = null; labBestBurst = null; labBestQual = -1e9;
+                  if (bar) { bar.style.borderColor = 'rgba(251,191,36,0.45)'; bar.style.background = 'rgba(251,191,36,0.1)'; bar.style.color = 'var(--caution-gold)'; }
+                  if (msgEl) msgEl.textContent = 'Point camera at the 25 scoring bulls (' + ((det && det.bullsFound) || 0) + '/25 bulls in view)';
+                }
+              }
+              const okLock = Boolean(labCoachState && labCoachState.ok && labCoachState.bullsFound >= 22);
+              TEngine.drawAutoBullOverlay(
+                qCtx,
+                qCanvas,
+                lVideo,
+                labCoachState,
+                okLock ? (labCoachState.bullsFound + '/25 BULLS LOCKED — SNAPPING!') : ('POINT AT THE 25 SCORING BULLS (' + ((labCoachState && labCoachState.bullsFound) || 0) + '/25)'),
+                okLock
+              );
+              labCamRaf = requestAnimationFrame(renderLabCamLoop);
+              return;
+            }
+
             const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
             const lVs = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
             if (nowMs - labLastAnalyzeMs > 110) {
@@ -2905,30 +2977,21 @@
               qCtx.drawImage(lVideo, -vw * 0.5, -vh * 0.5, vw, vh); qCtx.restore();
               labCoachState = TEngine.analyzeLiveCameraFrame(qCtx, qCanvas.width, qCanvas.height, labFrameRect, labScanMode, labPrevLums);
               labPrevLums = labCoachState.nextLums;
-
               if (labAutoSnapOn && labCoachState.allLocked) {
                 labLockHoldMs += dt;
-                const qual = (labCoachState.sharpness || 0) - (labCoachState.motion || 0) * 4.0;
-                if (!labBestBurst || qual >= labBestQual) {
-                  if (!labBestBurst) labBestBurst = document.createElement('canvas');
-                  labBestBurst.width = vw; labBestBurst.height = vh;
-                  labBestBurst.getContext('2d').drawImage(lVideo, 0, 0, vw, vh);
-                  labBestQual = qual;
-                }
-                labCoachState.lockProgress = Math.min(1, labLockHoldMs / 620);
-                labCoachState.message = 'Hands-Free Auto-Snap (' + Math.round(labCoachState.lockProgress * 100) + '%) — Hold Steady!';
-                if (labLockHoldMs >= 620 && labBestBurst) {
+                if (!labBestBurst) labBestBurst = document.createElement('canvas');
+                labBestBurst.width = vw; labBestBurst.height = vh;
+                labBestBurst.getContext('2d').drawImage(lVideo, 0, 0, vw, vh);
+                labCoachState.lockProgress = Math.min(1, labLockHoldMs / 360);
+                if (labLockHoldMs >= 360) {
                   const chosen = labBestBurst;
                   labBestBurst = null;
                   finalizeLabCapture(chosen, true);
                   return;
                 }
               } else {
-                labLockHoldMs = Math.max(0, labLockHoldMs - dt * 1.8);
-                if (labLockHoldMs === 0) { labBestBurst = null; labBestQual = -1e9; }
-                labCoachState.lockProgress = labAutoSnapOn ? (labLockHoldMs / 620) : 0;
+                labLockHoldMs = 0; labCoachState.lockProgress = 0;
               }
-
               const bar = document.getElementById('labLiveCoachBar');
               if (bar) {
                 bar.style.borderColor = labCoachState.allLocked ? 'rgba(52,211,153,0.55)' : 'rgba(251,191,36,0.45)';
@@ -3181,8 +3244,7 @@
             const cv = document.createElement('canvas');
             cv.width = w; cv.height = h;
             cv.getContext('2d').drawImage(img, 0, 0, w, h);
-            setLabSource(cv);
-            showToast('Gallery photo loaded! Drag/pinch target inside the fixed frame (Rotate 90° until Bull 1 is at TL), then tap Score.', false);
+            setLabSource(cv, true);
           };
           img.src = objUrl;
           e.target.value = '';
@@ -3194,10 +3256,22 @@
           rot.width = labSourceCanvas.height; rot.height = labSourceCanvas.width;
           const rctx = rot.getContext('2d');
           rctx.translate(rot.width, 0); rctx.rotate(Math.PI / 2); rctx.drawImage(labSourceCanvas, 0, 0);
-          setLabSource(rot);
+          setLabSource(rot, labUserPhoto || labScoredBulls.length === 25);
         });
         document.getElementById('btnLabAutoFit').addEventListener('click', function () {
-          if (labSourceCanvas) setLabSource(labSourceCanvas);
+          if (!labSourceCanvas) return;
+          if (labAutoDet && labAutoDet.ok) {
+            labAutoDet = null;
+            const slBar = document.getElementById('labSliderBar');
+            if (slBar) slBar.style.display = 'grid';
+            updateLabGeometry();
+            labViewState = TEngine.autoFitTransform(labSourceCanvas, labFrameRect, labScanMode);
+            labBaseScale = labViewState.scale || 1.0;
+            syncLabSliders();
+            drawLabQuad();
+          } else {
+            setLabSource(labSourceCanvas, true);
+          }
         });
 
         document.getElementById('btnLabDemoCard').addEventListener('click', function () {
@@ -3210,8 +3284,7 @@
           const bctx = bench.getContext('2d');
           bctx.fillStyle = '#a44a28'; bctx.fillRect(0, 0, bench.width, bench.height);
           bctx.drawImage(flat, 60, 60);
-          setLabSource(bench);
-          document.getElementById('btnLabScoreNow').click();
+          setLabSource(bench, true);
         });
 
         document.getElementById('btnLabScoreNow').addEventListener('click', function () {
@@ -3224,11 +3297,13 @@
             showToast('Measured all 4 grouping bulls! Smallest valid 5-shot group auto-selected.', false);
           } else {
             const is50 = labScanMode === 'BR50';
-            const ext = TEngine.extractFixedFrameRegion(labSourceCanvas, labViewState, labFrameRect, TEngine.ORIG_BR_W_MM, TEngine.ORIG_BR_H_MM);
+            const ext = (labAutoDet && labAutoDet.ok)
+              ? TEngine.warpFrom4CornerBulls(labSourceCanvas, labAutoDet.cornersFull)
+              : TEngine.extractFixedFrameRegion(labSourceCanvas, labViewState, labFrameRect, TEngine.ORIG_BR_W_MM, TEngine.ORIG_BR_H_MM);
             const res = TEngine.scoreBenchrestExtracted(ext, is50, labPlugRadius);
             labWarpedCanvas = res.canvas; labScoredBulls = res.bulls; labSelectedBullIdx = 0;
             renderLabResults();
-            showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! Tap any bull below to inspect.', false);
+            showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! (Check Bull 1 badge — tap Rotate 90° if sideways/upside-down.)', false);
           }
         });
 

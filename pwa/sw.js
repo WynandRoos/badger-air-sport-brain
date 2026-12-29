@@ -1,11 +1,11 @@
 // Badger TrueScore PWA — Network-First Auto-Updating Service Worker
 // Every git push to the central repository updates live clients automatically on next open!
-const CACHE_NAME = 'badger-truescore-pwa-v4';
+const CACHE_NAME = 'badger-truescore-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './crest-data.js',
-  './target-engine.js',
+  './target-engine.js?v=5',
   './Badger-Official-25m-Target.pdf',
   './manifest.webmanifest',
   './icons/badger-crest.png',
@@ -28,12 +28,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for HTML/JS so central GitHub repo updates propagate immediately without stale cache;
+// Network-first with cache:'no-cache' so phones NEVER serve stale JS/HTML when online;
 // falls back to offline cache when shooting at the range without signal!
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200 && event.request.url.startsWith(self.location.origin)) {
           const clone = res.clone();
