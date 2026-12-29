@@ -829,23 +829,21 @@
 
     const avgLum = lumSum / 256;
     const glarePct = (glareCnt / 256) * 100;
-    const motion = prevLums ? motionSum / 256 : 99;
+    const motion = prevLums ? motionSum / 256 : 0;
     const sharpness = sharpCnt > 0 ? sharpTotal / sharpCnt : 0;
     const lockedCount = corners.filter(Boolean).length;
-    const allLocked = lockedCount === 4 && avgLum >= 72 && glarePct < 88 && motion < 5.5 && sharpness >= 36;
+    const allLocked = lockedCount === 4 && avgLum >= 68 && glarePct < 90 && motion < 28 && sharpness >= 28;
 
-    let msg = 'Fit the 4 outer corner bulls inside the 4 corner circles (' + lockedCount + '/4 bulls locked)';
+    let msg = 'Fit the 4 bulls inside the frame (' + lockedCount + '/4 locked)';
     let level = 'warn';
-    if (avgLum < 72) {
+    if (avgLum < 68) {
       msg = 'Lighting is dim — tap Torch / Light or move into brighter light';
-    } else if (glarePct >= 88) {
-      msg = 'Strong reflection washing out rings — tilt phone slightly (~5°)';
+    } else if (glarePct >= 90) {
+      msg = 'Strong reflection — tilt phone slightly (~5°)';
     } else if (lockedCount < 4) {
-      msg = 'Fit all 4 outer corner bulls inside the corner circles (' + lockedCount + '/4 bulls locked)';
-    } else if (motion >= 5.5) {
-      msg = '4/4 Bulls Found — Hold steady for auto-snap...';
+      msg = 'Point camera at the 4 grouping bulls (' + lockedCount + '/4 locked)';
     } else {
-      msg = 'All 4 Corner Bulls Locked — Hold Steady (Auto-Snapping)...';
+      msg = 'All 4 Bulls Locked — Auto-Snapping!';
       level = 'ok';
     }
 
@@ -1112,6 +1110,359 @@
     });
   }
 
+  // Automatic 5x5 (25-Bull) Scoring Grid Detector — ignores A4 paper edges, margins & 27mm sighters!
+  function detect25ScoringBulls(sourceMedia, maxWorkDim) {
+    const srcW = sourceMedia.videoWidth || sourceMedia.width || 0;
+    const srcH = sourceMedia.videoHeight || sourceMedia.height || 0;
+    if (srcW < 40 || srcH < 40) return { ok: false, bullsFound: 0, candidatesFull: [] };
+
+    const maxDim = maxWorkDim || 480;
+    const sc = Math.min(1, maxDim / Math.max(srcW, srcH));
+    const w = Math.max(80, Math.round(srcW * sc));
+    const h = Math.max(80, Math.round(srcH * sc));
+
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(sourceMedia, 0, 0, w, h);
+    const rgba = ctx.getImageData(0, 0, w, h).data;
+
+    const n = w * h;
+    const L = new Float32Array(n);
+    const sat = new Float64Array((w + 1) * (h + 1));
+    const W1 = w + 1;
+    for (let y = 0; y < h; y++) {
+      let rowSum = 0;
+      const yOff = y * w, sRow = (y + 1) * W1, sPrev = y * W1;
+      for (let x = 0; x < w; x++) {
+        const p = (yOff + x) * 4;
+        const lum = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+        L[yOff + x] = lum;
+        rowSum += lum;
+        sat[sRow + x + 1] = sat[sPrev + x + 1] + rowSum;
+      }
+    }
+
+    const winR = Math.max(11, Math.round(Math.min(w, h) * 0.075));
+    const mask = new Uint8Array(n);
+    for (let y = 1; y < h - 1; y++) {
+      const ay0 = Math.max(0, y - winR), ay1 = Math.min(h, y + winR);
+      for (let x = 1; x < w - 1; x++) {
+        const ax0 = Math.max(0, x - winR), ax1 = Math.min(w, x + winR);
+        const area = (ax1 - ax0) * (ay1 - ay0);
+        const loc = (sat[ay1 * W1 + ax1] - sat[ay0 * W1 + ax1] - sat[ay1 * W1 + ax0] + sat[ay0 * W1 + ax0]) / area;
+        if (loc > 72 && L[y * w + x] < loc * 0.66) mask[y * w + x] = 1;
+      }
+    }
+
+    const visited = new Uint8Array(n);
+    const q = new Int32Array(n);
+    const minDiam = Math.max(11, Math.min(w, h) * 0.042);
+    const maxDiam = Math.min(w, h) * 0.27;
+    const candidates = [];
+    const spokes12 = [];
+    for (let a = 0; a < 12; a++) {
+      const th = (a * Math.PI) / 6;
+      spokes12.push([Math.cos(th), Math.sin(th)]);
+    }
+
+    for (let y = 2; y < h - 2; y++) {
+      for (let x = 2; x < w - 2; x++) {
+        const idx = y * w + x;
+        if (!mask[idx] || visited[idx]) continue;
+        let head = 0, tail = 0;
+        q[tail++] = idx;
+        visited[idx] = 1;
+        let minX = x, maxX = x, minY = y, maxY = y;
+        while (head < tail) {
+          const cur = q[head++];
+          const cy = (cur / w) | 0, cx = cur - cy * w;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+          const nb1 = cur - 1, nb2 = cur + 1, nb3 = cur - w, nb4 = cur + w;
+          if (cx > 0 && mask[nb1] && !visited[nb1]) { visited[nb1] = 1; q[tail++] = nb1; }
+          if (cx < w - 1 && mask[nb2] && !visited[nb2]) { visited[nb2] = 1; q[tail++] = nb2; }
+          if (cy > 0 && mask[nb3] && !visited[nb3]) { visited[nb3] = 1; q[tail++] = nb3; }
+          if (cy < h - 1 && mask[nb4] && !visited[nb4]) { visited[nb4] = 1; q[tail++] = nb4; }
+        }
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        if (bw < minDiam || bh < minDiam || bw > maxDiam || bh > maxDiam) continue;
+        const aspect = bw / bh;
+        if (aspect < 0.65 || aspect > 1.54) continue;
+        const fill = tail / (bw * bh);
+        if (fill < 0.16 || fill > 0.62) continue;
+
+        const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+        const rx = bw * 0.5, ry = bh * 0.5;
+        let ringOk = 0, conSum = 0;
+        for (let k = 0; k < 12; k++) {
+          const ca = spokes12[k][0], sa = spokes12[k][1];
+          const mx = Math.round(cx + ca * rx * 0.86), my = Math.round(cy + sa * ry * 0.86);
+          const ix = Math.round(cx + ca * rx * 0.50), iy = Math.round(cy + sa * ry * 0.50);
+          const ox = Math.round(cx + ca * rx * 1.16), oy = Math.round(cy + sa * ry * 1.16);
+          if (ox < 0 || ox >= w || oy < 0 || oy >= h || ix < 0 || ix >= w || iy < 0 || iy >= h) continue;
+          const lM = L[my * w + mx], lI = L[iy * w + ix], lO = L[oy * w + ox];
+          if (lI - lM > 22 && lO - lM > 22) { ringOk++; conSum += ((lI + lO) * 0.5 - lM); }
+        }
+        if (ringOk >= 8) {
+          candidates.push({ cx: cx, cy: cy, diam: (bw + bh) * 0.5, sharp: conSum / ringOk });
+        }
+      }
+    }
+
+    const candidatesFull = candidates.map(function (c) {
+      return { x: c.cx / sc, y: c.cy / sc, r: (c.diam * 0.5) / sc };
+    });
+    if (candidates.length < 15) {
+      return { ok: false, bullsFound: candidates.length, candidatesFull: candidatesFull };
+    }
+
+    const diams = candidates.map(function (c) { return c.diam; }).sort(function (a, b) { return a - b; });
+    const refDiam = diams[Math.floor(diams.length * 0.65)];
+    const pool = candidates.filter(function (c) { return c.diam >= refDiam * 0.80 && c.diam <= refDiam * 1.25; });
+
+    const hVecs = [], vVecs = [];
+    for (let i = 0; i < pool.length; i++) {
+      for (let j = 0; j < pool.length; j++) {
+        if (i === j) continue;
+        const dx = pool[j].cx - pool[i].cx, dy = pool[j].cy - pool[i].cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= refDiam * 1.08 && dist <= refDiam * 1.72) {
+          if (dx > 0 && Math.abs(dx) >= Math.abs(dy)) hVecs.push({ dx: dx, dy: dy });
+          else if (dy > 0 && Math.abs(dy) > Math.abs(dx)) vVecs.push({ dx: dx, dy: dy });
+        }
+      }
+    }
+    if (hVecs.length < 6 || vVecs.length < 6) {
+      return { ok: false, bullsFound: pool.length, candidatesFull: candidatesFull };
+    }
+    hVecs.sort(function (a, b) { return a.dx - b.dx; });
+    vVecs.sort(function (a, b) { return a.dy - b.dy; });
+    const ux = hVecs[Math.floor(hVecs.length / 2)].dx, uy = hVecs[Math.floor(hVecs.length / 2)].dy;
+    const vx = vVecs[Math.floor(vVecs.length / 2)].dx, vy = vVecs[Math.floor(vVecs.length / 2)].dy;
+    const det = ux * vy - uy * vx || 1e-9;
+
+    let bestGrid = null, bestScore = -1;
+    for (let a = 0; a < pool.length; a++) {
+      const ax = pool[a].cx, ay = pool[a].cy;
+      const grid = new Array(25).fill(null);
+      let count = 0, diamSum = 0, sharpSum = 0;
+      for (let b = 0; b < pool.length; b++) {
+        const rx = pool[b].cx - ax, ry = pool[b].cy - ay;
+        const u = (rx * vy - ry * vx) / det, v = (ux * ry - uy * rx) / det;
+        const cu = Math.round(u), cv2 = Math.round(v);
+        if (cu >= 0 && cu < 5 && cv2 >= 0 && cv2 < 5 && Math.abs(u - cu) < 0.28 && Math.abs(v - cv2) < 0.28) {
+          const gIdx = cv2 * 5 + cu;
+          if (!grid[gIdx]) { grid[gIdx] = pool[b]; count++; diamSum += pool[b].diam; sharpSum += pool[b].sharp; }
+        }
+      }
+      const scVal = count * 1000 + (count > 0 ? diamSum / count : 0);
+      if (scVal > bestScore) bestScore = scVal, bestGrid = { grid: grid, count: count, avgSharp: count ? sharpSum / count : 0 };
+    }
+
+    if (!bestGrid || bestGrid.count < 21) {
+      return { ok: false, bullsFound: bestGrid ? bestGrid.count : pool.length, candidatesFull: candidatesFull };
+    }
+
+    const pts = [];
+    const ATA = [new Float64Array(4), new Float64Array(4), new Float64Array(4), new Float64Array(4)];
+    const ATx = new Float64Array(4), ATy = new Float64Array(4);
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const cell = bestGrid.grid[r * 5 + c];
+        if (!cell) continue;
+        const fx = cell.cx / sc, fy = cell.cy / sc, fr = (cell.diam * 0.5) / sc;
+        pts.push({ c: c, r: r, x: fx, y: fy, rad: fr });
+        const u = c / 4.0, v = r / 4.0;
+        const wts = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+        for (let i = 0; i < 4; i++) {
+          ATx[i] += wts[i] * fx; ATy[i] += wts[i] * fy;
+          for (let j = 0; j < 4; j++) ATA[i][j] += wts[i] * wts[j];
+        }
+      }
+    }
+
+    function solve4(M, rhs) {
+      const A = M.map(function (row, i) { return [row[0], row[1], row[2], row[3], rhs[i]]; });
+      for (let col = 0; col < 4; col++) {
+        let piv = col;
+        for (let r = col + 1; r < 4; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+        const tmp = A[col]; A[col] = A[piv]; A[piv] = tmp;
+        const div = A[col][col] || 1e-9;
+        for (let j = col; j < 5; j++) A[col][j] /= div;
+        for (let r = 0; r < 4; r++) {
+          if (r === col) continue;
+          const f = A[r][col];
+          for (let j = col; j < 5; j++) A[r][j] -= f * A[col][j];
+        }
+      }
+      return [A[0][4], A[1][4], A[2][4], A[3][4]];
+    }
+
+    const px4 = solve4(ATA, ATx), py4 = solve4(ATA, ATy);
+    const cornersFull = [
+      { x: bestGrid.grid[0] ? bestGrid.grid[0].cx / sc : px4[0], y: bestGrid.grid[0] ? bestGrid.grid[0].cy / sc : py4[0] },
+      { x: bestGrid.grid[4] ? bestGrid.grid[4].cx / sc : px4[1], y: bestGrid.grid[4] ? bestGrid.grid[4].cy / sc : py4[1] },
+      { x: bestGrid.grid[24] ? bestGrid.grid[24].cx / sc : px4[2], y: bestGrid.grid[24] ? bestGrid.grid[24].cy / sc : py4[2] },
+      { x: bestGrid.grid[20] ? bestGrid.grid[20].cx / sc : px4[3], y: bestGrid.grid[20] ? bestGrid.grid[20].cy / sc : py4[3] }
+    ];
+
+    return {
+      ok: true,
+      bullsFound: bestGrid.count,
+      sharpness: bestGrid.avgSharp,
+      gridBulls: pts,
+      cornersFull: cornersFull,
+      candidatesFull: candidatesFull
+    };
+  }
+
+  // 8-DOF True Projective Homography Warp directly from the 4 detected corner bull centers -> exact 207.91 x 199.91mm scoring canvas!
+  function warpFrom4CornerBulls(sourceCanvas, c4) {
+    const dstW = Math.round(ORIG_BR_W_MM * WARP_PX_PER_MM);
+    const dstH = Math.round(ORIG_BR_H_MM * WARP_PX_PER_MM);
+    const dPts = [
+      [19.95 * WARP_PX_PER_MM, 19.96 * WARP_PX_PER_MM],
+      [187.95 * WARP_PX_PER_MM, 19.96 * WARP_PX_PER_MM],
+      [187.95 * WARP_PX_PER_MM, 179.96 * WARP_PX_PER_MM],
+      [19.95 * WARP_PX_PER_MM, 179.96 * WARP_PX_PER_MM]
+    ];
+    const M = [];
+    for (let i = 0; i < 4; i++) {
+      const x = dPts[i][0], y = dPts[i][1], X = c4[i].x, Y = c4[i].y;
+      M.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
+      M.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
+    }
+    for (let col = 0; col < 8; col++) {
+      let piv = col;
+      for (let r = col + 1; r < 8; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      const tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
+      const div = M[col][col] || 1e-12;
+      for (let j = col; j < 9; j++) M[col][j] /= div;
+      for (let r = 0; r < 8; r++) {
+        if (r === col) continue;
+        const f = M[r][col];
+        for (let j = col; j < 9; j++) M[r][j] -= f * M[col][j];
+      }
+    }
+    const h0 = M[0][8], h1 = M[1][8], h2 = M[2][8], h3 = M[3][8], h4 = M[4][8], h5 = M[5][8], h6 = M[6][8], h7 = M[7][8];
+
+    const sW = sourceCanvas.width, sH = sourceCanvas.height;
+    const srcData = sourceCanvas.getContext('2d').getImageData(0, 0, sW, sH).data;
+    const outCv = document.createElement('canvas');
+    outCv.width = dstW; outCv.height = dstH;
+    const octx = outCv.getContext('2d');
+    const outImg = octx.createImageData(dstW, dstH);
+    const od = outImg.data;
+    const n = dstW * dstH;
+    const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), L = new Float32Array(n);
+
+    for (let y = 0; y < dstH; y++) {
+      const yOff = y * dstW;
+      for (let x = 0; x < dstW; x++) {
+        const den = h6 * x + h7 * y + 1.0;
+        const sx = (h0 * x + h1 * y + h2) / den;
+        const sy = (h3 * x + h4 * y + h5) / den;
+        const ix = Math.round(sx), iy = Math.round(sy);
+        const ii = yOff + x, pOut = ii * 4;
+        if (ix >= 0 && ix < sW && iy >= 0 && iy < sH) {
+          const pIn = (iy * sW + ix) * 4;
+          const r = srcData[pIn], g = srcData[pIn + 1], b = srcData[pIn + 2];
+          od[pOut] = r; od[pOut + 1] = g; od[pOut + 2] = b; od[pOut + 3] = 255;
+          R[ii] = r; G[ii] = g; B[ii] = b;
+          L[ii] = 0.299 * r + 0.587 * g + 0.114 * b;
+        } else {
+          od[pOut] = 255; od[pOut + 1] = 255; od[pOut + 2] = 255; od[pOut + 3] = 255;
+          R[ii] = 255; G[ii] = 255; B[ii] = 255; L[ii] = 255;
+        }
+      }
+    }
+    octx.putImageData(outImg, 0, 0);
+    return { canvas: outCv, R: R, G: G, B: B, L: L, width: dstW, height: dstH };
+  }
+
+  // Natural Full-Camera / Gallery View with Live Green 25-Bull Lock Rings (Zero Corner Fighting!)
+  function drawAutoBullOverlay(ctx, canvas, mediaSource, detResult, badgeText, isLocked) {
+    const mw = mediaSource.videoWidth || mediaSource.width || 720;
+    const mh = mediaSource.videoHeight || mediaSource.height || 540;
+    const targetW = 720;
+    const targetH = Math.max(360, Math.min(980, Math.round(targetW * (mh / Math.max(1, mw)))));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    ctx.fillStyle = '#0e1014';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(mediaSource, 0, 0, targetW, targetH);
+    const kx = targetW / mw, ky = targetH / mh;
+
+    ctx.save();
+    if (detResult && detResult.ok && detResult.gridBulls) {
+      // Emerald lock rings on all detected scoring bulls (sighters excluded automatically!)
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 3;
+      detResult.gridBulls.forEach(function (b) {
+        ctx.beginPath();
+        ctx.arc(b.x * kx, b.y * ky, Math.max(11, b.rad * kx * 0.92), 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      const c4 = detResult.cornersFull;
+      ctx.strokeStyle = isLocked ? '#34d399' : '#f07d26';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(c4[0].x * kx, c4[0].y * ky);
+      ctx.lineTo(c4[1].x * kx, c4[1].y * ky);
+      ctx.lineTo(c4[2].x * kx, c4[2].y * ky);
+      ctx.lineTo(c4[3].x * kx, c4[3].y * ky);
+      ctx.closePath();
+      ctx.stroke();
+
+      const cTags = ['Bull 1', 'Bull 5', 'Bull 25', 'Bull 21'];
+      ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      c4.forEach(function (pt, idx) {
+        const px = pt.x * kx, py = pt.y * ky - 22;
+        const tw = ctx.measureText(cTags[idx]).width + 12;
+        ctx.fillStyle = 'rgba(14, 16, 20, 0.9)';
+        ctx.fillRect(px - tw * 0.5, py - 10, tw, 20);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(px - tw * 0.5, py - 10, tw, 20);
+        ctx.fillStyle = '#34d399';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cTags[idx], px, py);
+      });
+    } else if (detResult && detResult.candidatesFull && detResult.candidatesFull.length) {
+      // Show amber feedback rings on partial bulls while user brings target into view
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 2.2;
+      detResult.candidatesFull.forEach(function (c) {
+        ctx.beginPath();
+        ctx.arc(c.x * kx, c.y * ky, Math.max(9, c.r * kx * 0.9), 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
+
+    if (badgeText) {
+      ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const bw = Math.min(targetW - 24, ctx.measureText(badgeText).width + 26);
+      const bx = Math.round((targetW - bw) * 0.5);
+      ctx.fillStyle = 'rgba(14, 16, 20, 0.9)';
+      ctx.fillRect(bx, 12, bw, 30);
+      ctx.strokeStyle = isLocked ? '#34d399' : '#f07d26';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, 12, bw, 30);
+      ctx.fillStyle = isLocked ? '#34d399' : '#f3f5f8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeText, targetW * 0.5, 27);
+    }
+    ctx.restore();
+  }
+
   global.BadgerTargetEngine = {
     ORIG_BR_W_MM: ORIG_BR_W_MM,
     ORIG_BR_H_MM: ORIG_BR_H_MM,
@@ -1133,6 +1484,9 @@
     analyzeLiveCameraFrame: analyzeLiveCameraFrame,
     computeFixedFrameRect: computeFixedFrameRect,
     drawFixedFrameStage: drawFixedFrameStage,
-    bindStageGestures: bindStageGestures
+    bindStageGestures: bindStageGestures,
+    detect25ScoringBulls: detect25ScoringBulls,
+    warpFrom4CornerBulls: warpFrom4CornerBulls,
+    drawAutoBullOverlay: drawAutoBullOverlay
   };
 })(window);
