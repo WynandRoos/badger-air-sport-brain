@@ -40,6 +40,12 @@
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    button, a, select, [role="button"] {
+      touch-action: manipulation;
     }
 
     .hub-shell {
@@ -2251,6 +2257,7 @@
       function bindLinkedEvents() {
         document.querySelectorAll('.hub-tab').forEach(function (t) {
           t.addEventListener('click', function () {
+            stopLabCamera();
             activeTab = t.getAttribute('data-tab');
             clearToast();
             render();
@@ -2423,15 +2430,18 @@
       }
 
       let labScanMode = 'BR25'; // 'BR25' | 'BR50' | 'GROUPING'
+      let labPlugRadius = 2.75;
       let labUserPhoto = false;
       let labSourceCanvas = null;
-      let labQuadPts = [
-        { x: 15, y: 80 },
-        { x: 615, y: 80 },
-        { x: 615, y: 703 },
-        { x: 15, y: 703 }
-      ];
-      let labDraggingCorner = -1;
+      let labViewState = { cx: 380, cy: 320, scale: 1.0, rotDeg: 0 };
+      let labBaseScale = 1.0;
+      let labFrameRect = { x: 52, y: 46, w: 656, h: 548 };
+      let labCamStream = null;
+      let labCamRaf = 0;
+      let labCoachState = null;
+      let labPrevLums = null;
+      let labLastAnalyzeMs = 0;
+      let labTorchOn = false;
       let labWarpedCanvas = null;
       let labScoredBulls = [];
       let labSelectedBullIdx = 0;
@@ -2446,6 +2456,17 @@
       let labChrony = null;
       let labRawText = '';
       let labLiveWeather = null;
+
+      function stopLabCamera() {
+        if (labCamRaf) { cancelAnimationFrame(labCamRaf); labCamRaf = 0; }
+        if (labCamStream) {
+          labCamStream.getTracks().forEach(function (t) { try { t.stop(); } catch (_e) {} });
+          labCamStream = null;
+        }
+        labTorchOn = false;
+        labCoachState = null;
+        labPrevLums = null;
+      }
 
       async function ensureLabWeather() {
         if (labLiveWeather) return;
@@ -2478,6 +2499,7 @@
         const memberEmail = (state.member && state.member.email) || sh.email || '';
         const pwaAutoUrl = 'https://wynandroos.github.io/badger-air-sport-brain/pwa/' +
           (sh.shooterNumber && memberEmail ? ('?sn=' + encodeURIComponent(sh.shooterNumber) + '&em=' + encodeURIComponent(memberEmail)) : '');
+        const origPdfUrl = 'https://wynandroos.github.io/badger-air-sport-brain/pwa/Badger-Official-25m-Target.pdf';
 
         return '<div class="panel-box" style="margin-bottom:16px;background:var(--bore-black);">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">' +
@@ -2500,12 +2522,11 @@
         '<div class="panel-box" style="margin-bottom:16px;">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">' +
             '<div>' +
-              '<h3>Phone 25m / 50m Target &amp; 5-Shot Grouping Scanner + Printable Portrait A4 Targets</h3>' +
-              '<p class="panel-desc" style="margin-bottom:0;">Choose <strong>25m Benchrest</strong>, <strong>50m Benchrest</strong> (same card scored with 50m ring thresholds), or <strong>5-Shot Grouping (CTC mm)</strong> &mdash; or print/download either official Portrait A4 Badger target at 100% scale.</p>' +
+              '<h3>Phone 25m / 50m Target &amp; 5-Shot Grouping Scanner + Printable A4 Targets</h3>' +
+              '<p class="panel-desc" style="margin-bottom:0;">Download the <strong>100% original untouched 25m / 50m A4 target PDF</strong> (with Badger Sighter Logo) or the <strong>5-Shot Grouping A4 target</strong>, then score photos via Guided Live Camera or Gallery.</p>' +
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabPrintBr">Print 25m/50m Target (A4)</button>' +
-              '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDlBr">Download 25m/50m (.png)</button>' +
+              '<a class="btn btn-primary btn-sm" href="' + origPdfUrl + '" target="_blank" rel="noopener" download="Badger-Official-25m-Target.pdf">Download Original 25m/50m Target (.pdf)</a>' +
               '<button type="button" class="btn btn-secondary btn-sm" id="btnLabPrintGrp">Print Grouping Target (A4)</button>' +
               '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDlGrp">Download Grouping (.png)</button>' +
             '</div>' +
@@ -2535,22 +2556,48 @@
                   '</select>' +
                 '</div>' +
               '</div>'
-            : '') +
+            : '<div class="form-grid" style="grid-template-columns:1fr;margin-bottom:12px;">' +
+                '<div class="field">' +
+                  '<label for="labPlugSel">Scoring Plug / Hole Gauge</label>' +
+                  '<select id="labPlugSel" class="select">' +
+                    '<option value="2.75"' + (labPlugRadius === 2.75 ? ' selected' : '') + '>.22 Official Club Magnifying Plug (5.50mm &mdash; Match Standard)</option>' +
+                    '<option value="2.45"' + (labPlugRadius === 2.45 ? ' selected' : '') + '>.22 Visual Paper Hole Edge (4.90mm &mdash; Hand-Scored Practice)</option>' +
+                    '<option value="2.25"' + (labPlugRadius === 2.25 ? ' selected' : '') + '>.177 Visual Paper Hole Edge (4.50mm &mdash; Hand-Scored Practice)</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>') +
 
           '<div class="lab-grid-two">' +
             '<div>' +
               '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-                '<label class="btn btn-primary btn-sm file-btn">' +
-                  'Snap / Upload Portrait A4 Photo' +
-                  '<input type="file" id="inpLabPhoto" accept="image/*" capture="environment" />' +
+                '<button type="button" class="btn btn-primary btn-sm" id="btnLabLiveCam">Guided Live Camera</button>' +
+                '<label class="btn btn-secondary btn-sm file-btn">' +
+                  'Choose from Gallery' +
+                  '<input type="file" id="inpLabPhoto" accept="image/*" />' +
                 '</label>' +
-                '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDemoCard">Load Demo Shot Card</button>' +
-                '<button type="button" class="btn btn-secondary btn-sm" id="btnLabRotate">Rotate 90&deg;</button>' +
-                '<button type="button" class="btn btn-primary btn-sm" id="btnLabScoreNow">' + (isGrp ? 'Flatten &amp; Measure Groups' : ('Flatten &amp; Score (' + (is50 ? '50m' : '25m') + ')')) + '</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDemoCard">Load Demo Card</button>' +
               '</div>' +
+              '<div id="labLiveCoachBar" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:9px;margin-bottom:10px;font-size:0.79rem;font-weight:700;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:var(--caution-gold);">' +
+                '<span id="labLiveCoachMsg">Align all 4 corner bulls inside the brackets...</span>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn btn-primary btn-sm" id="btnLabCaptureLive">Capture &amp; Score</button>' +
+                  '<button type="button" class="btn btn-secondary btn-sm" id="btnLabTorch">Torch</button>' +
+                  '<button type="button" class="btn btn-secondary btn-sm" id="btnLabCloseCam">Close</button>' +
+                '</div>' +
+              '</div>' +
+              '<video id="labLiveVideo" playsinline autoplay muted style="display:none;"></video>' +
               '<div class="cam-stage">' +
-                '<canvas id="labQuadCanvas" width="630" height="891" style="max-height:520px;"></canvas>' +
-                '<div style="font-size:0.75rem;color:var(--engraved-slate);margin-top:6px;">Drag the 4 orange corners onto the outer fiducial corners of the target grid, then tap <strong>Flatten &amp; Score</strong>.</div>' +
+                '<canvas id="labQuadCanvas" width="760" height="640" style="max-height:520px;cursor:grab;touch-action:none;"></canvas>' +
+                '<div style="font-size:0.75rem;color:var(--engraved-slate);margin-top:6px;">4 corner brackets stay <strong>fixed</strong>: drag with 1 finger, pinch with 2 fingers (or use Zoom/Tilt below) until Bull 1 (TL), 5 (TR), 21 (BL), and 25 (BR) align inside the corner circles.</div>' +
+              '</div>' +
+              '<div id="labSliderBar" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;background:var(--bore-black);border:1px solid var(--hairline-slate);border-radius:9px;padding:8px 11px;">' +
+                '<div><label style="display:flex;justify-content:space-between;font-size:0.73rem;font-weight:700;color:var(--machined-silver);"><span>Zoom</span><span id="labZoomLbl">100%</span></label><input type="range" id="labRngZoom" min="45" max="260" step="1" value="100" style="width:100%;accent-color:var(--badger-ember);" /></div>' +
+                '<div><label style="display:flex;justify-content:space-between;font-size:0.73rem;font-weight:700;color:var(--machined-silver);"><span>Fine Tilt</span><span id="labTiltLbl">0.0&deg;</span></label><input type="range" id="labRngTilt" min="-10" max="10" step="0.2" value="0" style="width:100%;accent-color:var(--badger-ember);" /></div>' +
+              '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">' +
+                '<button type="button" class="btn btn-secondary btn-sm" id="btnLabRotate">Rotate 90&deg;</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" id="btnLabAutoFit">Auto-Center</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" id="btnLabScoreNow" style="flex:1 1 180px;">' + (isGrp ? 'Measure 5-Shot Groups' : ('Score 25 Bulls (' + (is50 ? '50m' : '25m') + ')')) + '</button>' +
               '</div>' +
             '</div>' +
 
@@ -2753,73 +2800,155 @@
         const qCanvas = document.getElementById('labQuadCanvas');
         if (!qCanvas || !TEngine) return;
         const qCtx = qCanvas.getContext('2d');
+        const lVideo = document.getElementById('labLiveVideo');
 
-        function bilerpLab(u, v) {
-          const tX = labQuadPts[0].x + (labQuadPts[1].x - labQuadPts[0].x) * u;
-          const tY = labQuadPts[0].y + (labQuadPts[1].y - labQuadPts[0].y) * u;
-          const bX = labQuadPts[3].x + (labQuadPts[2].x - labQuadPts[3].x) * u;
-          const bY = labQuadPts[3].y + (labQuadPts[2].y - labQuadPts[3].y) * u;
-          return { x: tX + (bX - tX) * v, y: tY + (bY - tY) * v };
+        function updateLabGeometry() {
+          if (labScanMode === 'GROUPING') { qCanvas.width = 620; qCanvas.height = 760; }
+          else { qCanvas.width = 760; qCanvas.height = 640; }
+          labFrameRect = TEngine.computeFixedFrameRect(qCanvas.width, qCanvas.height, labScanMode);
+        }
+
+        function syncLabSliders() {
+          const zEl = document.getElementById('labRngZoom'), zLb = document.getElementById('labZoomLbl');
+          const tEl = document.getElementById('labRngTilt'), tLb = document.getElementById('labTiltLbl');
+          const pct = Math.max(45, Math.min(260, Math.round((labViewState.scale / Math.max(0.01, labBaseScale)) * 100)));
+          const deg = Math.max(-10, Math.min(10, Math.round((labViewState.rotDeg || 0) * 5) / 5));
+          if (zEl) zEl.value = String(pct);
+          if (zLb) zLb.textContent = pct + '%';
+          if (tEl) tEl.value = String(deg);
+          if (tLb) tLb.textContent = (deg > 0 ? '+' : '') + deg.toFixed(1) + '°';
         }
 
         function drawLabQuad() {
-          if (!labSourceCanvas) return;
-          qCanvas.width = labSourceCanvas.width;
-          qCanvas.height = labSourceCanvas.height;
-          const w = qCanvas.width, h = qCanvas.height;
-          qCtx.clearRect(0, 0, w, h);
-          qCtx.drawImage(labSourceCanvas, 0, 0);
+          if (labCamStream) return;
+          TEngine.drawFixedFrameStage(qCtx, qCanvas.width, qCanvas.height, labSourceCanvas, labViewState, labFrameRect, labScanMode, null);
+        }
 
-          qCtx.save();
-          qCtx.strokeStyle = '#f07d26';
-          qCtx.lineWidth = Math.max(3, w / 220);
-          qCtx.beginPath();
-          qCtx.moveTo(labQuadPts[0].x, labQuadPts[0].y);
-          qCtx.lineTo(labQuadPts[1].x, labQuadPts[1].y);
-          qCtx.lineTo(labQuadPts[2].x, labQuadPts[2].y);
-          qCtx.lineTo(labQuadPts[3].x, labQuadPts[3].y);
-          qCtx.closePath();
-          qCtx.stroke();
-
-          qCtx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
-          qCtx.lineWidth = Math.max(1.5, w / 460);
-          if (labScanMode === 'GROUPING') {
-            TEngine.GRP_BULL_SPECS.forEach(function (g) {
-              const c = bilerpLab(g.wxMm / TEngine.GRP_FRAME_W_MM, g.wyMm / TEngine.GRP_FRAME_H_MM);
-              const rAp = Math.hypot(labQuadPts[1].x - labQuadPts[0].x, labQuadPts[1].y - labQuadPts[0].y) * (30.48 / TEngine.GRP_FRAME_W_MM);
-              qCtx.beginPath(); qCtx.arc(c.x, c.y, rAp, 0, Math.PI * 2); qCtx.stroke();
-            });
-          } else {
-            for (let i = 1; i < 5; i++) {
-              const t = i / 5;
-              const pT = bilerpLab(t, 0), pB = bilerpLab(t, 1);
-              qCtx.beginPath(); qCtx.moveTo(pT.x, pT.y); qCtx.lineTo(pB.x, pB.y); qCtx.stroke();
-              const pL = bilerpLab(0, t), pR = bilerpLab(1, t);
-              qCtx.beginPath(); qCtx.moveTo(pL.x, pL.y); qCtx.lineTo(pR.x, pR.y); qCtx.stroke();
-            }
-          }
-
-          const tags = ['TL', 'TR', 'BR', 'BL'];
-          const rH = Math.max(14, Math.min(w, h) / 38);
-          labQuadPts.forEach(function (pt, idx) {
-            qCtx.fillStyle = '#f07d26';
-            qCtx.beginPath(); qCtx.arc(pt.x, pt.y, rH, 0, Math.PI * 2); qCtx.fill();
-            qCtx.fillStyle = '#0e1014';
-            qCtx.font = 'bold ' + Math.max(11, Math.round(rH * 0.72)) + 'px sans-serif';
-            qCtx.textAlign = 'center'; qCtx.textBaseline = 'middle';
-            qCtx.fillText(tags[idx], pt.x, pt.y);
-          });
-          qCtx.restore();
+        function setLabSource(cv) {
+          stopLabCamera();
+          labSourceCanvas = cv;
+          updateLabGeometry();
+          labViewState = TEngine.autoFitTransform(cv, labFrameRect, labScanMode);
+          labBaseScale = labViewState.scale || 1.0;
+          syncLabSliders();
+          drawLabQuad();
         }
 
         function canvasPt(canvas, e) {
           const rect = canvas.getBoundingClientRect();
           const t = (e.touches && e.touches[0]) ? e.touches[0] : ((e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e);
           return {
-            x: ((t.clientX - rect.left) / rect.width) * canvas.width,
-            y: ((t.clientY - rect.top) / rect.height) * canvas.height
+            x: ((t.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+            y: ((t.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height
           };
         }
+
+        TEngine.bindStageGestures(
+          qCanvas,
+          function () { return { viewState: labViewState, liveActive: Boolean(labCamStream) }; },
+          function () { syncLabSliders(); drawLabQuad(); }
+        );
+
+        document.getElementById('labRngZoom').addEventListener('input', function (e) {
+          const pct = Number(e.target.value) || 100;
+          const targetSc = labBaseScale * (pct / 100);
+          const fCx = labFrameRect.x + labFrameRect.w * 0.5, fCy = labFrameRect.y + labFrameRect.h * 0.5;
+          const ratio = targetSc / Math.max(0.01, labViewState.scale);
+          labViewState.cx = fCx + (labViewState.cx - fCx) * ratio;
+          labViewState.cy = fCy + (labViewState.cy - fCy) * ratio;
+          labViewState.scale = targetSc;
+          document.getElementById('labZoomLbl').textContent = pct + '%';
+          drawLabQuad();
+        });
+        document.getElementById('labRngTilt').addEventListener('input', function (e) {
+          const deg = parseFloat(e.target.value) || 0;
+          labViewState.rotDeg = deg;
+          document.getElementById('labTiltLbl').textContent = (deg > 0 ? '+' : '') + deg.toFixed(1) + '°';
+          drawLabQuad();
+        });
+
+        function renderLabCamLoop(nowMs) {
+          if (!labCamStream || !lVideo) return;
+          const vw = lVideo.videoWidth || 0, vh = lVideo.videoHeight || 0;
+          if (vw > 20 && vh > 20) {
+            const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
+            const lVs = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
+            if (nowMs - labLastAnalyzeMs > 120) {
+              labLastAnalyzeMs = nowMs;
+              qCtx.save(); qCtx.translate(lVs.cx, lVs.cy); qCtx.scale(lVs.scale, lVs.scale);
+              qCtx.drawImage(lVideo, -vw * 0.5, -vh * 0.5, vw, vh); qCtx.restore();
+              labCoachState = TEngine.analyzeLiveCameraFrame(qCtx, qCanvas.width, qCanvas.height, labFrameRect, labScanMode, labPrevLums);
+              labPrevLums = labCoachState.nextLums;
+              const bar = document.getElementById('labLiveCoachBar');
+              if (bar) {
+                bar.style.borderColor = labCoachState.allLocked ? 'rgba(52,211,153,0.55)' : 'rgba(251,191,36,0.45)';
+                bar.style.background = labCoachState.allLocked ? 'rgba(52,211,153,0.14)' : 'rgba(251,191,36,0.1)';
+                bar.style.color = labCoachState.allLocked ? 'var(--range-emerald)' : 'var(--caution-gold)';
+              }
+              const msgEl = document.getElementById('labLiveCoachMsg');
+              if (msgEl) msgEl.textContent = labCoachState.message;
+            }
+            TEngine.drawFixedFrameStage(qCtx, qCanvas.width, qCanvas.height, lVideo, lVs, labFrameRect, labScanMode, labCoachState);
+          }
+          labCamRaf = requestAnimationFrame(renderLabCamLoop);
+        }
+
+        document.getElementById('btnLabLiveCam').addEventListener('click', async function () {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Live camera requires standalone app or HTTPS — open the Full-Screen Mobile App above or tap Choose from Gallery!', true);
+            return;
+          }
+          try {
+            stopLabCamera();
+            updateLabGeometry();
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+              audio: false
+            });
+            labCamStream = stream;
+            lVideo.srcObject = stream;
+            await lVideo.play();
+            document.getElementById('labLiveCoachBar').style.display = 'flex';
+            document.getElementById('labSliderBar').style.display = 'none';
+            labCamRaf = requestAnimationFrame(renderLabCamLoop);
+            notifyHeight();
+          } catch (_err) {
+            showToast('Camera blocked inside iframe — tap Open Full-Screen Mobile App above or Choose from Gallery!', true);
+          }
+        });
+        document.getElementById('btnLabCloseCam').addEventListener('click', function () {
+          stopLabCamera();
+          document.getElementById('labLiveCoachBar').style.display = 'none';
+          document.getElementById('labSliderBar').style.display = 'grid';
+          drawLabQuad();
+        });
+        document.getElementById('btnLabTorch').addEventListener('click', async function () {
+          if (!labCamStream) return;
+          const trk = labCamStream.getVideoTracks()[0];
+          if (!trk || !trk.applyConstraints) return;
+          try {
+            labTorchOn = !labTorchOn;
+            await trk.applyConstraints({ advanced: [{ torch: labTorchOn }] });
+          } catch (_e) { labTorchOn = false; showToast('Torch control unsupported on this lens.', true); }
+        });
+        document.getElementById('btnLabCaptureLive').addEventListener('click', function () {
+          if (!labCamStream || !lVideo.videoWidth) return;
+          const vw = lVideo.videoWidth, vh = lVideo.videoHeight;
+          const snap = document.createElement('canvas');
+          snap.width = vw; snap.height = vh;
+          snap.getContext('2d').drawImage(lVideo, 0, 0, vw, vh);
+          const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
+          stopLabCamera();
+          document.getElementById('labLiveCoachBar').style.display = 'none';
+          document.getElementById('labSliderBar').style.display = 'grid';
+          labUserPhoto = true;
+          labSourceCanvas = snap;
+          labViewState = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
+          labBaseScale = cScale;
+          syncLabSliders();
+          drawLabQuad();
+          document.getElementById('btnLabScoreNow').click();
+        });
 
         function recalcLabGrp() {
           if (!labGrpBulls) return;
@@ -2922,7 +3051,7 @@
             lctx.beginPath(); lctx.moveTo(mid - 8, mid); lctx.lineTo(mid + 8, mid); lctx.moveTo(mid, mid - 8); lctx.lineTo(mid, mid + 8); lctx.stroke();
             if (b.hasShot) {
               const px = (b.hitX - (b.cxPx - hw)) * sc, py = (b.hitY - (b.cyPx - hw)) * sc;
-              const pr = TEngine.PLUG_RADIUS_MM * b.pxPerMm * sc;
+              const pr = labPlugRadius * b.pxPerMm * sc;
               lctx.fillStyle = 'rgba(240,125,38,0.28)'; lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 2.2;
               lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
             }
@@ -2933,95 +3062,80 @@
 
         function seedLabDefault() {
           const seed = document.createElement('canvas');
-          if (labScanMode === 'GROUPING') TEngine.renderGroupingPortraitA4(seed, 3.0, false);
-          else TEngine.renderBenchrestPortraitA4(seed, 3.0, false);
-          labSourceCanvas = seed;
-          labQuadPts = TEngine.autoDetectQuad(seed, labScanMode);
-          drawLabQuad();
+          if (labScanMode === 'GROUPING') TEngine.renderGroupingPortraitA4(seed, 3.2, false);
+          else TEngine.renderBenchrestOriginalA4(seed, 3.2, false);
+          setLabSource(seed);
         }
 
         if (!labSourceCanvas) {
           seedLabDefault();
           TEngine.onCrestReady(function () { if (!labUserPhoto) seedLabDefault(); });
         } else {
+          updateLabGeometry();
+          syncLabSliders();
           drawLabQuad();
         }
         renderLabResults();
 
         document.querySelectorAll('#labModePills [data-lmode]').forEach(function (btn) {
           btn.addEventListener('click', function () {
+            stopLabCamera();
             const prevGrp = labScanMode === 'GROUPING';
             labScanMode = btn.getAttribute('data-lmode');
             if (labScanMode !== 'GROUPING' && labScoredBulls.length === 25) {
               const is50 = labScanMode === 'BR50';
               labScoredBulls.forEach(function (b) {
-                const sc = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50);
+                const sc = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, labPlugRadius);
                 b.score = sc.score; b.isX = sc.isX;
               });
             }
             if (prevGrp !== (labScanMode === 'GROUPING')) {
               if (!labUserPhoto) labSourceCanvas = null;
-              else labQuadPts = TEngine.autoDetectQuad(labSourceCanvas, labScanMode);
+              else setLabSource(labSourceCanvas);
             }
             render();
           });
         });
+
+        const plugSel = document.getElementById('labPlugSel');
+        if (plugSel) {
+          plugSel.addEventListener('change', function () {
+            labPlugRadius = parseFloat(plugSel.value) || 2.75;
+            if (labScoredBulls.length === 25) {
+              const is50 = labScanMode === 'BR50';
+              labScoredBulls.forEach(function (b) {
+                const sc = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, labPlugRadius);
+                b.score = sc.score; b.isX = sc.isX;
+              });
+            }
+            renderLabResults();
+          });
+        }
 
         const distSel = document.getElementById('labGrpDist');
         if (distSel) distSel.addEventListener('change', function () { labGrpDist = distSel.value; renderLabResults(); });
         const calSel = document.getElementById('labGrpCal');
         if (calSel) calSel.addEventListener('change', function () { labGrpCal = calSel.value; autoPickLabGrp(); renderLabResults(); });
 
-        qCanvas.addEventListener('mousedown', function (e) {
-          if (!labSourceCanvas) return;
-          const p = canvasPt(qCanvas, e);
-          let best = -1, bestD = Math.max(40, Math.min(qCanvas.width, qCanvas.height) / 11);
-          labQuadPts.forEach(function (q, i) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bestD) { bestD = d; best = i; } });
-          if (best >= 0) { labDraggingCorner = best; e.preventDefault(); }
-        });
-        qCanvas.addEventListener('mousemove', function (e) {
-          if (labDraggingCorner < 0 || !labSourceCanvas) return;
-          const p = canvasPt(qCanvas, e);
-          labQuadPts[labDraggingCorner].x = Math.max(0, Math.min(qCanvas.width, p.x));
-          labQuadPts[labDraggingCorner].y = Math.max(0, Math.min(qCanvas.height, p.y));
-          drawLabQuad();
-        });
-        window.addEventListener('mouseup', function () { labDraggingCorner = -1; labDraggingGrpHandle = null; });
-        qCanvas.addEventListener('touchstart', function (e) {
-          if (!labSourceCanvas) return;
-          const p = canvasPt(qCanvas, e);
-          let best = -1, bestD = Math.max(44, Math.min(qCanvas.width, qCanvas.height) / 10);
-          labQuadPts.forEach(function (q, i) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bestD) { bestD = d; best = i; } });
-          if (best >= 0) { labDraggingCorner = best; e.preventDefault(); }
-        }, { passive: false });
-        qCanvas.addEventListener('touchmove', function (e) {
-          if (labDraggingCorner < 0 || !labSourceCanvas) return;
-          e.preventDefault();
-          const p = canvasPt(qCanvas, e);
-          labQuadPts[labDraggingCorner].x = Math.max(0, Math.min(qCanvas.width, p.x));
-          labQuadPts[labDraggingCorner].y = Math.max(0, Math.min(qCanvas.height, p.y));
-          drawLabQuad();
-        }, { passive: false });
-        qCanvas.addEventListener('touchend', function () { labDraggingCorner = -1; });
-
         document.getElementById('inpLabPhoto').addEventListener('change', function (e) {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
+          const objUrl = URL.createObjectURL(f);
           const img = new Image();
           img.onload = function () {
+            URL.revokeObjectURL(objUrl);
             labUserPhoto = true;
-            const maxD = 2000;
+            const maxD = 2200;
             let w = img.width, h = img.height;
             if (Math.max(w, h) > maxD) { const sc = maxD / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
             const cv = document.createElement('canvas');
             cv.width = w; cv.height = h;
             cv.getContext('2d').drawImage(img, 0, 0, w, h);
-            labSourceCanvas = cv;
-            labQuadPts = TEngine.autoDetectQuad(cv, labScanMode);
-            drawLabQuad();
-            showToast('Photo loaded! Check the 4 orange corners and tap Flatten & Score.', false);
+            setLabSource(cv);
+            showToast('Gallery photo loaded! Drag/pinch target inside the fixed frame (Rotate 90° until Bull 1 is at TL), then tap Score.', false);
           };
-          img.src = URL.createObjectURL(f);
+          img.src = objUrl;
+          e.target.value = '';
         });
 
         document.getElementById('btnLabRotate').addEventListener('click', function () {
@@ -3030,59 +3144,45 @@
           rot.width = labSourceCanvas.height; rot.height = labSourceCanvas.width;
           const rctx = rot.getContext('2d');
           rctx.translate(rot.width, 0); rctx.rotate(Math.PI / 2); rctx.drawImage(labSourceCanvas, 0, 0);
-          labSourceCanvas = rot;
-          labQuadPts = TEngine.autoDetectQuad(rot, labScanMode);
-          drawLabQuad();
+          setLabSource(rot);
+        });
+        document.getElementById('btnLabAutoFit').addEventListener('click', function () {
+          if (labSourceCanvas) setLabSource(labSourceCanvas);
         });
 
         document.getElementById('btnLabDemoCard').addEventListener('click', function () {
           labUserPhoto = false;
           const flat = document.createElement('canvas');
           if (labScanMode === 'GROUPING') TEngine.renderGroupingPortraitA4(flat, 5.0, true);
-          else TEngine.renderBenchrestPortraitA4(flat, 5.0, true);
+          else TEngine.renderBenchrestOriginalA4(flat, 5.0, true);
           const bench = document.createElement('canvas');
-          bench.width = 1120; bench.height = 1560;
+          bench.width = flat.width + 120; bench.height = flat.height + 120;
           const bctx = bench.getContext('2d');
-          bctx.fillStyle = '#191d24'; bctx.fillRect(0, 0, bench.width, bench.height);
-          const px = 50, py = 55, dw = bench.width - 100, dh = bench.height - 110;
-          bctx.drawImage(flat, px, py, dw, dh);
-          labSourceCanvas = bench;
-          if (labScanMode === 'GROUPING') {
-            labQuadPts = [
-              { x: px + dw * (16.0 / 210.0), y: py + dh * (26.0 / 297.0) },
-              { x: px + dw * (194.0 / 210.0), y: py + dh * (26.0 / 297.0) },
-              { x: px + dw * (194.0 / 210.0), y: py + dh * (254.0 / 297.0) },
-              { x: px + dw * (16.0 / 210.0), y: py + dh * (254.0 / 297.0) }
-            ];
-          } else {
-            labQuadPts = [
-              { x: px + dw * (5.045 / 210.0), y: py + dh * (26.545 / 297.0) },
-              { x: px + dw * (204.955 / 210.0), y: py + dh * (26.545 / 297.0) },
-              { x: px + dw * (204.955 / 210.0), y: py + dh * (234.455 / 297.0) },
-              { x: px + dw * (5.045 / 210.0), y: py + dh * (234.455 / 297.0) }
-            ];
-          }
-          drawLabQuad();
+          bctx.fillStyle = '#a44a28'; bctx.fillRect(0, 0, bench.width, bench.height);
+          bctx.drawImage(flat, 60, 60);
+          setLabSource(bench);
           document.getElementById('btnLabScoreNow').click();
         });
 
         document.getElementById('btnLabScoreNow').addEventListener('click', function () {
           if (!labSourceCanvas) return;
           if (labScanMode === 'GROUPING') {
-            const res = TEngine.scoreGroupingFromCanvas(labSourceCanvas, labQuadPts, parseFloat(labGrpCal) || 5.5);
+            const ext = TEngine.extractFixedFrameRegion(labSourceCanvas, labViewState, labFrameRect, TEngine.GRP_FRAME_W_MM, TEngine.GRP_FRAME_H_MM);
+            const res = TEngine.scoreGroupingExtracted(ext, parseFloat(labGrpCal) || 5.5);
             labGrpWarpedCanvas = res.canvas; labGrpBulls = res.bulls;
             autoPickLabGrp(); renderLabResults();
             showToast('Measured all 4 grouping bulls! Smallest valid 5-shot group auto-selected.', false);
           } else {
             const is50 = labScanMode === 'BR50';
-            const res = TEngine.scoreBenchrestFromCanvas(labSourceCanvas, labQuadPts, is50);
+            const ext = TEngine.extractFixedFrameRegion(labSourceCanvas, labViewState, labFrameRect, TEngine.ORIG_BR_W_MM, TEngine.ORIG_BR_H_MM);
+            const res = TEngine.scoreBenchrestExtracted(ext, is50, labPlugRadius);
             labWarpedCanvas = res.canvas; labScoredBulls = res.bulls; labSelectedBullIdx = 0;
             renderLabResults();
-            showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! Switch 25m/50m above anytime.', false);
+            showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! Tap any bull below to inspect.', false);
           }
         });
 
-        document.getElementById('labLoupeCanvas').addEventListener('mousedown', function (e) {
+        function handleLabLoupePt(e, isStart) {
           const lc = document.getElementById('labLoupeCanvas');
           const p = canvasPt(lc, e);
           if (labScanMode === 'GROUPING') {
@@ -3091,28 +3191,23 @@
             if (sel.isUnshot || !sel.ptA || !sel.ptB) return;
             const hw = 32.0 * TEngine.WARP_PX_PER_MM, sc = lc.width / (hw * 2);
             const gx = (sel.cx - hw) + p.x / sc, gy = (sel.cy - hw) + p.y / sc;
-            labDraggingGrpHandle = Math.hypot(gx - sel.ptA.x, gy - sel.ptA.y) <= Math.hypot(gx - sel.ptB.x, gy - sel.ptB.y) ? 'ptA' : 'ptB';
-            sel[labDraggingGrpHandle] = { x: gx, y: gy };
-            recalcLabGrp(); renderLabResults();
+            if (isStart) labDraggingGrpHandle = Math.hypot(gx - sel.ptA.x, gy - sel.ptA.y) <= Math.hypot(gx - sel.ptB.x, gy - sel.ptB.y) ? 'ptA' : 'ptB';
+            if (labDraggingGrpHandle) { sel[labDraggingGrpHandle] = { x: gx, y: gy }; recalcLabGrp(); renderLabResults(); }
             return;
           }
-          if (!labWarpedCanvas || !labScoredBulls[labSelectedBullIdx]) return;
+          if (!isStart || !labWarpedCanvas || !labScoredBulls[labSelectedBullIdx]) return;
           const b = labScoredBulls[labSelectedBullIdx];
           const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2);
           b.hitX = (b.cxPx - hw) + p.x / sc; b.hitY = (b.cyPx - hw) + p.y / sc; b.hasShot = true;
-          const res = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, true, labScanMode === 'BR50');
+          const res = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, true, labScanMode === 'BR50', labPlugRadius);
           b.score = res.score; b.isX = res.isX;
           renderLabResults();
-        });
-        document.getElementById('labLoupeCanvas').addEventListener('mousemove', function (e) {
-          if (!labDraggingGrpHandle || labScanMode !== 'GROUPING' || !labGrpBulls) return;
-          const lc = document.getElementById('labLoupeCanvas');
-          const p = canvasPt(lc, e);
-          const sel = labGrpBulls[labSelectedGrpId];
-          const hw = 32.0 * TEngine.WARP_PX_PER_MM, sc = lc.width / (hw * 2);
-          sel[labDraggingGrpHandle] = { x: (sel.cx - hw) + p.x / sc, y: (sel.cy - hw) + p.y / sc };
-          recalcLabGrp(); renderLabResults();
-        });
+        }
+        document.getElementById('labLoupeCanvas').addEventListener('mousedown', function (e) { handleLabLoupePt(e, true); });
+        document.getElementById('labLoupeCanvas').addEventListener('mousemove', function (e) { if (labDraggingGrpHandle) handleLabLoupePt(e, false); });
+        window.addEventListener('mouseup', function () { labDraggingGrpHandle = null; });
+        document.getElementById('labLoupeCanvas').addEventListener('touchstart', function (e) { e.preventDefault(); handleLabLoupePt(e, true); }, { passive: false });
+        document.getElementById('labLoupeCanvas').addEventListener('touchmove', function (e) { if (labDraggingGrpHandle) { e.preventDefault(); handleLabLoupePt(e, false); } }, { passive: false });
 
         const btnMiss = document.getElementById('btnLabMarkMiss');
         if (btnMiss) btnMiss.addEventListener('click', function () {
@@ -3133,28 +3228,20 @@
           autoPickLabGrp(); renderLabResults();
         });
 
-        function printPortraitSheet(isGrp) {
+        document.getElementById('btnLabPrintGrp').addEventListener('click', function () {
           const hi = document.createElement('canvas');
-          if (isGrp) TEngine.renderGroupingPortraitA4(hi, 11.811, false);
-          else TEngine.renderBenchrestPortraitA4(hi, 11.811, false);
-          document.getElementById('printTargetArea').innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Official Portrait A4 Target" />';
+          TEngine.renderGroupingPortraitA4(hi, 11.811, false);
+          document.getElementById('printTargetArea').innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Official 5-Shot Grouping A4 Target" />';
           setTimeout(function () { window.print(); }, 120);
-        }
-        function dlPortraitSheet(isGrp) {
+        });
+        document.getElementById('btnLabDlGrp').addEventListener('click', function () {
           const hi = document.createElement('canvas');
-          if (isGrp) TEngine.renderGroupingPortraitA4(hi, 11.811, false);
-          else TEngine.renderBenchrestPortraitA4(hi, 11.811, false);
+          TEngine.renderGroupingPortraitA4(hi, 11.811, false);
           const a = document.createElement('a');
           a.href = hi.toDataURL('image/png');
-          a.download = isGrp
-            ? 'Badger-Air-Sport-Official-5-Shot-Grouping-Portrait-A4-300DPI.png'
-            : 'Badger-Air-Sport-Official-25m-50m-Benchrest-Portrait-A4-300DPI.png';
+          a.download = 'Badger-Air-Sport-Official-5-Shot-Grouping-Portrait-A4-300DPI.png';
           a.click();
-        }
-        document.getElementById('btnLabPrintBr').addEventListener('click', function () { printPortraitSheet(false); });
-        document.getElementById('btnLabDlBr').addEventListener('click', function () { dlPortraitSheet(false); });
-        document.getElementById('btnLabPrintGrp').addEventListener('click', function () { printPortraitSheet(true); });
-        document.getElementById('btnLabDlGrp').addEventListener('click', function () { dlPortraitSheet(true); });
+        });
 
         function renderLabChronyResult(shotsFps) {
           if (!shotsFps || !shotsFps.length) {

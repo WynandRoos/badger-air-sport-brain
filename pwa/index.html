@@ -271,8 +271,55 @@
       display: block;
       width: 100%;
       height: auto;
-      max-height: 520px;
-      cursor: crosshair;
+      max-height: 540px;
+      cursor: grab;
+    }
+    .cam-stage canvas:active { cursor: grabbing; }
+
+    .coach-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      margin-bottom: 10px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.1);
+      color: var(--caution-gold);
+    }
+    .coach-banner.is-active { display: flex; }
+    .coach-banner.is-locked {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--range-emerald);
+    }
+
+    .stage-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 9px;
+      padding: 9px 12px;
+    }
+    .stage-sliders label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--machined-silver);
+      margin-bottom: 4px;
+    }
+    .stage-sliders input[type="range"] {
+      width: 100%;
+      accent-color: var(--badger-ember);
+      min-height: 28px;
     }
 
     /* 25-Bull Grid & Zoom Inspector */
@@ -723,8 +770,19 @@
 
         <div class="grid-2">
           <div class="bay">
-            <h2 id="scanStep1Title">1. Snap or Upload Portrait A4 Target Photo</h2>
-            <p class="bay-desc" id="scanStep1Desc">Select <strong>25m</strong> or <strong>50m</strong> above — switching distance immediately re-scores the card using official Northcliff 25m vs 50m <code>.22</code> plug ring thresholds. Drag the 4 orange corner handles onto the outer corners of the target grid, then tap <strong>Flatten &amp; Score</strong>.</p>
+            <h2 id="scanStep1Title">1. Guided Live Camera or Choose from Gallery</h2>
+            <p class="bay-desc" id="scanStep1Desc">The 4 corner brackets stay <strong>fixed</strong> on screen. Drag with 1 finger to move your target photo, pinch with 2 fingers (or slide Zoom/Tilt) until <strong>Bull 1 (TL)</strong>, <strong>Bull 5 (TR)</strong>, <strong>Bull 21 (BL)</strong>, and <strong>Bull 25 (BR)</strong> sit inside the 4 corner circles, then tap <strong>Score Target</strong>.</p>
+
+            <div id="brScanOpts" class="field-row" style="grid-template-columns:1fr;margin-bottom:10px;">
+              <div class="field">
+                <label for="brPlugSel">Scoring Plug / Hole Gauge</label>
+                <select id="brPlugSel" class="select">
+                  <option value="2.75" selected>.22 Official Club Magnifying Plug (5.50mm &mdash; Match Standard)</option>
+                  <option value="2.45">.22 Visual Paper Hole Edge (4.90mm &mdash; Hand-Scored Practice)</option>
+                  <option value="2.25">.177 Visual Paper Hole Edge (4.50mm &mdash; Hand-Scored Practice)</option>
+                </select>
+              </div>
+            </div>
 
             <div id="grpScanOpts" class="field-row" style="display:none;">
               <div class="field">
@@ -744,22 +802,44 @@
               </div>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-              <label class="btn btn-primary" style="cursor:pointer;">
-                Snap / Choose Target Photo
-                <input type="file" id="inpTargetPhoto" accept="image/*" capture="environment" hidden />
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <button type="button" class="btn btn-primary" id="btnOpenLiveCam">Guided Live Camera</button>
+              <label class="btn" style="cursor:pointer;">
+                Choose from Gallery
+                <input type="file" id="inpTargetPhoto" accept="image/*" hidden />
               </label>
-              <button type="button" class="btn btn-sm" id="btnRotatePhoto">Rotate 90&deg;</button>
-              <button type="button" class="btn btn-sm" id="btnAutoCorners">Auto-Fit Grid</button>
-              <button type="button" class="btn btn-sm" id="btnDemoTarget">Load Demo Shot Card</button>
+              <button type="button" class="btn btn-sm" id="btnDemoTarget">Load Demo Card</button>
             </div>
 
+            <div class="coach-banner" id="liveCamBar">
+              <span id="liveCamCoachMsg">Align all 4 corner bulls inside the corner brackets...</span>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnCaptureLiveFrame">Capture &amp; Score Now</button>
+                <button type="button" class="btn btn-sm" id="btnToggleTorch">Torch / Light</button>
+                <button type="button" class="btn btn-sm" id="btnCloseLiveCam">Close</button>
+              </div>
+            </div>
+
+            <video id="liveCamVideo" playsinline autoplay muted style="display:none;"></video>
             <div class="cam-stage" id="quadStage">
-              <canvas id="quadCanvas" width="630" height="891"></canvas>
+              <canvas id="quadCanvas" width="760" height="640"></canvas>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-              <button type="button" class="btn btn-primary" id="btnRunHomography" style="flex:1 1 auto;">Flatten Perspective &amp; Score Target</button>
+            <div class="stage-sliders" id="stageTransformBar">
+              <div>
+                <label for="rngZoom"><span>Zoom Target</span><span id="lblZoomPct">100%</span></label>
+                <input type="range" id="rngZoom" min="45" max="260" step="1" value="100" />
+              </div>
+              <div>
+                <label for="rngTilt"><span>Fine Tilt</span><span id="lblTiltDeg">0.0&deg;</span></label>
+                <input type="range" id="rngTilt" min="-10" max="10" step="0.2" value="0" />
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button type="button" class="btn btn-sm" id="btnRotatePhoto">Rotate 90&deg; (Bull 1 &rarr; TL)</button>
+              <button type="button" class="btn btn-sm" id="btnAutoCorners">Auto-Center Photo</button>
+              <button type="button" class="btn btn-primary" id="btnRunHomography" style="flex:1 1 200px;">Score Target Inside Fixed Frame</button>
             </div>
           </div>
 
@@ -962,26 +1042,30 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- PANE 4: PRINT OFFICIAL BADGER PORTRAIT A4 TARGETS (BENCH + GROUP) -->
+      <!-- PANE 4: PRINT OFFICIAL BADGER A4 TARGETS (ORIGINAL 25M + GROUP)   -->
       <!-- ================================================================= -->
       <section class="pane" id="panePrint">
         <div class="bay">
-          <h2>Official Badger Air Sport Printable Portrait A4 Targets (100% Scale)</h2>
-          <p class="bay-desc">
-            Both targets are formatted in <strong>true A4 Portrait (210mm &times; 297mm at 300 DPI)</strong> so home and office printers print them right-way-round at 1:1 scale with zero landscape shrinking &mdash; complete with 4 corner camera-lock fiducial markers and the <strong>Badger Airsport</strong> crest.
+          <h2>Official Badger Air Sport Printable A4 Targets (100% Actual Size)</h2>
+          <p class="bay-desc" id="printPaneDesc">
+            The 25m / 50m Benchrest sheet is the <strong>100% untouched original A4 vector target</strong> (exact ring diameters, boxes, and lines) with only the middle sighter emblem replaced by the <strong>Badger Airsport</strong> logo. Print at <strong>Actual Size / 100% Scale</strong>.
           </p>
 
           <div class="mode-pills" id="printTypeBar">
-            <button type="button" class="mode-pill is-active" data-ptype="BENCHREST">1. 25m / 50m Benchrest Target (25 Bulls + Sighters)</button>
+            <button type="button" class="mode-pill is-active" data-ptype="BENCHREST">1. Original 25m / 50m A4 Target (Badger Sighter Logo)</button>
             <button type="button" class="mode-pill" data-ptype="GROUPING">2. 5-Shot Grouping Target (4 Bulls + Sighter)</button>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-            <button type="button" class="btn btn-primary" id="btnPrintA4Sheet">Print Selected Portrait A4 Target (Set Scale = 100%)</button>
-            <button type="button" class="btn" id="btnDownloadA4Png">Download High-Res 300 DPI Target (.png)</button>
+          <div id="printBenchActions" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <a class="btn btn-primary" id="lnkDownloadOrigPdf" href="./Badger-Official-25m-Target.pdf" download="Badger-Official-25m-Target.pdf">Download Original A4 Target PDF (100% Scale)</a>
+            <a class="btn" id="lnkOpenOrigPdf" href="./Badger-Official-25m-Target.pdf" target="_blank" rel="noopener">Open &amp; Print Original PDF</a>
+          </div>
+          <div id="printGrpActions" style="display:none;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <button type="button" class="btn btn-primary" id="btnPrintA4Sheet">Print Grouping A4 Target (Set Scale = 100%)</button>
+            <button type="button" class="btn" id="btnDownloadA4Png">Download High-Res 300 DPI Grouping Target (.png)</button>
           </div>
           <div class="cam-stage" style="padding:10px;">
-            <canvas id="a4PreviewCanvas" width="840" height="1188" style="max-width:520px;max-height:740px;"></canvas>
+            <canvas id="a4PreviewCanvas" width="1188" height="840" style="max-width:740px;max-height:740px;"></canvas>
           </div>
         </div>
       </section>
@@ -1021,18 +1105,20 @@
       let localLogs = safeLoadLocal('bas_ts_practice_logs', []);
       let liveWeather = null;
 
-      // Target Scanner State
+      // Target Scanner State (Fixed-Frame Pan / Pinch-Zoom / Tilt + Guided Live Camera)
       let scanMode = 'BR25'; // 'BR25' | 'BR50' | 'GROUPING'
       let printTargetType = 'BENCHREST'; // 'BENCHREST' | 'GROUPING'
       let userLoadedCustomPhoto = false;
       let sourceImgCanvas = null;
-      let quadPts = [
-        { x: 15, y: 80 },
-        { x: 615, y: 80 },
-        { x: 615, y: 703 },
-        { x: 15, y: 703 }
-      ];
-      let draggingCorner = -1;
+      let viewState = { cx: 380, cy: 320, scale: 1.0, rotDeg: 0 };
+      let baseAutoScale = 1.0;
+      let frameRect = { x: 52, y: 46, w: 656, h: 548 };
+      let liveCamStream = null;
+      let liveCamRaf = 0;
+      let liveCoachState = null;
+      let livePrevLums = null;
+      let liveLastAnalyzeMs = 0;
+      let liveTorchOn = false;
       let warpedCanvas = null;
       let scoredBulls = []; // 25 items for BR25 / BR50
       let selectedBullIdx = 0;
@@ -1376,118 +1462,189 @@
       }
 
       // =====================================================================
-      // 1. PHONE A4 TARGET SCANNER — 25M / 50M BENCHREST & 5-SHOT GROUPING
+      // 1. PHONE A4 TARGET SCANNER — FIXED FRAME + GUIDED LIVE CAMERA
       // =====================================================================
       const quadCanvas = document.getElementById('quadCanvas');
       const quadCtx = quadCanvas.getContext('2d');
+      const liveVideo = document.getElementById('liveCamVideo');
+
+      function currentPlugRadius() {
+        return parseFloat((document.getElementById('brPlugSel') || {}).value) || 2.75;
+      }
+
+      function updateStageGeometry() {
+        if (scanMode === 'GROUPING') {
+          quadCanvas.width = 620;
+          quadCanvas.height = 760;
+        } else {
+          quadCanvas.width = 760;
+          quadCanvas.height = 640;
+        }
+        frameRect = Engine.computeFixedFrameRect(quadCanvas.width, quadCanvas.height, scanMode);
+      }
+
+      function syncSlidersFromView() {
+        const pct = Math.max(45, Math.min(260, Math.round((viewState.scale / Math.max(0.01, baseAutoScale)) * 100)));
+        const deg = Math.max(-10, Math.min(10, Math.round((viewState.rotDeg || 0) * 5) / 5));
+        document.getElementById('rngZoom').value = String(pct);
+        document.getElementById('lblZoomPct').textContent = pct + '%';
+        document.getElementById('rngTilt').value = String(deg);
+        document.getElementById('lblTiltDeg').textContent = (deg > 0 ? '+' : '') + deg.toFixed(1) + '°';
+      }
+
+      function drawQuadOverlay() {
+        if (liveCamStream) return;
+        Engine.drawFixedFrameStage(quadCtx, quadCanvas.width, quadCanvas.height, sourceImgCanvas, viewState, frameRect, scanMode, null);
+      }
 
       function setSourceCanvas(cv) {
+        stopLiveCamera();
         sourceImgCanvas = cv;
-        quadCanvas.width = cv.width;
-        quadCanvas.height = cv.height;
-        quadPts = Engine.autoDetectQuad(cv, scanMode);
+        updateStageGeometry();
+        viewState = Engine.autoFitTransform(cv, frameRect, scanMode);
+        baseAutoScale = viewState.scale || 1.0;
+        syncSlidersFromView();
         drawQuadOverlay();
       }
 
       function seedDefaultScannerSheet() {
         const initSheet = document.createElement('canvas');
-        if (scanMode === 'GROUPING') Engine.renderGroupingPortraitA4(initSheet, 3.0, false);
-        else Engine.renderBenchrestPortraitA4(initSheet, 3.0, false);
+        if (scanMode === 'GROUPING') Engine.renderGroupingPortraitA4(initSheet, 3.2, false);
+        else Engine.renderBenchrestOriginalA4(initSheet, 3.2, false);
         setSourceCanvas(initSheet);
-      }
-
-      function bilerpQuad(u, v) {
-        const topX = quadPts[0].x + (quadPts[1].x - quadPts[0].x) * u;
-        const topY = quadPts[0].y + (quadPts[1].y - quadPts[0].y) * u;
-        const botX = quadPts[3].x + (quadPts[2].x - quadPts[3].x) * u;
-        const botY = quadPts[3].y + (quadPts[2].y - quadPts[3].y) * u;
-        return { x: topX + (botX - topX) * v, y: topY + (botY - topY) * v };
-      }
-
-      function drawQuadOverlay() {
-        if (!sourceImgCanvas) return;
-        const w = quadCanvas.width, h = quadCanvas.height;
-        quadCtx.clearRect(0, 0, w, h);
-        quadCtx.drawImage(sourceImgCanvas, 0, 0);
-
-        quadCtx.save();
-        quadCtx.strokeStyle = '#f07d26';
-        quadCtx.lineWidth = Math.max(3, w / 220);
-        quadCtx.beginPath();
-        quadCtx.moveTo(quadPts[0].x, quadPts[0].y);
-        quadCtx.lineTo(quadPts[1].x, quadPts[1].y);
-        quadCtx.lineTo(quadPts[2].x, quadPts[2].y);
-        quadCtx.lineTo(quadPts[3].x, quadPts[3].y);
-        quadCtx.closePath();
-        quadCtx.stroke();
-
-        quadCtx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
-        quadCtx.lineWidth = Math.max(1.5, w / 460);
-        if (scanMode === 'GROUPING') {
-          GRP_BULL_SPECS.forEach(function (g) {
-            const c = bilerpQuad(g.wxMm / GRP_FRAME_W_MM, g.wyMm / GRP_FRAME_H_MM);
-            const rApprox = Math.hypot(quadPts[1].x - quadPts[0].x, quadPts[1].y - quadPts[0].y) * (30.48 / GRP_FRAME_W_MM);
-            quadCtx.beginPath(); quadCtx.arc(c.x, c.y, rApprox, 0, Math.PI * 2); quadCtx.stroke();
-          });
-        } else {
-          for (let i = 1; i < 5; i++) {
-            const t = i / 5;
-            const pT = bilerpQuad(t, 0), pB = bilerpQuad(t, 1);
-            quadCtx.beginPath(); quadCtx.moveTo(pT.x, pT.y); quadCtx.lineTo(pB.x, pB.y); quadCtx.stroke();
-            const pL = bilerpQuad(0, t), pR = bilerpQuad(1, t);
-            quadCtx.beginPath(); quadCtx.moveTo(pL.x, pL.y); quadCtx.lineTo(pR.x, pR.y); quadCtx.stroke();
-          }
-        }
-
-        const labels = ['TL', 'TR', 'BR', 'BL'];
-        const rHandle = Math.max(14, Math.min(w, h) / 38);
-        quadPts.forEach(function (pt, idx) {
-          quadCtx.fillStyle = '#f07d26';
-          quadCtx.beginPath(); quadCtx.arc(pt.x, pt.y, rHandle, 0, Math.PI * 2); quadCtx.fill();
-          quadCtx.fillStyle = '#0e1014';
-          quadCtx.font = 'bold ' + Math.max(11, Math.round(rHandle * 0.72)) + 'px sans-serif';
-          quadCtx.textAlign = 'center';
-          quadCtx.textBaseline = 'middle';
-          quadCtx.fillText(labels[idx], pt.x, pt.y);
-        });
-        quadCtx.restore();
       }
 
       function canvasCoordsFromEvent(canvas, e) {
         const rect = canvas.getBoundingClientRect();
         const touch = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e);
         return {
-          x: ((touch.clientX - rect.left) / rect.width) * canvas.width,
-          y: ((touch.clientY - rect.top) / rect.height) * canvas.height
+          x: ((touch.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+          y: ((touch.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height
         };
       }
 
-      function onQuadDown(e) {
-        if (!sourceImgCanvas) return;
-        const p = canvasCoordsFromEvent(quadCanvas, e);
-        let bestIdx = -1, bestDist = Math.max(40, Math.min(quadCanvas.width, quadCanvas.height) / 11);
-        quadPts.forEach(function (q, i) {
-          const d = Math.hypot(q.x - p.x, q.y - p.y);
-          if (d < bestDist) { bestDist = d; bestIdx = i; }
-        });
-        if (bestIdx >= 0) { draggingCorner = bestIdx; e.preventDefault(); }
-      }
-      function onQuadMove(e) {
-        if (draggingCorner < 0 || !sourceImgCanvas) return;
-        e.preventDefault();
-        const p = canvasCoordsFromEvent(quadCanvas, e);
-        quadPts[draggingCorner].x = Math.max(0, Math.min(quadCanvas.width, p.x));
-        quadPts[draggingCorner].y = Math.max(0, Math.min(quadCanvas.height, p.y));
-        drawQuadOverlay();
-      }
-      function onQuadUp() { draggingCorner = -1; }
+      Engine.bindStageGestures(
+        quadCanvas,
+        function () { return { viewState: viewState, liveActive: Boolean(liveCamStream) }; },
+        function () { syncSlidersFromView(); drawQuadOverlay(); }
+      );
 
-      quadCanvas.addEventListener('mousedown', onQuadDown);
-      window.addEventListener('mousemove', onQuadMove);
-      window.addEventListener('mouseup', onQuadUp);
-      quadCanvas.addEventListener('touchstart', onQuadDown, { passive: false });
-      quadCanvas.addEventListener('touchmove', onQuadMove, { passive: false });
-      quadCanvas.addEventListener('touchend', onQuadUp);
+      document.getElementById('rngZoom').addEventListener('input', function (e) {
+        const pct = Number(e.target.value) || 100;
+        const targetScale = baseAutoScale * (pct / 100);
+        const fCx = frameRect.x + frameRect.w * 0.5, fCy = frameRect.y + frameRect.h * 0.5;
+        const ratio = targetScale / Math.max(0.01, viewState.scale);
+        viewState.cx = fCx + (viewState.cx - fCx) * ratio;
+        viewState.cy = fCy + (viewState.cy - fCy) * ratio;
+        viewState.scale = targetScale;
+        document.getElementById('lblZoomPct').textContent = pct + '%';
+        drawQuadOverlay();
+      });
+
+      document.getElementById('rngTilt').addEventListener('input', function (e) {
+        const deg = parseFloat(e.target.value) || 0;
+        viewState.rotDeg = deg;
+        document.getElementById('lblTiltDeg').textContent = (deg > 0 ? '+' : '') + deg.toFixed(1) + '°';
+        drawQuadOverlay();
+      });
+
+      function stopLiveCamera() {
+        if (liveCamRaf) { cancelAnimationFrame(liveCamRaf); liveCamRaf = 0; }
+        if (liveCamStream) {
+          liveCamStream.getTracks().forEach(function (t) { try { t.stop(); } catch (_e) {} });
+          liveCamStream = null;
+        }
+        liveTorchOn = false;
+        liveCoachState = null;
+        livePrevLums = null;
+        document.getElementById('liveCamBar').className = 'coach-banner';
+        document.getElementById('stageTransformBar').style.display = 'grid';
+      }
+
+      function renderLiveCamLoop(nowMs) {
+        if (!liveCamStream) return;
+        const vw = liveVideo.videoWidth || 0, vh = liveVideo.videoHeight || 0;
+        if (vw > 20 && vh > 20) {
+          const coverScale = Math.max(quadCanvas.width / vw, quadCanvas.height / vh);
+          const liveVs = { cx: quadCanvas.width * 0.5, cy: quadCanvas.height * 0.5, scale: coverScale, rotDeg: 0 };
+          if (nowMs - liveLastAnalyzeMs > 120) {
+            liveLastAnalyzeMs = nowMs;
+            quadCtx.save();
+            quadCtx.translate(liveVs.cx, liveVs.cy);
+            quadCtx.scale(liveVs.scale, liveVs.scale);
+            quadCtx.drawImage(liveVideo, -vw * 0.5, -vh * 0.5, vw, vh);
+            quadCtx.restore();
+            liveCoachState = Engine.analyzeLiveCameraFrame(quadCtx, quadCanvas.width, quadCanvas.height, frameRect, scanMode, livePrevLums);
+            livePrevLums = liveCoachState.nextLums;
+            const bar = document.getElementById('liveCamBar');
+            bar.className = 'coach-banner is-active' + (liveCoachState.allLocked ? ' is-locked' : '');
+            document.getElementById('liveCamCoachMsg').textContent = liveCoachState.message;
+          }
+          Engine.drawFixedFrameStage(quadCtx, quadCanvas.width, quadCanvas.height, liveVideo, liveVs, frameRect, scanMode, liveCoachState);
+        }
+        liveCamRaf = requestAnimationFrame(renderLiveCamLoop);
+      }
+
+      async function startLiveCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Live camera requires HTTPS or mobile Chrome/Safari — use Choose from Gallery instead.', true);
+          return;
+        }
+        try {
+          stopLiveCamera();
+          updateStageGeometry();
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+            audio: false
+          });
+          liveCamStream = stream;
+          liveVideo.srcObject = stream;
+          await liveVideo.play();
+          document.getElementById('liveCamBar').className = 'coach-banner is-active';
+          document.getElementById('stageTransformBar').style.display = 'none';
+          liveCamRaf = requestAnimationFrame(renderLiveCamLoop);
+          notifyParentHeight();
+        } catch (err) {
+          showToast('Camera permission unavailable (' + (err && err.message ? err.message : 'blocked') + '). Tap Choose from Gallery to pick or snap a photo!', true);
+        }
+      }
+
+      document.getElementById('btnOpenLiveCam').addEventListener('click', startLiveCamera);
+      document.getElementById('btnCloseLiveCam').addEventListener('click', function () {
+        stopLiveCamera();
+        drawQuadOverlay();
+      });
+
+      document.getElementById('btnToggleTorch').addEventListener('click', async function () {
+        if (!liveCamStream) return;
+        const track = liveCamStream.getVideoTracks()[0];
+        if (!track || !track.applyConstraints) return;
+        try {
+          liveTorchOn = !liveTorchOn;
+          await track.applyConstraints({ advanced: [{ torch: liveTorchOn }] });
+          showToast(liveTorchOn ? 'Phone Torch / Light turned ON for crisp hole contrast.' : 'Phone Torch turned OFF.', false);
+        } catch (_e) {
+          liveTorchOn = false;
+          showToast('Hardware Torch control is not supported by this browser/lens.', true);
+        }
+      });
+
+      document.getElementById('btnCaptureLiveFrame').addEventListener('click', function () {
+        if (!liveCamStream || !liveVideo.videoWidth) return;
+        const vw = liveVideo.videoWidth, vh = liveVideo.videoHeight;
+        const snap = document.createElement('canvas');
+        snap.width = vw; snap.height = vh;
+        snap.getContext('2d').drawImage(liveVideo, 0, 0, vw, vh);
+        const coverScale = Math.max(quadCanvas.width / vw, quadCanvas.height / vh);
+        stopLiveCamera();
+        userLoadedCustomPhoto = true;
+        sourceImgCanvas = snap;
+        viewState = { cx: quadCanvas.width * 0.5, cy: quadCanvas.height * 0.5, scale: coverScale, rotDeg: 0 };
+        baseAutoScale = coverScale;
+        syncSlidersFromView();
+        drawQuadOverlay();
+        document.getElementById('btnRunHomography').click();
+      });
 
       function recalcGroupingMetrics() {
         if (!grpBulls) return;
@@ -1643,7 +1800,7 @@
         if (b.hasShot) {
           const px = (b.hitX - (b.cxPx - halfWin)) * scaleToLoupe;
           const py = (b.hitY - (b.cyPx - halfWin)) * scaleToLoupe;
-          const pr = PLUG_RADIUS_MM * b.pxPerMm * scaleToLoupe;
+          const pr = currentPlugRadius() * b.pxPerMm * scaleToLoupe;
           lctx.fillStyle = 'rgba(240, 125, 38, 0.28)';
           lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 2.2;
           lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
@@ -1652,12 +1809,28 @@
           'Bull #' + b.bull + ' (' + (scanMode === 'BR50' ? '50m' : '25m') + ') — Scored ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
       }
 
+      function recomputeAllBenchrestScores() {
+        const is50 = scanMode === 'BR50';
+        const pRad = currentPlugRadius();
+        const pTag = pRad <= 2.3 ? '.177' : '.22';
+        document.getElementById('scGaugeVal').textContent = (is50 ? '50m' : '25m') + ' · ' + pTag;
+        if (scoredBulls.length === 25) {
+          scoredBulls.forEach(function (b) {
+            const sc = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, pRad);
+            b.score = sc.score; b.isX = sc.isX;
+          });
+        }
+        renderBullMatrixAndTotals();
+        renderLoupe();
+      }
+
       function syncScannerModeUI() {
         const isGrp = scanMode === 'GROUPING';
         const is50 = scanMode === 'BR50';
         document.querySelectorAll('#scanModeBar .mode-pill').forEach(function (b) {
           b.classList.toggle('is-active', b.getAttribute('data-mode') === scanMode);
         });
+        document.getElementById('brScanOpts').style.display = isGrp ? 'none' : 'grid';
         document.getElementById('grpScanOpts').style.display = isGrp ? 'grid' : 'none';
         document.getElementById('bullMatrix').style.display = isGrp ? 'none' : 'grid';
         document.getElementById('grpBullMatrix').style.display = isGrp ? 'grid' : 'none';
@@ -1666,8 +1839,8 @@
 
         if (isGrp) {
           document.getElementById('scanStep1Desc').innerHTML =
-            'Drag the 4 orange corner handles onto the <strong>4 corner fiducial L-markers</strong> surrounding the 4 scoring bulls on your Badger Portrait Grouping sheet, then tap <strong>Flatten &amp; Measure Groups</strong>.';
-          document.getElementById('btnRunHomography').textContent = 'Flatten Perspective & Measure 5-Shot Groups (CTC)';
+            'The 4 corner brackets stay <strong>fixed</strong> on screen. Drag with 1 finger and pinch with 2 fingers until the <strong>4 grouping bulls</strong> align inside the cyan circles, then tap <strong>Measure 5-Shot Groups</strong>.';
+          document.getElementById('btnRunHomography').textContent = 'Measure 5-Shot Groups Inside Fixed Frame';
           document.getElementById('scKpi1Lbl').textContent = 'Smallest Group';
           document.getElementById('scKpi2Lbl').textContent = 'Angular Size';
           document.getElementById('scKpi3Lbl').textContent = 'Winning Bull';
@@ -1678,27 +1851,17 @@
         } else {
           document.getElementById('grpShortWarn').style.display = 'none';
           document.getElementById('scanStep1Desc').innerHTML =
-            'Currently scoring at <strong>' + (is50 ? '50m (EST_50_300 rules)' : '25m (WRABF rules)') +
-            '</strong> with a <code>.22</code> (<code>5.5mm</code>) plug. Drag the 4 orange handles onto the outer corners of the 5&times;5 bull grid, then tap <strong>Flatten &amp; Score</strong>.';
+            'The 4 corner brackets stay <strong>fixed</strong> on screen. Drag with 1 finger to pan and pinch with 2 fingers (or use Rotate 90&deg; / Zoom) until <strong>Bull 1 (TL)</strong>, <strong>Bull 5 (TR)</strong>, <strong>Bull 21 (BL)</strong>, and <strong>Bull 25 (BR)</strong> sit inside the 4 corner circles.';
           document.getElementById('btnRunHomography').textContent =
-            'Flatten Perspective & Score 25 Bulls (' + (is50 ? '50m' : '25m') + ' .22 Plug)';
+            'Score 25 Bulls Inside Fixed Frame (' + (is50 ? '50m' : '25m') + ')';
           document.getElementById('scKpi1Lbl').textContent = (is50 ? '50m' : '25m') + ' Card Total';
           document.getElementById('scKpi2Lbl').textContent = 'Center Xs';
           document.getElementById('scKpi3Lbl').textContent = 'First Miss';
           document.getElementById('scKpi4Lbl').textContent = 'Distance & Plug';
-          document.getElementById('scGaugeVal').textContent = (is50 ? '50m' : '25m') + ' · .22';
           document.getElementById('loupeHelp').innerHTML =
-            'Tap anywhere inside the zoomed bull image on the left to move the orange <strong>.22 (5.50mm)</strong> plug' +
+            'Tap anywhere inside the zoomed bull on the left to fine-tune the orange plug' +
             (is50 ? ' (cyan dashed circle = 50m 10-ring).' : ' (outward 10-ring wipeout = 10X).');
-
-          if (scoredBulls.length === 25) {
-            scoredBulls.forEach(function (b) {
-              const sc = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50);
-              b.score = sc.score; b.isX = sc.isX;
-            });
-          }
-          renderBullMatrixAndTotals();
-          renderLoupe();
+          recomputeAllBenchrestScores();
         }
       }
 
@@ -1709,16 +1872,20 @@
         scanMode = btn.getAttribute('data-mode');
         if (prevGrp !== (scanMode === 'GROUPING')) {
           if (!userLoadedCustomPhoto) seedDefaultScannerSheet();
-          else { quadPts = Engine.autoDetectQuad(sourceImgCanvas, scanMode); drawQuadOverlay(); }
+          else setSourceCanvas(sourceImgCanvas);
         }
         syncScannerModeUI();
       });
 
+      document.getElementById('brPlugSel').addEventListener('change', recomputeAllBenchrestScores);
+
       document.getElementById('inpTargetPhoto').addEventListener('change', function (e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        const objUrl = URL.createObjectURL(file);
         const img = new Image();
         img.onload = function () {
+          URL.revokeObjectURL(objUrl);
           userLoadedCustomPhoto = true;
           const maxDim = 2200;
           let w = img.width, h = img.height;
@@ -1727,9 +1894,10 @@
           cv.width = w; cv.height = h;
           cv.getContext('2d').drawImage(img, 0, 0, w, h);
           setSourceCanvas(cv);
-          showToast('Target photo loaded! Check the 4 orange corners (use Rotate 90° if sideways) and tap Flatten & Score.', false);
+          showToast('Gallery photo loaded! Drag/pinch target inside the fixed frame (tap Rotate 90° until Bull 1 is at Top-Left), then tap Score.', false);
         };
-        img.src = URL.createObjectURL(file);
+        img.src = objUrl;
+        e.target.value = '';
       });
 
       document.getElementById('btnRotatePhoto').addEventListener('click', function () {
@@ -1743,15 +1911,15 @@
 
       document.getElementById('btnAutoCorners').addEventListener('click', function () {
         if (!sourceImgCanvas) return;
-        quadPts = Engine.autoDetectQuad(sourceImgCanvas, scanMode);
-        drawQuadOverlay();
+        setSourceCanvas(sourceImgCanvas);
       });
 
       document.getElementById('btnRunHomography').addEventListener('click', function () {
-        if (!sourceImgCanvas) { showToast('Snap or load a target photo first!', true); return; }
+        if (!sourceImgCanvas) { showToast('Open Guided Live Camera or Choose from Gallery first!', true); return; }
         if (scanMode === 'GROUPING') {
           const cal = parseFloat(document.getElementById('grpCalSel').value) || 5.5;
-          const res = Engine.scoreGroupingFromCanvas(sourceImgCanvas, quadPts, cal);
+          const ext = Engine.extractFixedFrameRegion(sourceImgCanvas, viewState, frameRect, GRP_FRAME_W_MM, GRP_FRAME_H_MM);
+          const res = Engine.scoreGroupingExtracted(ext, cal);
           grpWarpedCanvas = res.canvas;
           grpBulls = res.bulls;
           autoPickBestGroupingBull();
@@ -1759,13 +1927,15 @@
           showToast('Measured all 4 grouping bulls! Smallest valid 5-shot group auto-selected.', false);
         } else {
           const is50 = scanMode === 'BR50';
-          const res = Engine.scoreBenchrestFromCanvas(sourceImgCanvas, quadPts, is50);
+          const pRad = currentPlugRadius();
+          const ext = Engine.extractFixedFrameRegion(sourceImgCanvas, viewState, frameRect, Engine.ORIG_BR_W_MM, Engine.ORIG_BR_H_MM);
+          const res = Engine.scoreBenchrestExtracted(ext, is50, pRad);
           warpedCanvas = res.canvas;
           scoredBulls = res.bulls;
           selectedBullIdx = 0;
           renderBullMatrixAndTotals();
           renderLoupe();
-          showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! Switch 25m/50m above anytime or tap a bull to fine-tune.', false);
+          showToast('Scored all 25 bulls at ' + (is50 ? '50m' : '25m') + '! Tap any bull below to inspect or fine-tune in the zoom loupe.', false);
         }
       });
 
@@ -1782,7 +1952,7 @@
         autoPickBestGroupingBull(); renderGroupingUI();
       });
 
-      document.getElementById('loupeCanvas').addEventListener('mousedown', function (e) {
+      function handleLoupePointer(e, isStart) {
         const lc = document.getElementById('loupeCanvas');
         const p = canvasCoordsFromEvent(lc, e);
         if (scanMode === 'GROUPING') {
@@ -1791,31 +1961,32 @@
           if (sel.isUnshot || !sel.ptA || !sel.ptB) return;
           const hw = 32.0 * WARP_PX_PER_MM, sc = lc.width / (hw * 2);
           const gx = (sel.cx - hw) + p.x / sc, gy = (sel.cy - hw) + p.y / sc;
-          draggingGrpHandle = Math.hypot(gx - sel.ptA.x, gy - sel.ptA.y) <= Math.hypot(gx - sel.ptB.x, gy - sel.ptB.y) ? 'ptA' : 'ptB';
-          sel[draggingGrpHandle] = { x: gx, y: gy };
-          recalcGroupingMetrics(); renderGroupingUI();
+          if (isStart) {
+            draggingGrpHandle = Math.hypot(gx - sel.ptA.x, gy - sel.ptA.y) <= Math.hypot(gx - sel.ptB.x, gy - sel.ptB.y) ? 'ptA' : 'ptB';
+          }
+          if (draggingGrpHandle) {
+            sel[draggingGrpHandle] = { x: gx, y: gy };
+            recalcGroupingMetrics(); renderGroupingUI();
+          }
           return;
         }
-        if (!warpedCanvas || !scoredBulls[selectedBullIdx]) return;
+        if (!isStart || !warpedCanvas || !scoredBulls[selectedBullIdx]) return;
         const b = scoredBulls[selectedBullIdx];
         const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2);
         b.hitX = (b.cxPx - hw) + p.x / sc;
         b.hitY = (b.cyPx - hw) + p.y / sc;
         b.hasShot = true;
-        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxPerMm, b.hitX, b.hitY, true, scanMode === 'BR50');
+        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, true, scanMode === 'BR50', currentPlugRadius());
         b.score = res.score; b.isX = res.isX;
         renderBullMatrixAndTotals(); renderLoupe();
-      });
-      window.addEventListener('mousemove', function (e) {
-        if (!draggingGrpHandle || scanMode !== 'GROUPING' || !grpBulls) return;
-        const lc = document.getElementById('loupeCanvas');
-        const p = canvasCoordsFromEvent(lc, e);
-        const sel = grpBulls[selectedGrpBullId];
-        const hw = 32.0 * WARP_PX_PER_MM, sc = lc.width / (hw * 2);
-        sel[draggingGrpHandle] = { x: (sel.cx - hw) + p.x / sc, y: (sel.cy - hw) + p.y / sc };
-        recalcGroupingMetrics(); renderGroupingUI();
-      });
+      }
+
+      document.getElementById('loupeCanvas').addEventListener('mousedown', function (e) { handleLoupePointer(e, true); });
+      window.addEventListener('mousemove', function (e) { if (draggingGrpHandle) handleLoupePointer(e, false); });
       window.addEventListener('mouseup', function () { draggingGrpHandle = null; });
+      document.getElementById('loupeCanvas').addEventListener('touchstart', function (e) { e.preventDefault(); handleLoupePointer(e, true); }, { passive: false });
+      document.getElementById('loupeCanvas').addEventListener('touchmove', function (e) { if (draggingGrpHandle) { e.preventDefault(); handleLoupePointer(e, false); } }, { passive: false });
+      document.getElementById('loupeCanvas').addEventListener('touchend', function () { draggingGrpHandle = null; });
 
       document.getElementById('btnMarkMiss').addEventListener('click', function () {
         if (!scoredBulls[selectedBullIdx]) return;
@@ -1826,8 +1997,11 @@
       function refreshPrintPreview() {
         const pv = document.getElementById('a4PreviewCanvas');
         if (!pv) return;
-        if (printTargetType === 'GROUPING') Engine.renderGroupingPortraitA4(pv, 4.0, false);
-        else Engine.renderBenchrestPortraitA4(pv, 4.0, false);
+        const isGrp = printTargetType === 'GROUPING';
+        document.getElementById('printBenchActions').style.display = isGrp ? 'none' : 'flex';
+        document.getElementById('printGrpActions').style.display = isGrp ? 'flex' : 'none';
+        if (isGrp) Engine.renderGroupingPortraitA4(pv, 4.0, false);
+        else Engine.renderBenchrestOriginalA4(pv, 4.0, false);
       }
 
       document.getElementById('printTypeBar').addEventListener('click', function (e) {
@@ -1844,54 +2018,33 @@
         userLoadedCustomPhoto = false;
         const flat = document.createElement('canvas');
         if (scanMode === 'GROUPING') Engine.renderGroupingPortraitA4(flat, 5.0, true);
-        else Engine.renderBenchrestPortraitA4(flat, 5.0, true);
+        else Engine.renderBenchrestOriginalA4(flat, 5.0, true);
 
         const bench = document.createElement('canvas');
-        bench.width = 1120; bench.height = 1560;
+        bench.width = flat.width + 120;
+        bench.height = flat.height + 120;
         const bctx = bench.getContext('2d');
-        bctx.fillStyle = '#191d24'; bctx.fillRect(0, 0, bench.width, bench.height);
-        const padX = 50, padY = 55, drawW = bench.width - 100, drawH = bench.height - 110;
-        bctx.drawImage(flat, padX, padY, drawW, drawH);
+        bctx.fillStyle = '#a44a28';
+        bctx.fillRect(0, 0, bench.width, bench.height);
+        bctx.drawImage(flat, 60, 60);
 
-        sourceImgCanvas = bench;
-        quadCanvas.width = bench.width; quadCanvas.height = bench.height;
-        if (scanMode === 'GROUPING') {
-          quadPts = [
-            { x: padX + drawW * (16.0 / 210.0), y: padY + drawH * (26.0 / 297.0) },
-            { x: padX + drawW * (194.0 / 210.0), y: padY + drawH * (26.0 / 297.0) },
-            { x: padX + drawW * (194.0 / 210.0), y: padY + drawH * (254.0 / 297.0) },
-            { x: padX + drawW * (16.0 / 210.0), y: padY + drawH * (254.0 / 297.0) }
-          ];
-        } else {
-          quadPts = [
-            { x: padX + drawW * (5.045 / 210.0), y: padY + drawH * (26.545 / 297.0) },
-            { x: padX + drawW * (204.955 / 210.0), y: padY + drawH * (26.545 / 297.0) },
-            { x: padX + drawW * (204.955 / 210.0), y: padY + drawH * (234.455 / 297.0) },
-            { x: padX + drawW * (5.045 / 210.0), y: padY + drawH * (234.455 / 297.0) }
-          ];
-        }
-        drawQuadOverlay();
+        setSourceCanvas(bench);
         document.getElementById('btnRunHomography').click();
       });
 
       document.getElementById('btnPrintA4Sheet').addEventListener('click', function () {
         const hi = document.createElement('canvas');
-        if (printTargetType === 'GROUPING') Engine.renderGroupingPortraitA4(hi, 11.811, false);
-        else Engine.renderBenchrestPortraitA4(hi, 11.811, false);
-        document.getElementById('printTargetArea').innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Official Portrait A4 Target" />';
+        Engine.renderGroupingPortraitA4(hi, 11.811, false);
+        document.getElementById('printTargetArea').innerHTML = '<img src="' + hi.toDataURL('image/png') + '" alt="Badger Official 5-Shot Grouping A4 Target" />';
         setTimeout(function () { window.print(); }, 120);
       });
 
       document.getElementById('btnDownloadA4Png').addEventListener('click', function () {
         const hi = document.createElement('canvas');
-        const isGrp = printTargetType === 'GROUPING';
-        if (isGrp) Engine.renderGroupingPortraitA4(hi, 11.811, false);
-        else Engine.renderBenchrestPortraitA4(hi, 11.811, false);
+        Engine.renderGroupingPortraitA4(hi, 11.811, false);
         const a = document.createElement('a');
         a.href = hi.toDataURL('image/png');
-        a.download = isGrp
-          ? 'Badger-Air-Sport-Official-5-Shot-Grouping-Portrait-A4-300DPI.png'
-          : 'Badger-Air-Sport-Official-25m-50m-Benchrest-Portrait-A4-300DPI.png';
+        a.download = 'Badger-Air-Sport-Official-5-Shot-Grouping-Portrait-A4-300DPI.png';
         a.click();
       });
 
