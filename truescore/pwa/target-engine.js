@@ -725,40 +725,91 @@
     return { canvas: extracted.canvas, bulls: bulls };
   }
 
-  // Real-time 10fps Live Camera Coach: checks 4 corner cells, brightness, glare & motion!
+  // Real-time Live Camera Coach + Concentric Bull-Ring Auto-Shutter Detector!
   function analyzeLiveCameraFrame(ctx, sW, sH, frameRect, scanMode, prevLums) {
     const img = ctx.getImageData(0, 0, sW, sH).data;
-    const cornerZones = scanMode === 'GROUPING'
-      ? [
-          { u: 40 / 178, v: 36 / 228 },
-          { u: 138 / 178, v: 36 / 228 },
-          { u: 138 / 178, v: 192 / 228 },
-          { u: 40 / 178, v: 192 / 228 }
-        ]
-      : [
-          { u: 0.1, v: 0.1 },
-          { u: 0.9, v: 0.1 },
-          { u: 0.9, v: 0.9 },
-          { u: 0.1, v: 0.9 }
-        ];
+    const isGrp = scanMode === 'GROUPING';
+    let corners = [false, false, false, false];
+    let sharpTotal = 0, sharpCnt = 0;
 
-    const rad = Math.max(8, Math.round(Math.min(frameRect.w, frameRect.h) * 0.085));
-    const corners = cornerZones.map(function (cz) {
-      const cx = Math.round(frameRect.x + frameRect.w * cz.u);
-      const cy = Math.round(frameRect.y + frameRect.h * cz.v);
-      let brightCnt = 0, darkCnt = 0, tot = 0;
-      for (let y = Math.max(0, cy - rad); y <= Math.min(sH - 1, cy + rad); y += 2) {
-        for (let x = Math.max(0, cx - rad); x <= Math.min(sW - 1, cx + rad); x += 2) {
-          const p = (y * sW + x) * 4;
-          const lum = img[p] * 0.299 + img[p + 1] * 0.587 + img[p + 2] * 0.114;
-          tot++;
-          if (lum > 145) brightCnt++;
-          if (lum < 92) darkCnt++;
+    if (isGrp) {
+      const grpZones = [
+        { u: 40 / 178, v: 36 / 228 },
+        { u: 138 / 178, v: 36 / 228 },
+        { u: 138 / 178, v: 192 / 228 },
+        { u: 40 / 178, v: 192 / 228 }
+      ];
+      const rad = Math.max(10, Math.round(Math.min(frameRect.w, frameRect.h) * 0.09));
+      corners = grpZones.map(function (cz) {
+        const cx = Math.round(frameRect.x + frameRect.w * cz.u);
+        const cy = Math.round(frameRect.y + frameRect.h * cz.v);
+        let brightCnt = 0, darkCnt = 0, tot = 0, gradSum = 0;
+        for (let y = Math.max(2, cy - rad); y <= Math.min(sH - 3, cy + rad); y += 2) {
+          for (let x = Math.max(2, cx - rad); x <= Math.min(sW - 3, cx + rad); x += 2) {
+            const p = (y * sW + x) * 4;
+            const lum = img[p] * 0.299 + img[p + 1] * 0.587 + img[p + 2] * 0.114;
+            const lumR = img[p + 8] * 0.299 + img[p + 9] * 0.587 + img[p + 10] * 0.114;
+            gradSum += Math.abs(lum - lumR);
+            tot++;
+            if (lum > 142) brightCnt++;
+            if (lum < 95) darkCnt++;
+          }
         }
+        if (tot > 0) { sharpTotal += (gradSum / tot) * 3.2; sharpCnt++; }
+        return tot > 0 && (brightCnt / tot) > 0.35 && (darkCnt / tot) > 0.04 && (darkCnt / tot) < 0.45;
+      });
+    } else {
+      // Concentric 16-spoke bullseye ring detector around Bull 1 (TL), Bull 5 (TR), Bull 25 (BR), Bull 21 (BL)
+      const pxMm = frameRect.w / ORIG_BR_W_MM;
+      const rIn = 8.5 * pxMm, rMid = 13.0 * pxMm, rOut = 16.5 * pxMm;
+      const maxOff = Math.max(10, Math.round(11.5 * pxMm));
+      const step = Math.max(3, Math.round(pxMm * 1.35));
+      const spokes = [];
+      for (let a = 0; a < 16; a++) {
+        const th = (a * Math.PI) / 8.0;
+        spokes.push([Math.cos(th), Math.sin(th)]);
       }
-      // Corner is locked when white target paper + dark bull ring are both present inside that corner cell!
-      return tot > 0 && (brightCnt / tot) > 0.25 && (darkCnt / tot) > 0.06;
-    });
+      const brZones = [
+        { u: 19.95 / ORIG_BR_W_MM, v: 19.96 / ORIG_BR_H_MM },
+        { u: 187.95 / ORIG_BR_W_MM, v: 19.96 / ORIG_BR_H_MM },
+        { u: 187.95 / ORIG_BR_W_MM, v: 179.96 / ORIG_BR_H_MM },
+        { u: 19.95 / ORIG_BR_W_MM, v: 179.96 / ORIG_BR_H_MM }
+      ];
+      corners = brZones.map(function (bz) {
+        const nomX = Math.round(frameRect.x + frameRect.w * bz.u);
+        const nomY = Math.round(frameRect.y + frameRect.h * bz.v);
+        let bestSym = 0, bestContrast = 0;
+        for (let dy = -maxOff; dy <= maxOff; dy += step) {
+          const cy = nomY + dy;
+          if (cy - rOut < 1 || cy + rOut >= sH - 1) continue;
+          for (let dx = -maxOff; dx <= maxOff; dx += step) {
+            const cx = nomX + dx;
+            if (cx - rOut < 1 || cx + rOut >= sW - 1) continue;
+            let sym = 0, conSum = 0;
+            for (let k = 0; k < 16; k++) {
+              const ca = spokes[k][0], sa = spokes[k][1];
+              const pIn = (Math.round(cy + sa * rIn) * sW + Math.round(cx + ca * rIn)) * 4;
+              const pMd = (Math.round(cy + sa * rMid) * sW + Math.round(cx + ca * rMid)) * 4;
+              const pOt = (Math.round(cy + sa * rOut) * sW + Math.round(cx + ca * rOut)) * 4;
+              const lIn = img[pIn] * 0.299 + img[pIn + 1] * 0.587 + img[pIn + 2] * 0.114;
+              const lMd = img[pMd] * 0.299 + img[pMd + 1] * 0.587 + img[pMd + 2] * 0.114;
+              const lOt = img[pOt] * 0.299 + img[pOt + 1] * 0.587 + img[pOt + 2] * 0.114;
+              const wAvg = (lIn + lOt) * 0.5;
+              const diff = wAvg - lMd;
+              conSum += diff;
+              if (diff > 32 && lIn > 110 && lMd < 128) sym++;
+            }
+            if (sym > bestSym || (sym === bestSym && conSum > bestContrast)) {
+              bestSym = sym;
+              bestContrast = conSum;
+            }
+          }
+        }
+        sharpTotal += bestContrast / 16.0;
+        sharpCnt++;
+        return bestSym >= 11 && (bestContrast / 16.0) >= 38;
+      });
+    }
 
     let lumSum = 0, glareCnt = 0, sampleIdx = 0, motionSum = 0;
     const curLums = new Float32Array(256);
@@ -778,22 +829,23 @@
 
     const avgLum = lumSum / 256;
     const glarePct = (glareCnt / 256) * 100;
-    const motion = prevLums ? motionSum / 256 : 0;
+    const motion = prevLums ? motionSum / 256 : 99;
+    const sharpness = sharpCnt > 0 ? sharpTotal / sharpCnt : 0;
     const lockedCount = corners.filter(Boolean).length;
-    const allLocked = lockedCount === 4 && avgLum >= 85 && glarePct < 22 && motion < 6.5;
+    const allLocked = lockedCount === 4 && avgLum >= 72 && glarePct < 88 && motion < 5.5 && sharpness >= 36;
 
-    let msg = 'Align the 5×5 target bulls inside the 4 corner brackets (' + lockedCount + '/4 corners locked)';
+    let msg = 'Fit the 4 outer corner bulls inside the 4 corner circles (' + lockedCount + '/4 bulls locked)';
     let level = 'warn';
-    if (avgLum < 85) {
-      msg = 'Lighting is dim — tap Torch On or move into brighter light';
-    } else if (glarePct >= 22) {
-      msg = 'Bright glare detected — tilt phone slightly (~5°) to avoid shine';
+    if (avgLum < 72) {
+      msg = 'Lighting is dim — tap Torch / Light or move into brighter light';
+    } else if (glarePct >= 88) {
+      msg = 'Strong reflection washing out rings — tilt phone slightly (~5°)';
     } else if (lockedCount < 4) {
-      msg = 'Fit all 4 outer corner bulls inside the corner brackets (' + lockedCount + '/4 locked)';
-    } else if (motion >= 6.5) {
-      msg = 'Hold steady for a razor-sharp shot...';
+      msg = 'Fit all 4 outer corner bulls inside the corner circles (' + lockedCount + '/4 bulls locked)';
+    } else if (motion >= 5.5) {
+      msg = '4/4 Bulls Found — Hold steady for auto-snap...';
     } else {
-      msg = 'All 4 Corners Locked & Sharp — Tap Capture & Score Now!';
+      msg = 'All 4 Corner Bulls Locked — Hold Steady (Auto-Snapping)...';
       level = 'ok';
     }
 
@@ -804,6 +856,8 @@
       avgLum: avgLum,
       glarePct: glarePct,
       motion: motion,
+      sharpness: sharpness,
+      lockProgress: 0,
       nextLums: curLums,
       message: msg,
       level: level
@@ -924,6 +978,31 @@
       ctx.fillText(c.tag, bx + tw * 0.5, by + 9.5);
       ctx.lineWidth = 4.5;
     });
+
+    // Hands-Free Auto-Shutter Progress Bar + In-Viewfinder Lock Badge
+    if (coachState && coachState.lockProgress > 0.02) {
+      const pct = Math.min(1, coachState.lockProgress);
+      const barH = 6;
+      ctx.fillStyle = 'rgba(14, 16, 20, 0.85)';
+      ctx.fillRect(frameRect.x, frameRect.y - barH - 2, frameRect.w, barH);
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(frameRect.x, frameRect.y - barH - 2, Math.round(frameRect.w * pct), barH);
+
+      const badgeTxt = 'TARGET LOCKED — AUTO-SNAPPING ' + Math.round(pct * 100) + '%';
+      ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const bw = ctx.measureText(badgeTxt).width + 24;
+      const bx = Math.round(frameRect.x + (frameRect.w - bw) * 0.5);
+      const by = Math.round(frameRect.y + 12);
+      ctx.fillStyle = 'rgba(14, 16, 20, 0.92)';
+      ctx.fillRect(bx, by, bw, 28);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(bx, by, bw, 28);
+      ctx.fillStyle = '#34d399';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeTxt, bx + bw * 0.5, by + 14);
+    }
     ctx.restore();
   }
 
