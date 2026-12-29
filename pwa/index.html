@@ -812,9 +812,10 @@
             </div>
 
             <div class="coach-banner" id="liveCamBar">
-              <span id="liveCamCoachMsg">Align all 4 corner bulls inside the corner brackets...</span>
+              <span id="liveCamCoachMsg">Hold phone with both hands — auto-snaps when all 4 corner bulls lock!</span>
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnCaptureLiveFrame">Capture &amp; Score Now</button>
+                <button type="button" class="btn btn-sm" id="btnToggleAutoSnap" style="border-color:var(--range-emerald);color:var(--range-emerald);">Auto-Snap: ON</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnCaptureLiveFrame">Snap Manually</button>
                 <button type="button" class="btn btn-sm" id="btnToggleTorch">Torch / Light</button>
                 <button type="button" class="btn btn-sm" id="btnCloseLiveCam">Close</button>
               </div>
@@ -1119,6 +1120,10 @@
       let livePrevLums = null;
       let liveLastAnalyzeMs = 0;
       let liveTorchOn = false;
+      let liveAutoSnapOn = true;
+      let liveLockHoldMs = 0;
+      let bestBurstCanvas = null;
+      let bestBurstQuality = -1e9;
       let warpedCanvas = null;
       let scoredBulls = []; // 25 items for BR25 / BR50
       let selectedBullIdx = 0;
@@ -1557,8 +1562,30 @@
         liveTorchOn = false;
         liveCoachState = null;
         livePrevLums = null;
+        liveLockHoldMs = 0;
+        bestBurstCanvas = null;
+        bestBurstQuality = -1e9;
         document.getElementById('liveCamBar').className = 'coach-banner';
         document.getElementById('stageTransformBar').style.display = 'grid';
+      }
+
+      function finalizeLiveCapture(capturedCanvas, wasAutoSnap) {
+        const vw = capturedCanvas.width, vh = capturedCanvas.height;
+        const coverScale = Math.max(quadCanvas.width / vw, quadCanvas.height / vh);
+        if (wasAutoSnap && navigator.vibrate) {
+          try { navigator.vibrate(45); } catch (_e) {}
+        }
+        stopLiveCamera();
+        userLoadedCustomPhoto = true;
+        sourceImgCanvas = capturedCanvas;
+        viewState = { cx: quadCanvas.width * 0.5, cy: quadCanvas.height * 0.5, scale: coverScale, rotDeg: 0 };
+        baseAutoScale = coverScale;
+        syncSlidersFromView();
+        drawQuadOverlay();
+        document.getElementById('btnRunHomography').click();
+        if (wasAutoSnap) {
+          showToast('Hands-free Auto-Snap captured the sharpest frame and scored your target!', false);
+        }
       }
 
       function renderLiveCamLoop(nowMs) {
@@ -1567,7 +1594,8 @@
         if (vw > 20 && vh > 20) {
           const coverScale = Math.max(quadCanvas.width / vw, quadCanvas.height / vh);
           const liveVs = { cx: quadCanvas.width * 0.5, cy: quadCanvas.height * 0.5, scale: coverScale, rotDeg: 0 };
-          if (nowMs - liveLastAnalyzeMs > 120) {
+          if (nowMs - liveLastAnalyzeMs > 110) {
+            const dt = liveLastAnalyzeMs > 0 ? Math.min(220, nowMs - liveLastAnalyzeMs) : 110;
             liveLastAnalyzeMs = nowMs;
             quadCtx.save();
             quadCtx.translate(liveVs.cx, liveVs.cy);
@@ -1576,6 +1604,34 @@
             quadCtx.restore();
             liveCoachState = Engine.analyzeLiveCameraFrame(quadCtx, quadCanvas.width, quadCanvas.height, frameRect, scanMode, livePrevLums);
             livePrevLums = liveCoachState.nextLums;
+
+            if (liveAutoSnapOn && liveCoachState.allLocked) {
+              liveLockHoldMs += dt;
+              const qual = (liveCoachState.sharpness || 0) - (liveCoachState.motion || 0) * 4.0;
+              if (!bestBurstCanvas || qual >= bestBurstQuality) {
+                if (!bestBurstCanvas) bestBurstCanvas = document.createElement('canvas');
+                bestBurstCanvas.width = vw;
+                bestBurstCanvas.height = vh;
+                bestBurstCanvas.getContext('2d').drawImage(liveVideo, 0, 0, vw, vh);
+                bestBurstQuality = qual;
+              }
+              liveCoachState.lockProgress = Math.min(1, liveLockHoldMs / 620);
+              liveCoachState.message = 'Hands-Free Auto-Snap (' + Math.round(liveCoachState.lockProgress * 100) + '%) — Hold Steady!';
+              if (liveLockHoldMs >= 620 && bestBurstCanvas) {
+                const chosen = bestBurstCanvas;
+                bestBurstCanvas = null;
+                finalizeLiveCapture(chosen, true);
+                return;
+              }
+            } else {
+              liveLockHoldMs = Math.max(0, liveLockHoldMs - dt * 1.8);
+              if (liveLockHoldMs === 0) { bestBurstCanvas = null; bestBurstQuality = -1e9; }
+              liveCoachState.lockProgress = liveAutoSnapOn ? (liveLockHoldMs / 620) : 0;
+              if (!liveAutoSnapOn && liveCoachState.allLocked) {
+                liveCoachState.message = 'All 4 Corner Bulls Locked — Tap Snap Manually!';
+              }
+            }
+
             const bar = document.getElementById('liveCamBar');
             bar.className = 'coach-banner is-active' + (liveCoachState.allLocked ? ' is-locked' : '');
             document.getElementById('liveCamCoachMsg').textContent = liveCoachState.message;
@@ -1597,6 +1653,10 @@
             video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
             audio: false
           });
+          const trk = stream.getVideoTracks()[0];
+          if (trk && trk.applyConstraints) {
+            trk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+          }
           liveCamStream = stream;
           liveVideo.srcObject = stream;
           await liveVideo.play();
@@ -1613,6 +1673,17 @@
       document.getElementById('btnCloseLiveCam').addEventListener('click', function () {
         stopLiveCamera();
         drawQuadOverlay();
+      });
+
+      document.getElementById('btnToggleAutoSnap').addEventListener('click', function () {
+        liveAutoSnapOn = !liveAutoSnapOn;
+        liveLockHoldMs = 0;
+        bestBurstCanvas = null;
+        bestBurstQuality = -1e9;
+        const btn = document.getElementById('btnToggleAutoSnap');
+        btn.textContent = liveAutoSnapOn ? 'Auto-Snap: ON' : 'Auto-Snap: OFF';
+        btn.style.borderColor = liveAutoSnapOn ? 'var(--range-emerald)' : 'var(--hairline-slate)';
+        btn.style.color = liveAutoSnapOn ? 'var(--range-emerald)' : 'var(--engraved-slate)';
       });
 
       document.getElementById('btnToggleTorch').addEventListener('click', async function () {
@@ -1635,15 +1706,7 @@
         const snap = document.createElement('canvas');
         snap.width = vw; snap.height = vh;
         snap.getContext('2d').drawImage(liveVideo, 0, 0, vw, vh);
-        const coverScale = Math.max(quadCanvas.width / vw, quadCanvas.height / vh);
-        stopLiveCamera();
-        userLoadedCustomPhoto = true;
-        sourceImgCanvas = snap;
-        viewState = { cx: quadCanvas.width * 0.5, cy: quadCanvas.height * 0.5, scale: coverScale, rotDeg: 0 };
-        baseAutoScale = coverScale;
-        syncSlidersFromView();
-        drawQuadOverlay();
-        document.getElementById('btnRunHomography').click();
+        finalizeLiveCapture(snap, false);
       });
 
       function recalcGroupingMetrics() {

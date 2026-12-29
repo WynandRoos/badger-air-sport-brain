@@ -2442,6 +2442,10 @@
       let labPrevLums = null;
       let labLastAnalyzeMs = 0;
       let labTorchOn = false;
+      let labAutoSnapOn = true;
+      let labLockHoldMs = 0;
+      let labBestBurst = null;
+      let labBestQual = -1e9;
       let labWarpedCanvas = null;
       let labScoredBulls = [];
       let labSelectedBullIdx = 0;
@@ -2466,6 +2470,9 @@
         labTorchOn = false;
         labCoachState = null;
         labPrevLums = null;
+        labLockHoldMs = 0;
+        labBestBurst = null;
+        labBestQual = -1e9;
       }
 
       async function ensureLabWeather() {
@@ -2578,9 +2585,10 @@
                 '<button type="button" class="btn btn-secondary btn-sm" id="btnLabDemoCard">Load Demo Card</button>' +
               '</div>' +
               '<div id="labLiveCoachBar" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:9px;margin-bottom:10px;font-size:0.79rem;font-weight:700;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:var(--caution-gold);">' +
-                '<span id="labLiveCoachMsg">Align all 4 corner bulls inside the brackets...</span>' +
+                '<span id="labLiveCoachMsg">Hold steady — auto-snaps when all 4 corner bulls lock!</span>' +
                 '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                  '<button type="button" class="btn btn-primary btn-sm" id="btnLabCaptureLive">Capture &amp; Score</button>' +
+                  '<button type="button" class="btn btn-secondary btn-sm" id="btnLabAutoSnap" style="border-color:var(--range-emerald);color:var(--range-emerald);">Auto-Snap: ON</button>' +
+                  '<button type="button" class="btn btn-primary btn-sm" id="btnLabCaptureLive">Snap Manually</button>' +
                   '<button type="button" class="btn btn-secondary btn-sm" id="btnLabTorch">Torch</button>' +
                   '<button type="button" class="btn btn-secondary btn-sm" id="btnLabCloseCam">Close</button>' +
                 '</div>' +
@@ -2867,18 +2875,60 @@
           drawLabQuad();
         });
 
+        function finalizeLabCapture(snapCv, wasAuto) {
+          const vw = snapCv.width, vh = snapCv.height;
+          const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
+          if (wasAuto && navigator.vibrate) { try { navigator.vibrate(45); } catch (_e) {} }
+          stopLabCamera();
+          document.getElementById('labLiveCoachBar').style.display = 'none';
+          document.getElementById('labSliderBar').style.display = 'grid';
+          labUserPhoto = true;
+          labSourceCanvas = snapCv;
+          labViewState = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
+          labBaseScale = cScale;
+          syncLabSliders();
+          drawLabQuad();
+          document.getElementById('btnLabScoreNow').click();
+          if (wasAuto) showToast('Hands-free Auto-Snap captured the sharpest frame and scored your target!', false);
+        }
+
         function renderLabCamLoop(nowMs) {
           if (!labCamStream || !lVideo) return;
           const vw = lVideo.videoWidth || 0, vh = lVideo.videoHeight || 0;
           if (vw > 20 && vh > 20) {
             const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
             const lVs = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
-            if (nowMs - labLastAnalyzeMs > 120) {
+            if (nowMs - labLastAnalyzeMs > 110) {
+              const dt = labLastAnalyzeMs > 0 ? Math.min(220, nowMs - labLastAnalyzeMs) : 110;
               labLastAnalyzeMs = nowMs;
               qCtx.save(); qCtx.translate(lVs.cx, lVs.cy); qCtx.scale(lVs.scale, lVs.scale);
               qCtx.drawImage(lVideo, -vw * 0.5, -vh * 0.5, vw, vh); qCtx.restore();
               labCoachState = TEngine.analyzeLiveCameraFrame(qCtx, qCanvas.width, qCanvas.height, labFrameRect, labScanMode, labPrevLums);
               labPrevLums = labCoachState.nextLums;
+
+              if (labAutoSnapOn && labCoachState.allLocked) {
+                labLockHoldMs += dt;
+                const qual = (labCoachState.sharpness || 0) - (labCoachState.motion || 0) * 4.0;
+                if (!labBestBurst || qual >= labBestQual) {
+                  if (!labBestBurst) labBestBurst = document.createElement('canvas');
+                  labBestBurst.width = vw; labBestBurst.height = vh;
+                  labBestBurst.getContext('2d').drawImage(lVideo, 0, 0, vw, vh);
+                  labBestQual = qual;
+                }
+                labCoachState.lockProgress = Math.min(1, labLockHoldMs / 620);
+                labCoachState.message = 'Hands-Free Auto-Snap (' + Math.round(labCoachState.lockProgress * 100) + '%) — Hold Steady!';
+                if (labLockHoldMs >= 620 && labBestBurst) {
+                  const chosen = labBestBurst;
+                  labBestBurst = null;
+                  finalizeLabCapture(chosen, true);
+                  return;
+                }
+              } else {
+                labLockHoldMs = Math.max(0, labLockHoldMs - dt * 1.8);
+                if (labLockHoldMs === 0) { labBestBurst = null; labBestQual = -1e9; }
+                labCoachState.lockProgress = labAutoSnapOn ? (labLockHoldMs / 620) : 0;
+              }
+
               const bar = document.getElementById('labLiveCoachBar');
               if (bar) {
                 bar.style.borderColor = labCoachState.allLocked ? 'rgba(52,211,153,0.55)' : 'rgba(251,191,36,0.45)';
@@ -2905,6 +2955,8 @@
               video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
               audio: false
             });
+            const trk = stream.getVideoTracks()[0];
+            if (trk && trk.applyConstraints) trk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
             labCamStream = stream;
             lVideo.srcObject = stream;
             await lVideo.play();
@@ -2915,6 +2967,14 @@
           } catch (_err) {
             showToast('Camera blocked inside iframe — tap Open Full-Screen Mobile App above or Choose from Gallery!', true);
           }
+        });
+        document.getElementById('btnLabAutoSnap').addEventListener('click', function () {
+          labAutoSnapOn = !labAutoSnapOn;
+          labLockHoldMs = 0; labBestBurst = null; labBestQual = -1e9;
+          const b = document.getElementById('btnLabAutoSnap');
+          b.textContent = labAutoSnapOn ? 'Auto-Snap: ON' : 'Auto-Snap: OFF';
+          b.style.borderColor = labAutoSnapOn ? 'var(--range-emerald)' : 'var(--hairline-slate)';
+          b.style.color = labAutoSnapOn ? 'var(--range-emerald)' : 'var(--engraved-slate)';
         });
         document.getElementById('btnLabCloseCam').addEventListener('click', function () {
           stopLabCamera();
@@ -2937,17 +2997,7 @@
           const snap = document.createElement('canvas');
           snap.width = vw; snap.height = vh;
           snap.getContext('2d').drawImage(lVideo, 0, 0, vw, vh);
-          const cScale = Math.max(qCanvas.width / vw, qCanvas.height / vh);
-          stopLabCamera();
-          document.getElementById('labLiveCoachBar').style.display = 'none';
-          document.getElementById('labSliderBar').style.display = 'grid';
-          labUserPhoto = true;
-          labSourceCanvas = snap;
-          labViewState = { cx: qCanvas.width * 0.5, cy: qCanvas.height * 0.5, scale: cScale, rotDeg: 0 };
-          labBaseScale = cScale;
-          syncLabSliders();
-          drawLabQuad();
-          document.getElementById('btnLabScoreNow').click();
+          finalizeLabCapture(snap, false);
         });
 
         function recalcLabGrp() {
