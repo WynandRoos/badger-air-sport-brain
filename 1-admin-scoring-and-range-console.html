@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e1014" />
+  <link rel="manifest" href="./admin-manifest.json" />
+  <link rel="icon" type="image/png" href="./pwa/icon.png" />
   <title>Badger Air Sport — TrueScore Admin &amp; Optical Scoring Console</title>
   <style>
     :root {
@@ -39,6 +42,61 @@
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       -webkit-text-size-adjust: 100%;
+    }
+
+    html.is-standalone,
+    html.is-standalone body {
+      background: var(--bore-black);
+      min-height: 100vh;
+    }
+
+    html.is-standalone body {
+      padding: 18px 12px 48px;
+    }
+
+    .standalone-bar {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--recessed-bay);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .standalone-bar.is-visible {
+      display: flex;
+    }
+
+    .standalone-key-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 340px;
+      justify-content: flex-end;
+    }
+
+    .standalone-key-input {
+      min-height: 44px;
+      min-width: 240px;
+      flex: 1 1 240px;
+      max-width: 360px;
+      background: var(--bore-black);
+      color: var(--chalk-white);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 16px;
+    }
+
+    .standalone-key-input:focus-visible {
+      outline: 2px solid var(--badger-ember);
+      outline-offset: 2px;
     }
 
     button, a, select, [role="button"] {
@@ -424,6 +482,20 @@
       </div>
     </header>
 
+    <div class="standalone-bar" id="standaloneAuthBar">
+      <div style="font-size:0.83rem;color:var(--machined-silver);" id="standaloneStatusCopy">
+        <strong style="color:var(--chalk-white);">Standalone Admin Mode</strong> &mdash; Enter your <code style="font-family:var(--mono);color:var(--filament-gold);">TRUESCORE_ADMIN_KEY</code> once to manage live Wix shoots, rosters &amp; optical scoring outside <code style="font-family:var(--mono);color:var(--machined-silver);">badgerairsport.co.za</code>.
+      </div>
+      <div class="standalone-key-form" id="standaloneUnlockedActions" style="display:none;flex:0 0 auto;">
+        <button type="button" class="adm-btn adm-btn-sm" id="btnStandaloneRefresh">Sync Wix Events &amp; Roster</button>
+        <button type="button" class="adm-btn adm-btn-sm" id="btnStandaloneLock">Lock Console</button>
+      </div>
+      <form class="standalone-key-form" id="standaloneKeyForm" autocomplete="off">
+        <input type="password" id="standaloneAdminKeyInput" class="standalone-key-input" placeholder="Paste TRUESCORE_ADMIN_KEY..." aria-label="TrueScore Standalone Admin Key" />
+        <button type="submit" class="adm-btn adm-btn-primary">Connect Live</button>
+      </form>
+    </div>
+
     <nav class="adm-nav" id="adminTabs" aria-label="Admin Console Sections">
       <button type="button" class="adm-tab is-active" data-pane="paneShoot">1. Shoot &amp; Wix Events</button>
       <button type="button" class="adm-tab" data-pane="paneBenches">2. Roster, 11-Bench &amp; NIIMBOT</button>
@@ -793,8 +865,22 @@
   <script>
     (function () {
       let isLiveWix = false;
+      let isStandaloneHttp = false;
+      let standaloneAdminKey = '';
+      const STANDALONE_ADMIN_ENDPOINT = 'https://www.badgerairsport.co.za/_functions/truescoreAdminRpc';
+      const STORAGE_ADMIN_KEY = 'bas_truescore_admin_key';
       let rpcSeq = 1;
       const pendingRpc = {};
+
+      function pickDefaultShootSlug(shoots) {
+        if (!Array.isArray(shoots) || !shoots.length) return '';
+        const openUpcoming = shoots
+          .filter((s) => s.status === 'REGISTRATION' || s.status === 'SCORING')
+          .slice()
+          .sort((a, b) => String(a.shootDate).localeCompare(String(b.shootDate)));
+        if (openUpcoming.length > 0) return openUpcoming[0].shootSlug;
+        return shoots[0].shootSlug;
+      }
 
       // State
       let consoleData = {
@@ -889,7 +975,32 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
-      function callAdminRpc(action, payload) {
+      async function callAdminRpc(action, payload) {
+        if (isStandaloneHttp && standaloneAdminKey) {
+          const resp = await fetch(STANDALONE_ADMIN_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              adminKey: standaloneAdminKey,
+              action,
+              payload: payload || {}
+            })
+          });
+          if (resp.status === 404) {
+            throw new Error('Standalone endpoint not published yet — paste updated backend/http-functions.js + backend/truescore.web.js in Wix Editor and click Publish once.');
+          }
+          let json = null;
+          try {
+            json = await resp.json();
+          } catch (_e) {
+            throw new Error('Unexpected response (' + resp.status + ') from badgerairsport.co.za.');
+          }
+          if (!resp.ok || !json || !json.ok) {
+            throw new Error((json && json.error) || ('Admin RPC failed (' + resp.status + ')'));
+          }
+          return json.result;
+        }
+
         return new Promise((resolve, reject) => {
           const requestId = 'adm_' + (rpcSeq++);
           pendingRpc[requestId] = { resolve, reject };
@@ -907,13 +1018,15 @@
         const msg = ev.data || {};
         if (msg.type === 'ts-velo-ready') {
           isLiveWix = true;
+          isStandaloneHttp = false;
           document.getElementById('connLabel').textContent = 'Connected Live to Wix CMS & Badger Marksman Rewards';
           try {
             const data = await callAdminRpc('loadConsole', {});
             consoleData = data;
             populateConsoleUI();
-            if (consoleData.shoots.length > 0) {
-              await selectShoot(consoleData.shoots[0].shootSlug);
+            const defSlug = pickDefaultShootSlug(consoleData.shoots);
+            if (defSlug) {
+              await selectShoot(defSlug);
             }
           } catch (err) {
             showToast(err.message, 'warn');
@@ -1031,6 +1144,8 @@
       }
 
       async function selectShoot(shootSlug) {
+        const selEl = document.getElementById('activeShootSelect');
+        if (selEl && shootSlug) selEl.value = shootSlug;
         const found = consoleData.shoots.find((s) => s.shootSlug === shootSlug);
         if (found) activeShoot = found;
         if (isLiveWix && shootSlug) {
@@ -1152,6 +1267,31 @@
       }
 
       document.getElementById('shMatchType').addEventListener('change', updateCourseSummary);
+
+      document.getElementById('shWixEvent').addEventListener('change', (e) => {
+        const evId = e.target.value;
+        if (!evId) return;
+        const evObj = (consoleData.wixEvents || []).find((x) => x.id === evId);
+        if (!evObj) return;
+        const titleEl = document.getElementById('shTitle');
+        const dateEl = document.getElementById('shDate');
+        if (!titleEl.value.trim() && evObj.title) {
+          titleEl.value = evObj.title;
+        }
+        const evDate = evObj.shootDate || (evObj.startDate ? String(evObj.startDate).slice(0, 10) : '');
+        if ((!dateEl.value || !activeShoot?._id) && evDate) {
+          dateEl.value = evDate;
+        }
+        if (!activeShoot?._id && evObj.title) {
+          const t = evObj.title;
+          const mtEl = document.getElementById('shMatchType');
+          if (/sub\s*[-_]*12/i.test(t) && /sub\s*[-_]*20/i.test(t)) mtEl.value = 'SUB12_SUB20';
+          else if (/sub\s*[-_]*12/i.test(t)) mtEl.value = 'SUB12';
+          else if (/sub\s*[-_]*20/i.test(t)) mtEl.value = 'SUB20';
+          else mtEl.value = 'OPEN';
+          updateCourseSummary();
+        }
+      });
 
       // Tab Navigation
       document.getElementById('adminTabs').addEventListener('click', (e) => {
@@ -2709,7 +2849,7 @@
 
       document.getElementById('btnPublishShootNow').addEventListener('click', async () => {
         if (!isLiveWix) {
-          showToast('Connect inside Wix Editor (/truescore-admin) to publish & dispatch live Badger Marksman Rewards points.', 'warn');
+          showToast('Connect live (via /truescore-admin or your Standalone TRUESCORE_ADMIN_KEY above) to publish & dispatch Badger Marksman Rewards.', 'warn');
           return;
         }
         const chks = Array.from(document.querySelectorAll('.loy-chk:checked')).map((el) => Number(el.value));
@@ -2722,11 +2862,111 @@
         showToast('Published official shoot results & dispatched Badger Marksman Rewards to ' + awardedCnt + ' shooter(s)!');
       });
 
+      function updateStandaloneAuthUI(connected) {
+        const keyForm = document.getElementById('standaloneKeyForm');
+        const unlockedActions = document.getElementById('standaloneUnlockedActions');
+        const statusCopy = document.getElementById('standaloneStatusCopy');
+        const dot = document.getElementById('connDot');
+        if (connected) {
+          keyForm.style.display = 'none';
+          unlockedActions.style.display = 'flex';
+          dot.style.background = 'var(--range-emerald)';
+          document.getElementById('connLabel').textContent = 'Connected Live (Standalone Admin Console) \u00b7 badgerairsport.co.za';
+          statusCopy.innerHTML =
+            '<strong style="color:var(--range-emerald);">Live Standalone Connection Active</strong> &mdash; Synced directly to Wix CMS, Wix Events &amp; Badger Marksman Rewards.';
+        } else {
+          keyForm.style.display = 'flex';
+          unlockedActions.style.display = 'none';
+          dot.style.background = 'var(--caution-gold)';
+          document.getElementById('connLabel').textContent = 'Standalone Preview Mode (Enter Admin Key below to connect live)';
+          statusCopy.innerHTML =
+            '<strong style="color:var(--chalk-white);">Standalone Admin Mode</strong> &mdash; Enter your <code style="font-family:var(--mono);color:var(--filament-gold);">TRUESCORE_ADMIN_KEY</code> once to manage live Wix shoots, rosters &amp; optical scoring outside <code style="font-family:var(--mono);color:var(--machined-silver);">badgerairsport.co.za</code>.';
+        }
+        notifyResize();
+      }
+
+      async function connectStandaloneAdmin(rawKey, silentOnBoot) {
+        const cleanKey = String(rawKey || '').trim();
+        if (!cleanKey) {
+          if (!silentOnBoot) showToast('Paste your TRUESCORE_ADMIN_KEY first.', 'warn');
+          return;
+        }
+        standaloneAdminKey = cleanKey;
+        isStandaloneHttp = true;
+        try {
+          const data = await callAdminRpc('loadConsole', {});
+          isLiveWix = true;
+          try { localStorage.setItem(STORAGE_ADMIN_KEY, cleanKey); } catch (_e) {}
+          updateStandaloneAuthUI(true);
+          consoleData = data;
+          populateConsoleUI();
+          const defSlug = pickDefaultShootSlug(consoleData.shoots);
+          if (defSlug) {
+            await selectShoot(defSlug);
+          } else {
+            document.getElementById('activeShootSelect').value = defSlug;
+          }
+          if (!silentOnBoot) {
+            showToast('Connected live to Badger Air Sport Wix CMS & synced published Wix Events!');
+          }
+        } catch (err) {
+          isLiveWix = false;
+          isStandaloneHttp = false;
+          standaloneAdminKey = '';
+          updateStandaloneAuthUI(false);
+          showToast(err.message || 'Could not connect standalone Admin Console.', 'warn');
+        }
+      }
+
+      document.getElementById('standaloneKeyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = document.getElementById('standaloneAdminKeyInput').value;
+        await connectStandaloneAdmin(val, false);
+      });
+
+      document.getElementById('btnStandaloneRefresh').addEventListener('click', async () => {
+        if (!isStandaloneHttp || !standaloneAdminKey) return;
+        try {
+          consoleData = await callAdminRpc('loadConsole', {});
+          populateConsoleUI();
+          const keepSlug = activeShoot?.shootSlug || pickDefaultShootSlug(consoleData.shoots);
+          if (keepSlug) {
+            document.getElementById('activeShootSelect').value = keepSlug;
+            await selectShoot(keepSlug);
+          }
+          showToast('Synced latest published Wix Events, paid tickets & shoot rosters!');
+        } catch (err) {
+          showToast(err.message, 'warn');
+        }
+      });
+
+      document.getElementById('btnStandaloneLock').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_ADMIN_KEY); } catch (_e) {}
+        isLiveWix = false;
+        isStandaloneHttp = false;
+        standaloneAdminKey = '';
+        document.getElementById('standaloneAdminKeyInput').value = '';
+        updateStandaloneAuthUI(false);
+        showToast('Standalone Admin Console locked on this browser.');
+      });
+
       // Boot initial state & actively probe Wix Velo parent (immune to $w.onReady race)
       populateConsoleUI();
       renderStagePills();
       renderBenchBoard();
       window.addEventListener('resize', notifyResize);
+
+      if (window.parent === window) {
+        document.documentElement.classList.add('is-standalone');
+        document.getElementById('standaloneAuthBar').classList.add('is-visible');
+        updateStandaloneAuthUI(false);
+        let savedKey = '';
+        try { savedKey = localStorage.getItem(STORAGE_ADMIN_KEY) || ''; } catch (_e) { savedKey = ''; }
+        if (savedKey) {
+          document.getElementById('standaloneAdminKeyInput').value = savedKey;
+          connectStandaloneAdmin(savedKey, true);
+        }
+      }
 
       function probeAdminVelo() {
         if (isLiveWix || window.parent === window) return;
@@ -2738,8 +2978,10 @@
               document.getElementById('connLabel').textContent = 'Connected Live to Wix CMS & Badger Marksman Rewards';
               consoleData = res;
               populateConsoleUI();
-              if (consoleData.shoots.length > 0) {
-                await selectShoot(consoleData.shoots[0].shootSlug);
+              const defSlug = pickDefaultShootSlug(consoleData.shoots);
+              if (defSlug) {
+                document.getElementById('activeShootSelect').value = defSlug;
+                await selectShoot(defSlug);
               }
             }
           })
