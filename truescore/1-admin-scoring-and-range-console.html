@@ -504,6 +504,11 @@
       <button type="button" class="adm-tab" data-pane="panePublish">5. Claims, Loyalty &amp; Publish</button>
     </nav>
 
+    <div id="sandboxBanner" class="adm-toast is-warn" style="margin-top:12px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <span><strong>TESTING / SANDBOX SHOOT ACTIVE</strong> &mdash; Play, scan &amp; tweak scores freely! Nothing saved here touches Official Rankings, Shooter Profiles, or Marksman Rewards.</span>
+      <button type="button" class="adm-btn adm-btn-sm" id="btnDeleteSandboxShoot" style="border-color:var(--caution-gold);color:var(--caution-gold);">Delete Testing Shoot</button>
+    </div>
+
     <div id="globalToast" class="adm-toast"></div>
 
     <!-- =================================================================== -->
@@ -512,10 +517,25 @@
     <section class="adm-pane is-active" id="paneShoot">
       <div class="adm-grid-2">
         <div class="adm-bay">
-          <h3>Create or Update Shoot <button type="button" class="adm-btn adm-btn-sm" id="btnNewShootBlank">+ Blank Shoot</button></h3>
-          <div class="adm-field">
-            <label class="adm-label" for="shTitle">Shoot Title</label>
-            <input type="text" id="shTitle" class="adm-input" placeholder="e.g. January 2027 Month-End Open Shoot" />
+          <h3>
+            <span>Create or Update Shoot</span>
+            <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="adm-btn adm-btn-sm" id="btnNewSandboxShoot" style="border-color:var(--caution-gold);color:var(--caution-gold);">+ Testing Shoot</button>
+              <button type="button" class="adm-btn adm-btn-sm" id="btnNewShootBlank">+ Official Shoot</button>
+            </span>
+          </h3>
+          <div class="adm-row-2">
+            <div class="adm-field">
+              <label class="adm-label" for="shTitle">Shoot Title</label>
+              <input type="text" id="shTitle" class="adm-input" placeholder="e.g. January 2027 Month-End Open Shoot" />
+            </div>
+            <div class="adm-field">
+              <label class="adm-label" for="shShootMode">Shoot Mode (Official vs Testing)</label>
+              <select id="shShootMode" class="adm-select">
+                <option value="OFFICIAL">Official Match (Counts on Rankings)</option>
+                <option value="SANDBOX">Testing / Sandbox (Safe Playground)</option>
+              </select>
+            </div>
           </div>
           <div class="adm-row-2">
             <div class="adm-field">
@@ -872,10 +892,15 @@
       let rpcSeq = 1;
       const pendingRpc = {};
 
+      function isSandboxShootObj(s) {
+        if (!s) return false;
+        return String(s.status || '').toUpperCase() === 'SANDBOX' || /^sandbox[-_]/i.test(String(s.shootSlug || ''));
+      }
+
       function pickDefaultShootSlug(shoots) {
         if (!Array.isArray(shoots) || !shoots.length) return '';
         const openUpcoming = shoots
-          .filter((s) => s.status === 'REGISTRATION' || s.status === 'SCORING')
+          .filter((s) => !isSandboxShootObj(s) && (s.status === 'REGISTRATION' || s.status === 'SCORING'))
           .slice()
           .sort((a, b) => String(a.shootDate).localeCompare(String(b.shootDate)));
         if (openUpcoming.length > 0) return openUpcoming[0].shootSlug;
@@ -1114,7 +1139,10 @@
       function populateConsoleUI() {
         const sel = document.getElementById('activeShootSelect');
         sel.innerHTML = consoleData.shoots
-          .map((s) => '<option value="' + escapeHtml(s.shootSlug) + '">' + escapeHtml(s.title) + ' (' + escapeHtml(s.shootDate) + ')</option>')
+          .map((s) => {
+            const prefix = isSandboxShootObj(s) ? '[TEST SANDBOX] ' : '';
+            return '<option value="' + escapeHtml(s.shootSlug) + '">' + prefix + escapeHtml(s.title) + ' (' + escapeHtml(s.shootDate) + ')</option>';
+          })
           .join('');
 
         const evSel = document.getElementById('shWixEvent');
@@ -1231,7 +1259,10 @@
 
       function populateShootForm(s) {
         if (!s) return;
+        const sb = isSandboxShootObj(s);
         document.getElementById('shTitle').value = s.title || '';
+        document.getElementById('shShootMode').value = sb ? 'SANDBOX' : 'OFFICIAL';
+        document.getElementById('sandboxBanner').style.display = sb ? 'flex' : 'none';
         document.getElementById('shDate').value = s.shootDate || '';
         document.getElementById('shMatchType').value = s.matchType || 'OPEN';
         document.getElementById('shLanes').value = s.activeLanes || 11;
@@ -1309,9 +1340,53 @@
       });
 
       document.getElementById('btnNewShootBlank').addEventListener('click', () => {
-        activeShoot = { _id: '', shootSlug: '', title: '', shootDate: new Date().toISOString().slice(0, 10), matchType: 'OPEN', activeLanes: 11, leftHandLanesJson: '[1,11]' };
+        activeShoot = { _id: '', shootSlug: '', title: '', status: 'REGISTRATION', shootDate: new Date().toISOString().slice(0, 10), matchType: 'OPEN', activeLanes: 11, leftHandLanesJson: '[1,11]' };
         populateShootForm(activeShoot);
-        showToast('Ready to configure a new shoot. Fill in Title & Date and click Save.');
+        showToast('Ready to configure a new Official Shoot. Fill in Title & Date and click Save.');
+      });
+
+      document.getElementById('btnNewSandboxShoot').addEventListener('click', () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const tag = Math.random().toString(36).slice(2, 6);
+        activeShoot = {
+          _id: '',
+          shootSlug: 'sandbox-' + today + '-' + tag,
+          title: 'Testing & Calibration Sandbox (' + today + ')',
+          status: 'SANDBOX',
+          shootDate: today,
+          matchType: 'OPEN',
+          activeLanes: 11,
+          leftHandLanesJson: '[1,11]'
+        };
+        populateShootForm(activeShoot);
+        showToast('Testing Shoot pre-filled! Click "Save Shoot & Weather" to save this isolated sandbox (or jump straight to Tab 3 / Tab 4 to test scanning without saving).');
+      });
+
+      document.getElementById('shShootMode').addEventListener('change', (e) => {
+        const sb = e.target.value === 'SANDBOX';
+        document.getElementById('sandboxBanner').style.display = sb ? 'flex' : 'none';
+      });
+
+      document.getElementById('btnDeleteSandboxShoot').addEventListener('click', async () => {
+        if (!activeShoot || !isSandboxShootObj(activeShoot)) return;
+        if (isLiveWix && activeShoot._id) {
+          try {
+            await callAdminRpc('deleteSandboxShoot', { shootSlug: activeShoot.shootSlug });
+            consoleData = await callAdminRpc('loadConsole', {});
+            populateConsoleUI();
+            const nextSlug = pickDefaultShootSlug(consoleData.shoots);
+            if (nextSlug) await selectShoot(nextSlug);
+            showToast('Deleted Testing / Sandbox Shoot and its test cards cleanly.');
+          } catch (err) {
+            showToast(err.message || 'Could not delete Testing Shoot (ensure updated truescore.web.js is published).', 'warn');
+          }
+        } else {
+          consoleData.shoots = consoleData.shoots.filter((x) => x.shootSlug !== activeShoot.shootSlug);
+          activeShoot = consoleData.shoots[0] || null;
+          populateConsoleUI();
+          if (activeShoot) await selectShoot(activeShoot.shootSlug);
+          showToast('Removed local Testing Shoot.');
+        }
       });
 
       async function fetchOpenMeteoBrowserFallback(shootDate, isNight) {
@@ -1373,22 +1448,31 @@
         const activeLanes = Number(document.getElementById('shLanes').value) || 11;
         const leftHandLanes = document.getElementById('shLeftLanes').value.split(',').map((x) => Number(x.trim())).filter(Boolean);
         const wixEventId = document.getElementById('shWixEvent').value;
+        const isSandbox = document.getElementById('shShootMode').value === 'SANDBOX';
         const wxCalc = computeBallisticAirFromInputs();
 
         if (!title || !shootDate) {
           showToast('Please enter a Shoot Title and Shoot Date.', 'warn');
           return;
         }
+        const computedSlug = isSandbox
+          ? (activeShoot?.shootSlug && /^sandbox[-_]/i.test(activeShoot.shootSlug)
+              ? activeShoot.shootSlug
+              : 'sandbox-' + shootDate + '-' + matchType.toLowerCase() + '-' + Math.random().toString(36).slice(2, 6))
+          : (activeShoot?.shootSlug && !/^sandbox[-_]/i.test(activeShoot.shootSlug) ? activeShoot.shootSlug : '');
+
         if (isLiveWix) {
           const saved = await callAdminRpc('saveShoot', {
             _id: activeShoot?._id || '',
-            shootSlug: activeShoot?.shootSlug || '',
+            shootSlug: computedSlug,
             title,
             shootDate,
             matchType,
             activeLanes,
             leftHandLanes,
-            wixEventId,
+            wixEventId: isSandbox ? '' : wixEventId,
+            isSandbox,
+            status: isSandbox ? 'SANDBOX' : undefined,
             weather: wxCalc ? wxCalc.weather : undefined,
             weatherSummary: wxCalc ? wxCalc.summary : undefined
           });
@@ -1396,11 +1480,12 @@
           populateConsoleUI();
           await selectShoot(saved.shootSlug);
         } else {
-          const slug = shootDate.slice(0, 7) + '-' + matchType.toLowerCase();
+          const slug = computedSlug || (shootDate.slice(0, 7) + '-' + matchType.toLowerCase());
           activeShoot = {
             _id: slug,
             shootSlug: slug,
             title,
+            status: isSandbox ? 'SANDBOX' : 'REGISTRATION',
             shootDate,
             matchType,
             activeLanes,
@@ -1412,7 +1497,7 @@
           populateConsoleUI();
           renderStagePills();
         }
-        showToast('Saved shoot & ballistic weather: ' + title);
+        showToast((isSandbox ? 'Saved isolated Testing / Sandbox Shoot: ' : 'Saved shoot & ballistic weather: ') + title);
       });
 
       document.getElementById('btnSyncEventGuests').addEventListener('click', async () => {
@@ -1943,27 +2028,121 @@
         renderStagePills();
       });
 
-      function scoreDistanceWith22Plug(distCenterMm, is50m) {
+      const PRINTED_LINE_OUTER_MM = 0.14; // Outer ink edge of printed scoring line ("solid touch on the line")
+
+      function countVisible10RingSpokes(subData, rw, rh, cx, cy, pxPerMm, is50m, plugHx, plugHy) {
+        let visSpokes = 0;
+        const rMin = is50m ? 0.0 : 0.70;
+        const rMax = is50m ? 0.42 : 1.35;
+        const usePlugMask = Number.isFinite(plugHx) && Number.isFinite(plugHy);
+        for (let a = 0; a < 72; a += 1) {
+          const th = (a * Math.PI) / 36.0;
+          const ca = Math.cos(th), sa = Math.sin(th);
+          let seenBlue = false;
+          for (let rr = rMin; rr <= rMax; rr += 0.08) {
+            const px = cx + ca * rr * pxPerMm;
+            const py = cy + sa * rr * pxPerMm;
+            const ix = Math.round(px), iy = Math.round(py);
+            if (ix < 0 || ix >= rw || iy < 0 || iy >= rh) continue;
+            if (usePlugMask) {
+              const dPlugMm = Math.hypot(px - plugHx, py - plugHy) / pxPerMm;
+              if (dPlugMm <= PLUG_RADIUS_MM) continue;
+            }
+            const p = (iy * rw + ix) * 4;
+            const R = subData[p], G = subData[p + 1], B = subData[p + 2];
+            const lum = 0.299 * R + 0.587 * G + 0.114 * B;
+            if (B - R > 22 && lum > 70) {
+              seenBlue = true;
+              break;
+            }
+          }
+          if (seenBlue) visSpokes += 1;
+        }
+        return visSpokes;
+      }
+
+      function refineBlueAimingBandCenter(subData, rw, rh, initCx, initCy, pxPerMm, is50m) {
+        let cx = initCx, cy = initCy;
+        const inScanMin = is50m ? 10.5 : 8.5;
+        const inScanMax = is50m ? 15.0 : 13.5;
+        const outScanMax = is50m ? 21.0 : 17.5;
+        const outScanMin = is50m ? 16.0 : 12.5;
+
+        for (let iter = 0; iter < 3; iter += 1) {
+          const rInArr = new Float64Array(72);
+          const rOutArr = new Float64Array(72);
+          for (let a = 0; a < 72; a += 1) {
+            const th = (a * Math.PI) / 36.0;
+            const ca = Math.cos(th), sa = Math.sin(th);
+            let rIn = -1, rOut = -1;
+            for (let rMm = inScanMin; rMm <= inScanMax; rMm += 0.08) {
+              const xx = Math.round(cx + ca * rMm * pxPerMm);
+              const yy = Math.round(cy + sa * rMm * pxPerMm);
+              if (xx < 0 || xx >= rw || yy < 0 || yy >= rh) continue;
+              const p = (yy * rw + xx) * 4;
+              if (subData[p + 2] > subData[p] + 35 && subData[p + 2] > 90) { rIn = rMm; break; }
+            }
+            for (let rMm = outScanMax; rMm >= outScanMin; rMm -= 0.08) {
+              const xx = Math.round(cx + ca * rMm * pxPerMm);
+              const yy = Math.round(cy + sa * rMm * pxPerMm);
+              if (xx < 0 || xx >= rw || yy < 0 || yy >= rh) continue;
+              const p = (yy * rw + xx) * 4;
+              if (subData[p + 2] > subData[p] + 35 && subData[p + 2] > 90) { rOut = rMm; break; }
+            }
+            rInArr[a] = rIn;
+            rOutArr[a] = rOut;
+          }
+          let dxSum = 0, dySum = 0, pairCnt = 0;
+          for (let a = 0; a < 36; a += 1) {
+            if (rInArr[a] > 0 && rOutArr[a] > 0 && rInArr[a + 36] > 0 && rOutArr[a + 36] > 0) {
+              const m1 = (rInArr[a] + rOutArr[a]) * 0.5;
+              const m2 = (rInArr[a + 36] + rOutArr[a + 36]) * 0.5;
+              const sh = (m1 - m2) * 0.5 * pxPerMm;
+              const th = (a * Math.PI) / 36.0;
+              dxSum += sh * Math.cos(th);
+              dySum += sh * Math.sin(th);
+              pairCnt += 1;
+            }
+          }
+          if (pairCnt > 0) {
+            cx += (dxSum / pairCnt) * 2.0;
+            cy += (dySum / pairCnt) * 2.0;
+          }
+        }
+        return { cx, cy };
+      }
+
+      function scoreDistanceWith22Plug(distCenterMm, is50m, visible10Spokes) {
         const edge = distCenterMm - PLUG_RADIUS_MM; // Inner edge of .22 (2.75mm radius) plug
+        const ln = PRINTED_LINE_OUTER_MM;
+        const hasVisCheck = typeof visible10Spokes === 'number';
         if (!is50m) {
-          // Exact 25m WRABF br.txt math: 10X outward wipe-out (-1.0mm), 10=1.0mm, 9=4.0mm, 8=7.0mm, 7=11.0mm, 6=15.0mm, 5=19.5mm
-          if (edge <= -1.0) return { s: 10, x: true };
-          if (edge <= 1.0) return { s: 10, x: false };
-          if (edge <= 4.0) return { s: 9, x: false };
-          if (edge <= 7.0) return { s: 8, x: false };
-          if (edge <= 11.0) return { s: 7, x: false };
-          if (edge <= 15.0) return { s: 6, x: false };
-          if (edge <= 19.5) return { s: 5, x: false };
+          // 25m Official WRABF / ERABSF:
+          // - Solid touch on outer edge of printed blue line (+0.14mm) awards higher ring
+          // - 10X = inside 10-ring completely taken out / plugged out (edge <= -0.60mm, or <= -0.10mm when 10-ring ink is obliterated <= 28/72 spokes)
+          const is10 = edge <= 1.0 + ln;
+          if (is10) {
+            const isX = edge <= -0.60 || (hasVisCheck ? (edge <= -0.10 && visible10Spokes <= 28) : edge <= -0.50);
+            return { s: 10, x: isX };
+          }
+          if (edge <= 4.0 + ln) return { s: 9, x: false };
+          if (edge <= 7.0 + ln) return { s: 8, x: false };
+          if (edge <= 11.0 + ln) return { s: 7, x: false };
+          if (edge <= 15.0 + ln) return { s: 6, x: false };
+          if (edge <= 19.5 + ln) return { s: 5, x: false };
           return { s: 4, x: false };
         } else {
-          // Exact 50m br.txt math: 10X=0.198mm, 10=3.175mm, 9=6.35mm, 8=9.525mm, 7=12.70mm, 6=15.875mm, 5=19.05mm
-          if (edge <= 0.198) return { s: 10, x: true };
-          if (edge <= 3.175) return { s: 10, x: false };
-          if (edge <= 6.35) return { s: 9, x: false };
-          if (edge <= 9.525) return { s: 8, x: false };
-          if (edge <= 12.70) return { s: 7, x: false };
-          if (edge <= 15.875) return { s: 6, x: false };
-          if (edge <= 19.05) return { s: 5, x: false };
+          // 50m Official WRABF: X-dot=0.198mm, 10=3.175mm, 9=6.35mm, 8=9.525mm, 7=12.70mm, 6=15.875mm, 5=19.05mm (+ outer ink line)
+          const is10 = edge <= 3.175 + ln;
+          if (is10) {
+            const isX = edge <= 0.198 + ln || (hasVisCheck && edge <= 0.45 && visible10Spokes <= 8);
+            return { s: 10, x: isX };
+          }
+          if (edge <= 6.35 + ln) return { s: 9, x: false };
+          if (edge <= 9.525 + ln) return { s: 8, x: false };
+          if (edge <= 12.70 + ln) return { s: 7, x: false };
+          if (edge <= 15.875 + ln) return { s: 6, x: false };
+          if (edge <= 19.05 + ln) return { s: 5, x: false };
           return { s: 4, x: false };
         }
       }
@@ -1990,7 +2169,7 @@
           const rh = Math.min(h - ry, Math.round(rh300 * scaleY));
 
           const sub = ctx.getImageData(rx, ry, rw, rh).data;
-          // Locate blue ring centroid (B > R + 35)
+          // Coarse blue ring centroid + 72-spoke opposite-pair sub-pixel center refinement
           let bxSum = 0, bySum = 0, bCnt = 0;
           for (let y = 4; y < rh - 4; y += 2) {
             for (let x = 4; x < rw - 4; x += 2) {
@@ -2000,11 +2179,14 @@
               }
             }
           }
-          const cx = bCnt > 20 ? bxSum / bCnt : rw * 0.5;
-          const cy = bCnt > 20 ? bySum / bCnt : rh * 0.5;
+          const initCx = bCnt > 20 ? bxSum / bCnt : rw * 0.5;
+          const initCy = bCnt > 20 ? bySum / bCnt : rh * 0.5;
+          const refined = refineBlueAimingBandCenter(sub, rw, rh, initCx, initCy, pxPerMm, is50m);
+          const cx = refined.cx;
+          const cy = refined.cy;
 
-          // Locate dark pellet hole centroid (lum < 72 and not blue)
-          let hxSum = 0, hySum = 0, hCnt = 0;
+          // Core-weighted dark pellet hole centroid (prevents jagged paper tear tabs from skewing center)
+          let coreX = 0, coreY = 0, coreW = 0, hCnt = 0;
           const maxR = Math.min(rw, rh) * 0.46;
           for (let y = 2; y < rh - 2; y += 1) {
             const dy = y - cy;
@@ -2015,7 +2197,11 @@
               const R = sub[p], G = sub[p + 1], B = sub[p + 2];
               const lum = 0.299 * R + 0.587 * G + 0.114 * B;
               if (lum < 68 && B - R < 30) {
-                hxSum += x; hySum += y; hCnt += 1;
+                hCnt += 1;
+                const wt = Math.pow(Math.max(1.0, 88.0 - lum), 2.0);
+                coreX += x * wt;
+                coreY += y * wt;
+                coreW += wt;
               }
             }
           }
@@ -2023,10 +2209,11 @@
           if (hCnt < 12) {
             bulls.push({ t: i + 1, rx, ry, rw, rh, cx, cy, hx: cx, hy: cy, shotFound: false, multiWarn: false, s: 0, x: false });
           } else {
-            const hx = hxSum / hCnt;
-            const hy = hySum / hCnt;
+            const hx = coreX / Math.max(1, coreW);
+            const hy = coreY / Math.max(1, coreW);
             const distMm = Math.hypot(hx - cx, hy - cy) / pxPerMm;
-            const sc = scoreDistanceWith22Plug(distMm, is50m);
+            const b10Vis = countVisible10RingSpokes(sub, rw, rh, cx, cy, pxPerMm, is50m);
+            const sc = scoreDistanceWith22Plug(distMm, is50m, b10Vis);
             const expectedHoleArea = Math.PI * Math.pow(2.25 * pxPerMm, 2);
             bulls.push({
               t: i + 1,
@@ -2047,7 +2234,7 @@
           pxPerMm,
           canvas,
           shooterNumber,
-          countsForRanking: true,
+          countsForRanking: !isSandboxShootObj(activeShoot),
           bulls,
           totalScore: 0,
           xCount: 0,
@@ -2193,7 +2380,17 @@
         const sx = zCanvas.width / b.rw;
         const sy = zCanvas.height / b.rh;
 
-        // Bull center reticle (cyan)
+        // Bull center reticle + subtle 10-ring reference (cyan)
+        const tenRingR = (card.is50m ? 3.175 : 1.0) * card.pxPerMm * ((sx + sy) * 0.5);
+        zCtx.save();
+        zCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        zCtx.lineWidth = 1.2;
+        zCtx.setLineDash([3, 3]);
+        zCtx.beginPath();
+        zCtx.arc(b.cx * sx, b.cy * sy, tenRingR, 0, Math.PI * 2);
+        zCtx.stroke();
+        zCtx.restore();
+
         zCtx.strokeStyle = '#38bdf8';
         zCtx.lineWidth = 1.5;
         zCtx.beginPath();
@@ -2253,7 +2450,10 @@
         b.shotFound = true;
         b.multiWarn = false;
         const distMm = Math.hypot(b.hx - b.cx, b.hy - b.cy) / card.pxPerMm;
-        const sc = scoreDistanceWith22Plug(distMm, card.is50m);
+        const subCtx = card.canvas.getContext('2d', { willReadFrequently: true });
+        const subData = subCtx.getImageData(b.rx, b.ry, b.rw, b.rh).data;
+        const b10VisOut = countVisible10RingSpokes(subData, b.rw, b.rh, b.cx, b.cy, card.pxPerMm, card.is50m, b.hx, b.hy);
+        const sc = scoreDistanceWith22Plug(distMm, card.is50m, b10VisOut);
         b.s = sc.s;
         b.x = sc.x;
         recalcCard2550(card);
@@ -2757,7 +2957,7 @@
             groupMoa: Math.round((b.ctcMm / (50 * 0.290888)) * 100) / 100,
             suspectedShortShot: Boolean(b.suspectedShort && !b.confirmed5),
             adminConfirmedFiveShots: Boolean(b.confirmed5),
-            countsForRanking: !b.disqualified && (!b.suspectedShort || b.confirmed5),
+            countsForRanking: isSandboxShootObj(activeShoot) ? false : !b.disqualified && (!b.suspectedShort || b.confirmed5),
             allBulls: g.bulls,
             cardImageUrl: imageUrl
           });
@@ -2848,6 +3048,10 @@
       });
 
       document.getElementById('btnPublishShootNow').addEventListener('click', async () => {
+        if (isSandboxShootObj(activeShoot)) {
+          showToast('Testing / Sandbox Shoot safety lock: Sandbox shoots never publish to Official Rankings or dispatch Marksman Rewards.', 'warn');
+          return;
+        }
         if (!isLiveWix) {
           showToast('Connect live (via /truescore-admin or your Standalone TRUESCORE_ADMIN_KEY above) to publish & dispatch Badger Marksman Rewards.', 'warn');
           return;

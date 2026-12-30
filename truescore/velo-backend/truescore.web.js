@@ -371,10 +371,25 @@ function toPublicWixMediaUrl(rawUrlOrId) {
 // 1. PUBLIC & SEASON LEADERBOARDS (Open, Sub-12, Sub-20, Grouping + Match View)
 // ============================================================================
 
+function isSandboxShoot(shoot) {
+  if (!shoot) return false;
+  return (
+    String(shoot.status || '').toUpperCase() === 'SANDBOX' ||
+    /^sandbox[-_]/i.test(String(shoot.shootSlug || ''))
+  );
+}
+
 function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig, seasonYear }) {
   const yr = Number(seasonYear) || new Date().getFullYear();
-  const yearCards = cards.filter((c) => Number(c.seasonYear) === yr);
-  const yearShoots = shoots
+  const sandboxSlugs = new Set((shoots || []).filter(isSandboxShoot).map((s) => s.shootSlug));
+  const officialShoots = (shoots || []).filter((s) => !isSandboxShoot(s));
+  const yearCards = cards.filter(
+    (c) =>
+      Number(c.seasonYear) === yr &&
+      !sandboxSlugs.has(c.shootSlug) &&
+      !/^sandbox[-_]/i.test(String(c.shootSlug || ''))
+  );
+  const yearShoots = officialShoots
     .filter((s) => Number(s.seasonYear) === yr)
     .sort((a, b) => String(b.shootDate || '').localeCompare(String(a.shootDate || '')));
 
@@ -795,10 +810,11 @@ async function autoSyncUpcomingWixEvents({ force = false } = {}) {
 
     for (const ev of shootCandidates) {
       const inferredType = inferMatchTypeFromTitle(ev.title);
+      const nonSandboxShoots = shoots.filter((s) => !isSandboxShoot(s));
       let matched =
-        shoots.find((s) => s.wixEventId === ev.id) ||
-        shoots.find((s) => !s.wixEventId && s.shootDate === ev.shootDate && s.matchType === inferredType) ||
-        shoots.find((s) => !s.wixEventId && s.shootDate === ev.shootDate);
+        nonSandboxShoots.find((s) => s.wixEventId === ev.id) ||
+        nonSandboxShoots.find((s) => !s.wixEventId && s.shootDate === ev.shootDate && s.matchType === inferredType) ||
+        nonSandboxShoots.find((s) => !s.wixEventId && s.shootDate === ev.shootDate);
 
       if (!matched) {
         const seasonYear = Number(ev.shootDate.slice(0, 4)) || new Date().getFullYear();
@@ -914,11 +930,17 @@ export const getPublicLeaderboardBundle = webMethod(Permissions.Anyone, async (p
 
   const yearSet = new Set([currentYear, seasonYear]);
   for (const s of shoots) {
-    if (Number(s.seasonYear)) yearSet.add(Number(s.seasonYear));
+    if (!isSandboxShoot(s) && Number(s.seasonYear)) yearSet.add(Number(s.seasonYear));
   }
   const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+  const validRequestedSlug =
+    requestedShootSlug &&
+    !/^sandbox[-_]/i.test(requestedShootSlug) &&
+    !shoots.some((s) => s.shootSlug === requestedShootSlug && isSandboxShoot(s))
+      ? requestedShootSlug
+      : '';
   const activeShootSlug =
-    requestedShootSlug || (seasonData.shoots.length > 0 ? seasonData.shoots[0].shootSlug : '');
+    validRequestedSlug || (seasonData.shoots.length > 0 ? seasonData.shoots[0].shootSlug : '');
 
   let matchDetail = null;
   if (activeShootSlug) {
@@ -1179,10 +1201,14 @@ export const getMyShooterAndLoyaltyHub = webMethod(Permissions.Anyone, async () 
     shooter: myShooter || null,
     unclaimedCandidates,
     upcomingShoots: shoots
-      .filter((s) => s.status === 'REGISTRATION' || s.status === 'SCORING')
+      .filter((s) => !isSandboxShoot(s) && (s.status === 'REGISTRATION' || s.status === 'SCORING'))
       .sort((a, b) => String(a.shootDate).localeCompare(String(b.shootDate))),
-    myRegistrations: myRegs,
-    myCards: myCards.sort((a, b) => String(b.shootDate).localeCompare(String(a.shootDate))),
+    myRegistrations: myRegs.filter(
+      (r) => !/^sandbox[-_]/i.test(String(r.shootSlug || '')) && !shoots.some((s) => s.shootSlug === r.shootSlug && isSandboxShoot(s))
+    ),
+    myCards: myCards
+      .filter((c) => !/^sandbox[-_]/i.test(String(c.shootSlug || '')) && !shoots.some((s) => s.shootSlug === c.shootSlug && isSandboxShoot(s)))
+      .sort((a, b) => String(b.shootDate).localeCompare(String(a.shootDate))),
     myPracticeLogs: myPracticeLogs.sort((a, b) => String(b.sessionDate || b._createdDate || '').localeCompare(String(a.sessionDate || a._createdDate || '')))
   };
 });
@@ -1551,12 +1577,23 @@ async function _adminCreateOrUpdateShoot(payload = {}) {
   const monthNumber = Number(payload.monthNumber) || dt.getMonth() + 1 || 1;
   const defaultStages = defaultStagesForMatchType(matchType);
 
-  const slugBase =
-    String(payload.shootSlug || `${shootDate.slice(0, 7)}-${matchType.toLowerCase()}`)
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-');
-
   const existingDoc = payload._id ? await wixData.get(COL_SHOOTS, payload._id, { suppressAuth: true }) : {};
+  const wantSandbox =
+    Boolean(payload.isSandbox) ||
+    String(payload.status || '').toUpperCase() === 'SANDBOX' ||
+    (payload.status === undefined && isSandboxShoot(existingDoc));
+
+  const slugBase = wantSandbox
+    ? String(
+        payload.shootSlug ||
+          existingDoc.shootSlug ||
+          `sandbox-${shootDate}-${matchType.toLowerCase()}-${Date.now().toString(36).slice(-4)}`
+      )
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+    : String(payload.shootSlug || `${shootDate.slice(0, 7)}-${matchType.toLowerCase()}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-');
   let weatherJson = payload.weather
     ? JSON.stringify(payload.weather)
     : existingDoc.weatherJson || '';
@@ -1610,7 +1647,9 @@ async function _adminCreateOrUpdateShoot(payload = {}) {
     relayLabelsJson: JSON.stringify(['Single Relay']),
     weatherJson,
     weatherSummary,
-    status: payload.status || existingDoc.status || 'REGISTRATION',
+    status: wantSandbox
+      ? 'SANDBOX'
+      : payload.status || (existingDoc.status === 'SANDBOX' ? 'REGISTRATION' : existingDoc.status) || 'REGISTRATION',
     loyaltyAwarded: Boolean(payload.loyaltyAwarded ?? existingDoc.loyaltyAwarded),
     notes: String(payload.notes ?? existingDoc.notes ?? '').trim()
   };
@@ -1955,8 +1994,12 @@ async function _adminSaveScoredCards({ shootSlug, cards = [] } = {}) {
             ? 'SUB20'
             : 'OPEN');
 
-    // Non-competing / Guest filter for Sub-12 / Sub-20 days
-    let countsForRanking = incoming.countsForRanking !== undefined ? Boolean(incoming.countsForRanking) : true;
+    // Non-competing / Guest / Sandbox filter
+    let countsForRanking = isSandboxShoot(shoot)
+      ? false
+      : incoming.countsForRanking !== undefined
+        ? Boolean(incoming.countsForRanking)
+        : true;
     if (reg) {
       const regClasses = safeJsonParse(reg.entryClassesJson, ['OPEN']);
       if (reg.isCompeting === false || regClasses.includes('GUEST')) {
@@ -2036,7 +2079,7 @@ async function _adminSaveScoredCards({ shootSlug, cards = [] } = {}) {
     saved.push(out);
   }
 
-  if (shoot.status === 'REGISTRATION') {
+  if (shoot.status === 'REGISTRATION' && !isSandboxShoot(shoot)) {
     shoot.status = 'SCORING';
     await wixData.update(COL_SHOOTS, shoot, { suppressAuth: true });
   }
@@ -2144,6 +2187,11 @@ export const adminPreviewLoyaltyAwards = webMethod(Permissions.SiteMember, async
 async function _adminPublishShootAndAwardLoyalty({ shootSlug, awardLoyalty = true, selectedShooterNumbers = null } = {}) {
   const preview = await _adminPreviewLoyaltyAwards(shootSlug);
   const shoot = preview.shoot;
+  if (isSandboxShoot(shoot)) {
+    throw new Error(
+      'This is a Testing / Sandbox Shoot — it is intentionally blocked from publishing to Official Rankings or dispatching Marksman Rewards.'
+    );
+  }
 
     const loyaltyResults = [];
     if (awardLoyalty && !shoot.loyaltyAwarded) {
@@ -2235,6 +2283,36 @@ export const adminPublishShootAndAwardLoyalty = webMethod(Permissions.SiteMember
   return _adminPublishShootAndAwardLoyalty(payload);
 });
 
+async function _adminDeleteSandboxShoot(shootSlug) {
+  const slug = String(shootSlug || '').trim();
+  if (!slug) throw new Error('Missing shootSlug.');
+  const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', slug).limit(1).find({ suppressAuth: true });
+  const shoot = shootRes.items?.[0];
+  if (!shoot) throw new Error('Testing shoot not found.');
+  if (!isSandboxShoot(shoot)) {
+    throw new Error('Safety guard: Only Testing / Sandbox shoots can be deleted.');
+  }
+
+  const [regs, cards] = await Promise.all([
+    queryAllItems(COL_REGS, (q) => q.eq('shootSlug', shoot.shootSlug)),
+    queryAllItems(COL_CARDS, (q) => q.eq('shootSlug', shoot.shootSlug))
+  ]);
+
+  for (const r of regs) {
+    if (r._id) await wixData.remove(COL_REGS, r._id, { suppressAuth: true });
+  }
+  for (const c of cards) {
+    if (c._id) await wixData.remove(COL_CARDS, c._id, { suppressAuth: true });
+  }
+  await wixData.remove(COL_SHOOTS, shoot._id, { suppressAuth: true });
+  return { ok: true, deletedCards: cards.length, deletedRegistrations: regs.length };
+}
+
+export const adminDeleteSandboxShoot = webMethod(Permissions.SiteMember, async (shootSlug) => {
+  await assertAdmin();
+  return _adminDeleteSandboxShoot(shootSlug);
+});
+
 /**
  * Backend-Only Admin RPC Dispatcher:
  * Exported as a plain backend function (NOT a webMethod, so browsers cannot call
@@ -2267,6 +2345,8 @@ export async function executeAdminRpcAction(action, payload = {}) {
       return _adminPreviewLoyaltyAwards(payload?.shootSlug);
     case 'publishShoot':
       return _adminPublishShootAndAwardLoyalty(payload || {});
+    case 'deleteSandboxShoot':
+      return _adminDeleteSandboxShoot(payload?.shootSlug);
     case 'getLeaderboards':
       return getPublicLeaderboardBundle(payload || {});
     default:
