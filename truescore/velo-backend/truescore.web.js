@@ -595,7 +595,299 @@ function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig
   };
 }
 
+function toSastDateString(val) {
+  if (!val) return '';
+  const ms = new Date(val).getTime();
+  if (!Number.isFinite(ms)) return String(val).slice(0, 10);
+  // SAST (Africa/Johannesburg) is fixed UTC+02:00 year-round
+  return new Date(ms + 2 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function inferMatchTypeFromTitle(title) {
+  const t = String(title || '');
+  const has12 = /sub\s*[-_]*12/i.test(t);
+  const has20 = /sub\s*[-_]*20/i.test(t);
+  if (has12 && has20) return 'SUB12_SUB20';
+  if (has12) return 'SUB12';
+  if (has20) return 'SUB20';
+  return 'OPEN';
+}
+
+function defaultStagesForMatchType(matchType) {
+  if (matchType === 'SUB12_SUB20') return ['SUB12_1', 'SUB12_2', 'SUB20_1', 'SUB20_2'];
+  if (matchType === 'SUB12') return ['SUB12_1', 'SUB12_2'];
+  if (matchType === 'SUB20') return ['SUB20_1', 'SUB20_2'];
+  return ['25M_1', '25M_2', '25M_SNAP', '50M_1', '50M_2', '50M_SNAP', 'GROUPING'];
+}
+
+function defaultEntryClassesForMatchType(matchType) {
+  if (matchType === 'SUB12_SUB20') return ['SUB12', 'SUB20'];
+  if (matchType === 'SUB12') return ['SUB12'];
+  if (matchType === 'SUB20') return ['SUB20'];
+  return ['OPEN'];
+}
+
+async function queryWixEventsSafe(limitCount = 50) {
+  try {
+    const elevatedQueryEvents = elevate(wixEventsV2.queryEvents);
+    const evRes = await elevatedQueryEvents().limit(limitCount).find();
+    const raw = evRes?.items || evRes?._items || evRes?.events || [];
+    return raw.map((e) => {
+      const slug = String(e.slug || '').trim();
+      const startDateRaw = e.dateAndTimeSettings?.startDate || '';
+      return {
+        id: String(e._id || e.id || '').trim(),
+        title: String(e.title || '').trim(),
+        slug,
+        status: String(e.status || '').toUpperCase(),
+        startDate: startDateRaw,
+        shootDate: toSastDateString(startDateRaw),
+        wixEventUrl: slug ? `https://www.badgerairsport.co.za/event-details/${slug}` : ''
+      };
+    }).filter((e) => e.id && e.title);
+  } catch (_e) {
+    return [];
+  }
+}
+
+async function syncGuestsForShootEvent(shoot, targetEventId, relayNumber = 1, preloadedShooters = null) {
+  const evId = String(targetEventId || shoot?.wixEventId || '').trim();
+  if (!shoot || !evId) return { syncedGuests: 0, newlyRegistered: 0 };
+
+  const elevatedQueryGuests = elevate(guests.queryGuests);
+  const gRes = await elevatedQueryGuests({ fields: ['GUEST_DETAILS'] })
+    .eq('eventId', evId)
+    .eq('attendanceStatus', 'ATTENDING')
+    .limit(100)
+    .find();
+
+  const rawItems = gRes?.items || gRes?._items || gRes?.guests || [];
+  // Prefer TICKET_HOLDER / RSVP first, then BUYER fallback (when guestsAssignedSeparately is false)
+  const ordered = [
+    ...rawItems.filter((g) => g.guestType === 'TICKET_HOLDER' || g.guestType === 'RSVP'),
+    ...rawItems.filter((g) => g.guestType === 'BUYER')
+  ];
+
+  const seenPeople = new Set();
+  const uniqueGuests = [];
+  for (const g of ordered) {
+    const det = g.guestDetails || {};
+    const gEmail = String(det.email || '').trim().toLowerCase();
+    const gName = `${det.firstName || ''} ${det.lastName || ''}`.trim();
+    if (!gName && !gEmail) continue;
+    const dedupeKey = gEmail || normalizeName(gName);
+    if (seenPeople.has(dedupeKey)) continue;
+    seenPeople.add(dedupeKey);
+    uniqueGuests.push(g);
+  }
+
+  if (uniqueGuests.length === 0) {
+    return { syncedGuests: 0, newlyRegistered: 0 };
+  }
+
+  const [allShooters, existingRegs] = await Promise.all([
+    preloadedShooters ? Promise.resolve(preloadedShooters) : queryAllItems(COL_SHOOTERS),
+    queryAllItems(COL_REGS, (q) => q.eq('shootSlug', shoot.shootSlug))
+  ]);
+
+  let nextNum = allShooters.reduce((mx, s) => Math.max(mx, Number(s.shooterNumber || 1000)), 1000) + 1;
+  let added = 0;
+
+  for (const g of uniqueGuests) {
+    const det = g.guestDetails || {};
+    const gEmail = String(det.email || '').trim().toLowerCase();
+    const gName = `${det.firstName || ''} ${det.lastName || ''}`.trim();
+
+    let shooter =
+      (g.memberId && allShooters.find((s) => s.wixMemberId === g.memberId)) ||
+      (g.contactId && allShooters.find((s) => s.contactId === g.contactId)) ||
+      (gEmail && allShooters.find((s) => String(s.email || '').trim().toLowerCase() === gEmail)) ||
+      (gName && allShooters.find((s) => normalizeName(s.fullName) === normalizeName(gName)));
+
+    if (!shooter) {
+      shooter = await wixData.insert(
+        COL_SHOOTERS,
+        {
+          shooterNumber: nextNum,
+          shooterCode: String(nextNum),
+          fullName: gName || gEmail,
+          legacyIdsJson: '[]',
+          aliasesJson: '[]',
+          wixMemberId: g.memberId || '',
+          contactId: g.contactId || '',
+          email: gEmail,
+          phone: det.phone || '',
+          club: 'Visitor',
+          division: 'Snr',
+          isLeftHanded: false,
+          defaultRifle: '',
+          defaultCalibre: '5.5',
+          defaultPellet: '',
+          claimStatus: g.memberId ? 'LINKED' : 'UNCLAIMED',
+          pendingClaimMemberId: '',
+          pendingClaimEmail: '',
+          active: true
+        },
+        { suppressAuth: true }
+      );
+      allShooters.push(shooter);
+      nextNum += 1;
+    }
+
+    const alreadyIn = existingRegs.some((r) => Number(r.shooterNumber) === Number(shooter.shooterNumber));
+    if (!alreadyIn) {
+      const entryClasses = defaultEntryClassesForMatchType(shoot.matchType);
+      const locker = normalizeRifleLocker(shooter.riflesJson, shooter);
+      const rigPick = locker.find((r) => entryClasses.includes(r.rigClass)) || locker[0] || null;
+      const created = await wixData.insert(
+        COL_REGS,
+        {
+          shootId: shoot._id,
+          shootSlug: shoot.shootSlug,
+          shooterId: shooter._id,
+          shooterNumber: Number(shooter.shooterNumber),
+          shooterName: shooter.fullName,
+          entryClassesJson: JSON.stringify(entryClasses),
+          classRigsJson: '{}',
+          isCompeting: true,
+          relay: Number(relayNumber) || 1,
+          benchNumber: 0,
+          benchLocked: false,
+          isLeftHanded: Boolean(shooter.isLeftHanded),
+          rifleModel: rigPick?.rifleModel || shooter.defaultRifle || '',
+          calibreMm: rigPick?.calibreMm || shooter.defaultCalibre || '5.5',
+          pelletSlug: rigPick?.pelletSlug || shooter.defaultPellet || '',
+          source: 'WIX_EVENT',
+          wixTicketOrderNumber: String(g.orderNumber || g.ticketNumber || ''),
+          checkedIn: Boolean(det.checkedIn)
+        },
+        { suppressAuth: true }
+      );
+      existingRegs.push(created);
+      added += 1;
+    }
+  }
+
+  return { syncedGuests: uniqueGuests.length, newlyRegistered: added };
+}
+
+let lastEventAutoSyncMs = 0;
+
+async function autoSyncUpcomingWixEvents({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastEventAutoSyncMs < 45000) return [];
+  lastEventAutoSyncMs = now;
+
+  try {
+    const wixEvents = await queryWixEventsSafe(50);
+    const shootCandidates = wixEvents.filter(
+      (e) =>
+        (e.status === 'UPCOMING' || e.status === 'STARTED') &&
+        e.shootDate &&
+        /\b(shoot|benchrest|target|sub\s*[-_]*12|sub\s*[-_]*20|club\s+match)\b/i.test(e.title)
+    );
+    if (!shootCandidates.length) return wixEvents;
+
+    const [shoots, shooters] = await Promise.all([
+      queryAllItems(COL_SHOOTS),
+      queryAllItems(COL_SHOOTERS)
+    ]);
+
+    for (const ev of shootCandidates) {
+      const inferredType = inferMatchTypeFromTitle(ev.title);
+      let matched =
+        shoots.find((s) => s.wixEventId === ev.id) ||
+        shoots.find((s) => !s.wixEventId && s.shootDate === ev.shootDate && s.matchType === inferredType) ||
+        shoots.find((s) => !s.wixEventId && s.shootDate === ev.shootDate);
+
+      if (!matched) {
+        const seasonYear = Number(ev.shootDate.slice(0, 4)) || new Date().getFullYear();
+        const monthNumber = Number(ev.shootDate.slice(5, 7)) || 1;
+        const baseSlug = `${ev.shootDate.slice(0, 7)}-${inferredType.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        let shootSlug = baseSlug;
+        if (shoots.some((s) => s.shootSlug === shootSlug)) {
+          shootSlug = `${ev.shootDate}-${inferredType.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        }
+
+        let weatherJson = '';
+        let weatherSummary = '';
+        try {
+          const wx = await fetchNorthcliffWeatherByDate(ev.shootDate, /night/i.test(ev.title));
+          if (wx) {
+            weatherJson = JSON.stringify(wx.weather);
+            weatherSummary = wx.summary;
+          }
+        } catch (_e) {}
+
+        matched = await wixData.insert(
+          COL_SHOOTS,
+          {
+            shootSlug,
+            title: ev.title,
+            shootDate: ev.shootDate,
+            seasonYear,
+            monthNumber,
+            matchType: inferredType,
+            stagesJson: JSON.stringify(defaultStagesForMatchType(inferredType)),
+            wixEventId: ev.id,
+            wixEventTitle: ev.title,
+            wixEventUrl: ev.wixEventUrl,
+            activeLanes: 11,
+            leftHandLanesJson: JSON.stringify([1, 11]),
+            relayCount: 1,
+            relayLabelsJson: JSON.stringify(['Single Relay']),
+            weatherJson,
+            weatherSummary,
+            status: 'REGISTRATION',
+            loyaltyAwarded: false,
+            notes: ''
+          },
+          { suppressAuth: true }
+        );
+        shoots.push(matched);
+      } else {
+        let dirty = false;
+        if (!matched.wixEventId) {
+          matched.wixEventId = ev.id;
+          dirty = true;
+        }
+        if (ev.title && matched.wixEventTitle !== ev.title) {
+          matched.wixEventTitle = ev.title;
+          dirty = true;
+        }
+        if (ev.wixEventUrl && matched.wixEventUrl !== ev.wixEventUrl) {
+          matched.wixEventUrl = ev.wixEventUrl;
+          dirty = true;
+        }
+        if (!matched.weatherJson) {
+          try {
+            const wx = await fetchNorthcliffWeatherByDate(matched.shootDate, /night/i.test(matched.title));
+            if (wx) {
+              matched.weatherJson = JSON.stringify(wx.weather);
+              matched.weatherSummary = wx.summary;
+              dirty = true;
+            }
+          } catch (_e) {}
+        }
+        if (dirty) {
+          matched = await wixData.update(COL_SHOOTS, matched, { suppressAuth: true });
+        }
+      }
+
+      if (matched && matched.wixEventId && (matched.status === 'REGISTRATION' || matched.status === 'SCORING')) {
+        try {
+          await syncGuestsForShootEvent(matched, matched.wixEventId, 1, shooters);
+        } catch (_e) {}
+      }
+    }
+    return wixEvents;
+  } catch (_err) {
+    return [];
+  }
+}
+
 export const getPublicLeaderboardBundle = webMethod(Permissions.Anyone, async (payload = {}) => {
+  await autoSyncUpcomingWixEvents();
   const currentYear = new Date().getFullYear();
   const seasonYear = Number(payload.seasonYear) || currentYear;
   const requestedShootSlug = String(payload.shootSlug || '').trim();
@@ -779,6 +1071,7 @@ function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber) {
 // ============================================================================
 
 export const getMyShooterAndLoyaltyHub = webMethod(Permissions.Anyone, async () => {
+  await autoSyncUpcomingWixEvents();
   const { member, isAdmin } = await getCurrentMemberWithRole();
   if (!member) {
     const upcomingShoots = await queryAllItems(COL_SHOOTS, (q) => q.eq('status', 'REGISTRATION'));
@@ -1177,29 +1470,15 @@ export const deleteMyPracticeLog = webMethod(Permissions.SiteMember, async (logI
 // 3. ADMIN CONSOLE: SHOOTS, WIX EVENTS SYNC, BENCH RANDOMISER & SCORING
 // ============================================================================
 
-export const adminLoadConsoleData = webMethod(Permissions.SiteMember, async (payload = {}) => {
-  await assertAdmin();
+async function _adminLoadConsoleData(payload = {}) {
   const seasonYear = Number(payload.seasonYear) || new Date().getFullYear();
+  const wixEvents = await autoSyncUpcomingWixEvents({ force: true });
 
   const [seasonConfig, shoots, shooters] = await Promise.all([
     getSeasonConfig(seasonYear),
     queryAllItems(COL_SHOOTS),
     queryAllItems(COL_SHOOTERS)
   ]);
-
-  let wixEvents = [];
-  try {
-    const elevatedQueryEvents = elevate(wixEventsV2.queryEvents);
-    const evRes = await elevatedQueryEvents({ paging: { limit: 30 } });
-    wixEvents = (evRes?.events || []).map((e) => ({
-      id: e._id || e.id,
-      title: e.title,
-      status: e.status,
-      startDate: e.dateAndTimeSettings?.startDate || ''
-    }));
-  } catch (_e) {
-    wixEvents = [];
-  }
 
   for (const s of shooters) {
     s.rifles = normalizeRifleLocker(s.riflesJson, s);
@@ -1212,10 +1491,14 @@ export const adminLoadConsoleData = webMethod(Permissions.SiteMember, async (pay
     pendingClaims: shooters.filter((s) => s.claimStatus === 'PENDING_APPROVAL'),
     wixEvents
   };
+}
+
+export const adminLoadConsoleData = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminLoadConsoleData(payload);
 });
 
-export const adminLoadShootWorkspace = webMethod(Permissions.SiteMember, async (shootIdOrSlug) => {
-  await assertAdmin();
+async function _adminLoadShootWorkspace(shootIdOrSlug) {
   const key = String(shootIdOrSlug || '').trim();
   const shootRes = await wixData
     .query(COL_SHOOTS)
@@ -1226,6 +1509,12 @@ export const adminLoadShootWorkspace = webMethod(Permissions.SiteMember, async (
 
   const shoot = shootRes.items?.[0];
   if (!shoot) throw new Error('Shoot not found.');
+
+  if (shoot.wixEventId && (shoot.status === 'REGISTRATION' || shoot.status === 'SCORING')) {
+    try {
+      await syncGuestsForShootEvent(shoot, shoot.wixEventId, 1);
+    } catch (_e) {}
+  }
 
   const [registrations, cards] = await Promise.all([
     queryAllItems(COL_REGS, (q) => q.eq('shootSlug', shoot.shootSlug)),
@@ -1239,10 +1528,14 @@ export const adminLoadShootWorkspace = webMethod(Permissions.SiteMember, async (
     ),
     cards
   };
+}
+
+export const adminLoadShootWorkspace = webMethod(Permissions.SiteMember, async (shootIdOrSlug) => {
+  await assertAdmin();
+  return _adminLoadShootWorkspace(shootIdOrSlug);
 });
 
-export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async (payload = {}) => {
-  await assertAdmin();
+async function _adminCreateOrUpdateShoot(payload = {}) {
   const title = String(payload.title || '').trim();
   const shootDate = String(payload.shootDate || '').trim();
   const matchType = ['OPEN', 'SUB12_SUB20', 'SUB12', 'SUB20'].includes(payload.matchType)
@@ -1256,15 +1549,7 @@ export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async 
   const dt = new Date(shootDate);
   const seasonYear = Number(payload.seasonYear) || dt.getFullYear() || new Date().getFullYear();
   const monthNumber = Number(payload.monthNumber) || dt.getMonth() + 1 || 1;
-
-  const defaultStages =
-    matchType === 'OPEN'
-      ? ['25M_1', '25M_2', '25M_SNAP', '50M_1', '50M_2', '50M_SNAP', 'GROUPING']
-      : matchType === 'SUB12_SUB20'
-        ? ['SUB12_1', 'SUB12_2', 'SUB20_1', 'SUB20_2']
-        : matchType === 'SUB12'
-          ? ['SUB12_1', 'SUB12_2']
-          : ['SUB20_1', 'SUB20_2'];
+  const defaultStages = defaultStagesForMatchType(matchType);
 
   const slugBase =
     String(payload.shootSlug || `${shootDate.slice(0, 7)}-${matchType.toLowerCase()}`)
@@ -1279,7 +1564,6 @@ export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async 
     ? String(payload.weatherSummary).trim()
     : existingDoc.weatherSummary || '';
 
-  // Auto-pull Northcliff weather if not manually supplied or date changed
   const dateChanged = existingDoc.shootDate && existingDoc.shootDate !== shootDate;
   if ((!weatherJson || dateChanged || payload.refreshWeather) && !payload.weather) {
     try {
@@ -1289,9 +1573,23 @@ export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async 
         weatherJson = JSON.stringify(fetched.weather);
         weatherSummary = fetched.summary;
       }
-    } catch (_e) {
-      // Non-blocking weather fetch
+    } catch (_e) {}
+  }
+
+  const wixEventId = String(payload.wixEventId ?? existingDoc.wixEventId ?? '').trim();
+  let wixEventTitle = String(payload.wixEventTitle ?? existingDoc.wixEventTitle ?? '').trim();
+  let wixEventUrl = String(payload.wixEventUrl ?? existingDoc.wixEventUrl ?? '').trim();
+
+  if (wixEventId && (!wixEventTitle || !wixEventUrl)) {
+    const evList = await queryWixEventsSafe(50);
+    const evMatch = evList.find((x) => x.id === wixEventId);
+    if (evMatch) {
+      wixEventTitle = evMatch.title || wixEventTitle;
+      wixEventUrl = evMatch.wixEventUrl || wixEventUrl;
     }
+  } else if (!wixEventId) {
+    wixEventTitle = '';
+    wixEventUrl = '';
   }
 
   const record = {
@@ -1303,8 +1601,9 @@ export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async 
     monthNumber,
     matchType,
     stagesJson: JSON.stringify(payload.stages || defaultStages),
-    wixEventId: String(payload.wixEventId || '').trim(),
-    wixEventTitle: String(payload.wixEventTitle || '').trim(),
+    wixEventId,
+    wixEventTitle,
+    wixEventUrl,
     activeLanes: Number(payload.activeLanes) || 11,
     leftHandLanesJson: JSON.stringify(payload.leftHandLanes || [1, 11]),
     relayCount: 1,
@@ -1316,14 +1615,24 @@ export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async 
     notes: String(payload.notes ?? existingDoc.notes ?? '').trim()
   };
 
-  if (record._id) {
-    return wixData.update(COL_SHOOTS, record, { suppressAuth: true });
+  const saved = record._id
+    ? await wixData.update(COL_SHOOTS, record, { suppressAuth: true })
+    : await wixData.insert(COL_SHOOTS, record, { suppressAuth: true });
+
+  if (saved.wixEventId) {
+    try {
+      await syncGuestsForShootEvent(saved, saved.wixEventId, 1);
+    } catch (_e) {}
   }
-  return wixData.insert(COL_SHOOTS, record, { suppressAuth: true });
+  return saved;
+}
+
+export const adminCreateOrUpdateShoot = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminCreateOrUpdateShoot(payload);
 });
 
-export const adminFetchShootWeather = webMethod(Permissions.SiteMember, async (payload = {}) => {
-  await assertAdmin();
+async function _adminFetchShootWeather(payload = {}) {
   const shootDate = String(payload.shootDate || '').trim();
   const isNight = Boolean(payload.isNight) || /night/i.test(String(payload.title || ''));
   if (!shootDate) throw new Error('Please choose a Shoot Date first.');
@@ -1344,10 +1653,14 @@ export const adminFetchShootWeather = webMethod(Permissions.SiteMember, async (p
     }
   }
   return fetched;
+}
+
+export const adminFetchShootWeather = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminFetchShootWeather(payload);
 });
 
-export const adminResolveShooterClaim = webMethod(Permissions.SiteMember, async ({ shooterNumber, approve }) => {
-  await assertAdmin();
+async function _adminResolveShooterClaim({ shooterNumber, approve } = {}) {
   const res = await wixData
     .query(COL_SHOOTERS)
     .eq('shooterNumber', Number(shooterNumber))
@@ -1366,10 +1679,14 @@ export const adminResolveShooterClaim = webMethod(Permissions.SiteMember, async 
   shooter.pendingClaimMemberId = '';
   shooter.pendingClaimEmail = '';
   return wixData.update(COL_SHOOTERS, shooter, { suppressAuth: true });
+}
+
+export const adminResolveShooterClaim = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminResolveShooterClaim(payload);
 });
 
-export const adminAddOrUpdateShooterAndRegister = webMethod(Permissions.SiteMember, async (payload = {}) => {
-  await assertAdmin();
+async function _adminAddOrUpdateShooterAndRegister(payload = {}) {
   const shootSlug = String(payload.shootSlug || '').trim();
   const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', shootSlug).limit(1).find({ suppressAuth: true });
   const shoot = shootRes.items?.[0];
@@ -1462,10 +1779,14 @@ export const adminAddOrUpdateShooterAndRegister = webMethod(Permissions.SiteMemb
     : await wixData.insert(COL_REGS, regData, { suppressAuth: true });
 
   return { shooter, registration: savedReg };
+}
+
+export const adminAddOrUpdateShooterAndRegister = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminAddOrUpdateShooterAndRegister(payload);
 });
 
-export const adminSyncWixEventGuests = webMethod(Permissions.SiteMember, async ({ shootSlug, wixEventId, relayNumber = 1 }) => {
-  await assertAdmin();
+async function _adminSyncWixEventGuests({ shootSlug, wixEventId, relayNumber = 1 } = {}) {
   const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', shootSlug).limit(1).find({ suppressAuth: true });
   const shoot = shootRes.items?.[0];
   if (!shoot) throw new Error('Shoot not found.');
@@ -1473,100 +1794,23 @@ export const adminSyncWixEventGuests = webMethod(Permissions.SiteMember, async (
   const targetEventId = String(wixEventId || shoot.wixEventId || '').trim();
   if (!targetEventId) throw new Error('Please link a Wix Event ID first.');
 
-  const elevatedQueryGuests = elevate(guests.queryGuests);
-  const gRes = await elevatedQueryGuests(
-    {
-      filter: {
-        eventId: targetEventId,
-        attendanceStatus: 'ATTENDING'
-      }
-    },
-    { fields: ['GUEST_DETAILS'] }
-  );
-
-  const rawGuests = (gRes?.guests || gRes?.items || []).filter(
-    (g) => g.guestType === 'TICKET_HOLDER' || g.guestType === 'RSVP'
-  );
-
-  const [allShooters, existingRegs] = await Promise.all([
-    queryAllItems(COL_SHOOTERS),
-    queryAllItems(COL_REGS, (q) => q.eq('shootSlug', shoot.shootSlug))
-  ]);
-
-  let nextNum = allShooters.reduce((mx, s) => Math.max(mx, Number(s.shooterNumber || 1000)), 1000) + 1;
-  let added = 0;
-
-  for (const g of rawGuests) {
-    const det = g.guestDetails || {};
-    const gEmail = String(det.email || '').trim().toLowerCase();
-    const gName = `${det.firstName || ''} ${det.lastName || ''}`.trim();
-    if (!gName && !gEmail) continue;
-
-    let shooter =
-      (gEmail && allShooters.find((s) => String(s.email || '').trim().toLowerCase() === gEmail)) ||
-      (gName && allShooters.find((s) => normalizeName(s.fullName) === normalizeName(gName)));
-
-    if (!shooter) {
-      shooter = await wixData.insert(
-        COL_SHOOTERS,
-        {
-          shooterNumber: nextNum,
-          shooterCode: String(nextNum),
-          fullName: gName || gEmail,
-          legacyIdsJson: '[]',
-          aliasesJson: '[]',
-          wixMemberId: '',
-          contactId: g.contactId || '',
-          email: gEmail,
-          phone: det.phone || '',
-          club: 'Visitor',
-          division: 'Snr',
-          isLeftHanded: false,
-          defaultRifle: '',
-          defaultCalibre: '5.5',
-          defaultPellet: '',
-          claimStatus: 'UNCLAIMED',
-          pendingClaimMemberId: '',
-          pendingClaimEmail: '',
-          active: true
-        },
-        { suppressAuth: true }
-      );
-      allShooters.push(shooter);
-      nextNum += 1;
+  if (shoot.wixEventId !== targetEventId) {
+    const evList = await queryWixEventsSafe(50);
+    const evMatch = evList.find((x) => x.id === targetEventId);
+    shoot.wixEventId = targetEventId;
+    if (evMatch) {
+      shoot.wixEventTitle = evMatch.title || shoot.wixEventTitle || '';
+      shoot.wixEventUrl = evMatch.wixEventUrl || shoot.wixEventUrl || '';
     }
-
-    const alreadyIn = existingRegs.some((r) => Number(r.shooterNumber) === Number(shooter.shooterNumber));
-    if (!alreadyIn) {
-      const created = await wixData.insert(
-        COL_REGS,
-        {
-          shootId: shoot._id,
-          shootSlug: shoot.shootSlug,
-          shooterId: shooter._id,
-          shooterNumber: Number(shooter.shooterNumber),
-          shooterName: shooter.fullName,
-          entryClassesJson: JSON.stringify([shoot.matchType === 'SUB12_SUB20' ? 'SUB12' : 'OPEN']),
-          isCompeting: true,
-          relay: Number(relayNumber) || 1,
-          benchNumber: 0,
-          benchLocked: false,
-          isLeftHanded: Boolean(shooter.isLeftHanded),
-          rifleModel: shooter.defaultRifle || '',
-          calibreMm: shooter.defaultCalibre || '5.5',
-          pelletSlug: shooter.defaultPellet || '',
-          source: 'WIX_EVENT',
-          wixTicketOrderNumber: String(g.orderNumber || g.ticketNumber || ''),
-          checkedIn: Boolean(det.checkedIn)
-        },
-        { suppressAuth: true }
-      );
-      existingRegs.push(created);
-      added += 1;
-    }
+    await wixData.update(COL_SHOOTS, shoot, { suppressAuth: true });
   }
 
-  return { syncedGuests: rawGuests.length, newlyRegistered: added };
+  return syncGuestsForShootEvent(shoot, targetEventId, relayNumber);
+}
+
+export const adminSyncWixEventGuests = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminSyncWixEventGuests(payload);
 });
 
 // ============================================================================
@@ -1584,8 +1828,7 @@ function shuffleArray(arr) {
   return copy;
 }
 
-export const adminRandomiseBenches = webMethod(Permissions.SiteMember, async (shootSlug) => {
-  await assertAdmin();
+async function _adminRandomiseBenches(shootSlug) {
   const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', shootSlug).limit(1).find({ suppressAuth: true });
   const shoot = shootRes.items?.[0];
   if (!shoot) throw new Error('Shoot not found.');
@@ -1649,14 +1892,18 @@ export const adminRandomiseBenches = webMethod(Permissions.SiteMember, async (sh
     updatedCount: updates.length,
     warnings
   };
+}
+
+export const adminRandomiseBenches = webMethod(Permissions.SiteMember, async (shootSlug) => {
+  await assertAdmin();
+  return _adminRandomiseBenches(shootSlug);
 });
 
 // ============================================================================
 // 5. TARGET IMAGE UPLOAD, CARD SAVING & BADGER MARKSMAN REWARDS DISPATCH
 // ============================================================================
 
-export const adminGetCardUploadUrl = webMethod(Permissions.SiteMember, async (payload = {}) => {
-  await assertAdmin();
+async function _adminGetCardUploadUrl(payload = {}) {
   const mimeType = String(payload.mimeType || 'image/webp');
   const ext = mimeType === 'image/jpeg' ? '.jpg' : '.webp';
   const safeName = String(payload.fileName || `card-${Date.now()}${ext}`).replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -1666,10 +1913,14 @@ export const adminGetCardUploadUrl = webMethod(Permissions.SiteMember, async (pa
     parentFolderId: TRUESCORE_MEDIA_FOLDER_ID
   });
   return { uploadUrl: res.uploadUrl, fileName: safeName, mimeType };
+}
+
+export const adminGetCardUploadUrl = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminGetCardUploadUrl(payload);
 });
 
-export const adminSaveScoredCards = webMethod(Permissions.SiteMember, async ({ shootSlug, cards = [] }) => {
-  await assertAdmin();
+async function _adminSaveScoredCards({ shootSlug, cards = [] } = {}) {
   const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', shootSlug).limit(1).find({ suppressAuth: true });
   const shoot = shootRes.items?.[0];
   if (!shoot) throw new Error('Shoot not found.');
@@ -1791,10 +2042,14 @@ export const adminSaveScoredCards = webMethod(Permissions.SiteMember, async ({ s
   }
 
   return { ok: true, savedCount: saved.length };
+}
+
+export const adminSaveScoredCards = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminSaveScoredCards(payload);
 });
 
-export const adminPreviewLoyaltyAwards = webMethod(Permissions.SiteMember, async (shootSlug) => {
-  await assertAdmin();
+async function _adminPreviewLoyaltyAwards(shootSlug) {
   const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', shootSlug).limit(1).find({ suppressAuth: true });
   const shoot = shootRes.items?.[0];
   if (!shoot) throw new Error('Shoot not found.');
@@ -1879,14 +2134,16 @@ export const adminPreviewLoyaltyAwards = webMethod(Permissions.SiteMember, async
     alreadyAwarded: Boolean(shoot.loyaltyAwarded),
     awards: Array.from(awardsMap.values()).sort((a, b) => b.points - a.points)
   };
+}
+
+export const adminPreviewLoyaltyAwards = webMethod(Permissions.SiteMember, async (shootSlug) => {
+  await assertAdmin();
+  return _adminPreviewLoyaltyAwards(shootSlug);
 });
 
-export const adminPublishShootAndAwardLoyalty = webMethod(
-  Permissions.SiteMember,
-  async ({ shootSlug, awardLoyalty = true, selectedShooterNumbers = null }) => {
-    await assertAdmin();
-    const preview = await adminPreviewLoyaltyAwards(shootSlug);
-    const shoot = preview.shoot;
+async function _adminPublishShootAndAwardLoyalty({ shootSlug, awardLoyalty = true, selectedShooterNumbers = null } = {}) {
+  const preview = await _adminPreviewLoyaltyAwards(shootSlug);
+  const shoot = preview.shoot;
 
     const loyaltyResults = [];
     if (awardLoyalty && !shoot.loyaltyAwarded) {
@@ -1971,5 +2228,48 @@ export const adminPublishShootAndAwardLoyalty = webMethod(
       shootStatus: 'PUBLISHED',
       loyaltyResults
     };
+}
+
+export const adminPublishShootAndAwardLoyalty = webMethod(Permissions.SiteMember, async (payload = {}) => {
+  await assertAdmin();
+  return _adminPublishShootAndAwardLoyalty(payload);
+});
+
+/**
+ * Backend-Only Admin RPC Dispatcher:
+ * Exported as a plain backend function (NOT a webMethod, so browsers cannot call
+ * it directly). Called exclusively from backend/http-functions.js AFTER verifying
+ * TRUESCORE_ADMIN_KEY in Wix Secrets Manager.
+ */
+export async function executeAdminRpcAction(action, payload = {}) {
+  switch (String(action || '')) {
+    case 'loadConsole':
+      return _adminLoadConsoleData(payload || {});
+    case 'loadShootWorkspace':
+      return _adminLoadShootWorkspace(payload?.shootSlug);
+    case 'saveShoot':
+      return _adminCreateOrUpdateShoot(payload || {});
+    case 'fetchWeather':
+      return _adminFetchShootWeather(payload || {});
+    case 'resolveClaim':
+      return _adminResolveShooterClaim(payload || {});
+    case 'saveShooterAndReg':
+      return _adminAddOrUpdateShooterAndRegister(payload || {});
+    case 'syncWixEvent':
+      return _adminSyncWixEventGuests(payload || {});
+    case 'randomiseBenches':
+      return _adminRandomiseBenches(payload?.shootSlug);
+    case 'getCardUploadUrl':
+      return _adminGetCardUploadUrl(payload || {});
+    case 'saveScoredCards':
+      return _adminSaveScoredCards(payload || {});
+    case 'previewLoyalty':
+      return _adminPreviewLoyaltyAwards(payload?.shootSlug);
+    case 'publishShoot':
+      return _adminPublishShootAndAwardLoyalty(payload || {});
+    case 'getLeaderboards':
+      return getPublicLeaderboardBundle(payload || {});
+    default:
+      throw new Error(`Unknown admin action: ${action}`);
   }
-);
+}

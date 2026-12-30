@@ -430,6 +430,8 @@ $hubHtml = @"
       </div>
       <div class="live-links">
         <a class="dash-link" style="background:var(--badger-ember);border-color:var(--badger-ember);color:var(--bore-black);font-weight:800;" href="https://www.wix.com/editor/ab8fa786-e2b3-4f4e-bf8b-a5fcfdf56355" target="_blank" rel="noopener">Open Wix Editor &rarr;</a>
+        <a class="dash-link" style="border-color:var(--badger-ember);color:var(--filament-gold);" href="https://wynandroos.github.io/badger-air-sport-brain/1-admin-scoring-and-range-console.html" target="_blank" rel="noopener">Open Standalone Admin Console &rarr;</a>
+        <a class="dash-link" href="https://manage.wix.com/dashboard/ab8fa786-e2b3-4f4e-bf8b-a5fcfdf56355/events" target="_blank" rel="noopener">Wix Events</a>
         <a class="dash-link" href="https://manage.wix.com/dashboard/ab8fa786-e2b3-4f4e-bf8b-a5fcfdf56355/wix-cms/data/TrueScoreShooters" target="_blank" rel="noopener">CMS: TrueScoreShooters</a>
         <a class="dash-link" href="https://manage.wix.com/dashboard/ab8fa786-e2b3-4f4e-bf8b-a5fcfdf56355/wix-cms/data/TrueScoreShoots" target="_blank" rel="noopener">CMS: TrueScoreShoots</a>
         <a class="dash-link" href="https://manage.wix.com/dashboard/ab8fa786-e2b3-4f4e-bf8b-a5fcfdf56355/wix-cms/data/TrueScoreCards" target="_blank" rel="noopener">CMS: TrueScoreCards</a>
@@ -534,17 +536,18 @@ $hubHtml = @"
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Step 6: Standalone Mobile App API (Already Live) &amp; GitHub Auto-Updates</h2>
-          <span class="slug">Backend &rarr; Expose Site API (http-functions.js) + Publish-TrueScoreLive.ps1</span>
+          <h2>Step 6: Standalone Admin Console, Auto Wix Event Sync &amp; Mobile PWA API</h2>
+          <span class="slug">Backend &rarr; truescore.web.js + http-functions.js + Standalone Admin Bookmark</span>
         </div>
         <div class="btn-pair">
-          <button type="button" class="copy-btn" data-b64="$b64_hf">Copy Complete http-functions.js</button>
+          <button type="button" class="copy-btn" data-b64="$b64_vb">1. Copy truescore.web.js</button>
+          <button type="button" class="copy-btn is-secondary" data-b64="$b64_hf">2. Copy Complete http-functions.js</button>
         </div>
       </div>
       <ol class="steps">
-        <li><strong>How to Create or Open <code>http-functions.js</code> in Wix Editor:</strong> In the left <strong>Code Files</strong> panel (<code>{ }</code> icon) &rarr; expand <strong>Public &amp; Backend</strong> &rarr; hover over <strong>Backend</strong> &rarr; click the <strong><code>+</code></strong> button &rarr; click <strong>Expose Site API</strong> (Wix automatically creates or opens <code>Backend/http-functions.js</code>!).</li>
-        <li><strong>Paste Complete File (Preserves Google/Meta Safe Gear Feed + Adds TrueScore PWA):</strong> Inside <code>http-functions.js</code>, press <code>Ctrl+A</code> then <code>Ctrl+V</code> to paste <strong>Copy Complete http-functions.js</strong> above, and click <strong>Publish</strong>.</li>
-        <li><strong>Zero-Touch Updates:</strong> Running <code>Publish-TrueScoreLive.ps1</code> pushes updates to <code>gh-pages</code> so both your Home-Screen phone app and all Wix Website-Address embeds update automatically!</li>
+        <li><strong>Paste Both Updated Backend Files Once in Wix Editor:</strong> Paste <strong>1. Copy truescore.web.js</strong> into <code>Backend/truescore.web.js</code> and <strong>2. Copy Complete http-functions.js</strong> into <code>Backend/http-functions.js</code>, then click <strong>Publish</strong>.</li>
+        <li><strong>Automatic Wix Events &amp; Paid Ticket Sync:</strong> Every time you publish an upcoming shoot in Wix Events (Open, Sub-12, or Sub-20), TrueScore automatically creates/links the shoot in <code>TrueScoreShoots</code>, attaches the ticket URL + Northcliff weather, and adds paid ticket holders to <code>TrueScoreRegistrations</code>!</li>
+        <li><strong>Open Admin Console Outside Wix Anytime:</strong> Bookmark <a href="https://wynandroos.github.io/badger-air-sport-brain/1-admin-scoring-and-range-console.html" target="_blank" rel="noopener" style="color:var(--filament-gold);"><code>https://wynandroos.github.io/badger-air-sport-brain/1-admin-scoring-and-range-console.html</code></a> (or click Chrome/Edge's <strong>Install App</strong> icon in the address bar to pin it to your Windows Taskbar) and unlock it once with your <code>TRUESCORE_ADMIN_KEY</code> stored in Wix Secrets Manager!</li>
       </ol>
     </section>
 

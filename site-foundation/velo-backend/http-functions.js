@@ -27,8 +27,10 @@
  *******************************************************************************/
 
 import { ok, badRequest, serverError, response } from 'wix-http-functions';
+import { elevate } from 'wix-auth';
+import { secrets } from 'wix-secrets-backend.v2';
 import wixData from 'wix-data';
-import { getPublicLeaderboardBundle } from 'backend/truescore.web';
+import { getPublicLeaderboardBundle, executeAdminRpcAction } from 'backend/truescore.web';
 
 const SITE_BASE_URL = 'https://www.badgerairsport.co.za';
 const DEFAULT_BRAND = 'Badger Air Sport';
@@ -682,6 +684,69 @@ export function options_truescoreShooterSync() {
 
 export function options_truescorePracticeLog() {
   return response({ status: 204, headers: TRUESCORE_CORS_HEADERS });
+}
+
+export function options_truescoreAdminRpc() {
+  return response({ status: 204, headers: TRUESCORE_CORS_HEADERS });
+}
+
+function constantTimeEquals(a, b) {
+  const sa = String(a || '');
+  const sb = String(b || '');
+  if (!sa || !sb || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i += 1) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export async function post_truescoreAdminRpc(request) {
+  try {
+    const body = await request.body.json();
+    const providedKey = String(body?.adminKey || '').trim();
+    if (!providedKey || providedKey.length < 12) {
+      return response({
+        status: 401,
+        headers: TRUESCORE_CORS_HEADERS,
+        body: JSON.stringify({ ok: false, error: 'Enter your valid TRUESCORE_ADMIN_KEY to unlock live standalone mode.' })
+      });
+    }
+
+    let expectedKey = '';
+    try {
+      const elevatedGetSecretValue = elevate(secrets.getSecretValue);
+      expectedKey = String((await elevatedGetSecretValue('TRUESCORE_ADMIN_KEY')) || '').trim();
+    } catch (_secErr) {
+      return response({
+        status: 503,
+        headers: TRUESCORE_CORS_HEADERS,
+        body: JSON.stringify({
+          ok: false,
+          error: 'Secret TRUESCORE_ADMIN_KEY not found in Wix Secrets Manager. Add TRUESCORE_ADMIN_KEY in Wix Dashboard -> Developer Tools -> Secrets Manager.'
+        })
+      });
+    }
+
+    if (!expectedKey || expectedKey.length < 12 || !constantTimeEquals(providedKey, expectedKey)) {
+      return response({
+        status: 401,
+        headers: TRUESCORE_CORS_HEADERS,
+        body: JSON.stringify({ ok: false, error: 'Invalid TRUESCORE_ADMIN_KEY. Check Wix Secrets Manager and try again.' })
+      });
+    }
+
+    const result = await executeAdminRpcAction(body?.action, body?.payload || {});
+    return ok({
+      headers: TRUESCORE_CORS_HEADERS,
+      body: JSON.stringify({ ok: true, result })
+    });
+  } catch (err) {
+    return serverError({
+      headers: TRUESCORE_CORS_HEADERS,
+      body: JSON.stringify({ ok: false, error: err?.message || String(err) })
+    });
+  }
 }
 
 export async function get_truescoreRankings(request) {
