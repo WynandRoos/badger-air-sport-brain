@@ -175,6 +175,195 @@
     ctx.restore();
   }
 
+  // Exact 100%-Actual-Size Portrait A4 Printable Official 25m & 50m Targets (210mm x 297mm, True WRABF / ERABSF Millimeter Ring Sizes!)
+  function renderOfficialClubA4(canvas, pxPerMm, is50m, withDemoShots) {
+    const W = Math.round(210.0 * pxPerMm);
+    const H = Math.round(297.0 * pxPerMm);
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    const blueInk = '#0077be';
+    const redInk = '#d63031';
+
+    function drawOfficialBull(cxMm, cyMm, isSighter) {
+      const cx = cxMm * pxPerMm, cy = cyMm * pxPerMm;
+      const ink = isSighter ? redInk : blueInk;
+      const lw = Math.max(0.85, 0.20 * pxPerMm);
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = ink;
+
+      if (!is50m) {
+        // Official 25m WRABF / ERABSF Rings: 1.0, 4.0, 7.0, 11.0..15.0 solid band, 19.50mm (39.00mm outer diameter)
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 16.5 : 19.5) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 13.0 : 15.0) * pxPerMm, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 9.5 : 11.0) * pxPerMm, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 9.5 : 11.0) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 6.0 : 7.0) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 3.3 : 4.0) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 1.0 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        // Official 50m WRABF Rings: X-dot=0.198mm, 10=3.175mm, 9=6.350mm, 8=9.525mm, 7..5=12.700..19.050mm solid band (38.10mm outer diameter)
+        const rOuter = (isSighter ? 15.2 : 19.05) * pxPerMm;
+        const rInner = (isSighter ? 10.2 : 12.70) * pxPerMm;
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(cx, cy, rOuter, 0, Math.PI * 2); ctx.fill();
+        if (!isSighter) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(0.9, 0.24 * pxPerMm);
+          ctx.beginPath(); ctx.arc(cx, cy, 15.875 * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = lw;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, rInner, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, rInner, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 7.6 : 9.525) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 5.0 : 6.35) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, (isSighter ? 2.5 : 3.175) * pxPerMm, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(cx, cy, 0.28 * pxPerMm, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Top Official Header Box (Blue/Black so topRed = 0 -> Bull 1 is always upright Top-Left!)
+    ctx.strokeStyle = blueInk;
+    ctx.lineWidth = Math.max(1, 0.28 * pxPerMm);
+    ctx.strokeRect(5.15 * pxPerMm, 5.2 * pxPerMm, 199.7 * pxPerMm, 16.2 * pxPerMm);
+    ctx.fillStyle = blueInk;
+    ctx.font = 'bold ' + Math.round(3.15 * pxPerMm) + 'px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Badger Air Sport · Northcliff 50m Range · Official ' + (is50m ? '50m' : '25m') + ' Benchrest Target', 105.0 * pxPerMm, 10.6 * pxPerMm);
+    ctx.fillStyle = '#111111';
+    ctx.font = Math.round(2.45 * pxPerMm) + 'px Arial, sans-serif';
+    ctx.fillText('Date: ____________   Shooter #10__: _________________   Class: ________   Bench: ___   Score: _____ / 250   X\'s: ___', 105.0 * pxPerMm, 18.2 * pxPerMm);
+
+    // 5x5 Official Blue Scoring Grid (x = 5.10 + c*40.0, y = 24.0 + r*41.2, box = 39.80 x 39.80mm -> 39.0mm/38.1mm bulls stay cleanly inside lines!)
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const num = r * 5 + c + 1;
+        const bx = (5.10 + c * 40.0) * pxPerMm;
+        const by = (24.0 + r * 41.2) * pxPerMm;
+        const bw = 39.80 * pxPerMm, bh = 39.80 * pxPerMm;
+        ctx.strokeStyle = blueInk;
+        ctx.lineWidth = Math.max(0.75, 0.16 * pxPerMm);
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.strokeRect(bx + bw - 5.8 * pxPerMm, by + bh - 5.8 * pxPerMm, 5.8 * pxPerMm, 5.8 * pxPerMm);
+
+        const cxMm = 25.0 + c * 40.0;
+        const cyMm = 43.9 + r * 41.2;
+        drawOfficialBull(cxMm, cyMm, false);
+
+        ctx.fillStyle = '#111111';
+        ctx.font = 'bold ' + Math.round(2.75 * pxPerMm) + 'px Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(num), bx + 1.1 * pxPerMm, by + 3.4 * pxPerMm);
+
+        if (withDemoShots) {
+          ctx.fillStyle = '#181b22';
+          ctx.beginPath();
+          ctx.arc((cxMm + (c - 2) * 0.65) * pxPerMm, (cyMm + (r - 2) * 0.55) * pxPerMm, 2.25 * pxPerMm, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Bottom Official Red Sighters Box + Badger Airsport Crest
+    ctx.strokeStyle = redInk;
+    ctx.lineWidth = Math.max(1, 0.28 * pxPerMm);
+    ctx.strokeRect(5.15 * pxPerMm, 232.0 * pxPerMm, 199.7 * pxPerMm, 58.5 * pxPerMm);
+    ctx.fillStyle = redInk;
+    ctx.font = 'bold ' + Math.round(2.7 * pxPerMm) + 'px Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('OFFICIAL SIGHTERS (' + (is50m ? '50M' : '25M') + ')', 8.2 * pxPerMm, 236.5 * pxPerMm);
+
+    [25.0, 63.0, 147.0, 185.0].forEach(function (sx) { drawOfficialBull(sx, 260.5, true); });
+    if (crestReady && crestImg.naturalWidth > 0) {
+      const logoH = 34.0 * pxPerMm;
+      const logoW = logoH * (crestImg.naturalWidth / crestImg.naturalHeight);
+      ctx.drawImage(crestImg, 105.0 * pxPerMm - logoW / 2, 260.0 * pxPerMm - logoH / 2, logoW, logoH);
+    }
+
+    // 200mm Exact Calibration Scale Bar at bottom-right
+    ctx.fillStyle = '#111111';
+    ctx.font = Math.round(2.2 * pxPerMm) + 'px Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('Print 100% Actual Size / No Scaling (A4 Portrait · ' + (is50m ? '38.10mm 50m Bulls' : '39.00mm 25m Bulls') + ')', 202.0 * pxPerMm, 288.2 * pxPerMm);
+  }
+
+  function renderOfficialClub25mA4(canvas, pxPerMm, withDemoShots) {
+    renderOfficialClubA4(canvas, pxPerMm, false, withDemoShots);
+  }
+
+  function renderOfficialClub50mA4(canvas, pxPerMm, withDemoShots) {
+    renderOfficialClubA4(canvas, pxPerMm, true, withDemoShots);
+  }
+
+  // Auto-orient Official Blue/Red Club Cards so Bull 1 is always Top-Left (detects asymmetric Red Sighter + Header margins!)
+  function autoOrientOfficialCardCanvas(srcCanvas) {
+    const w = srcCanvas.width, h = srcCanvas.height;
+    if (w < 80 || h < 80) return srcCanvas;
+    const step = Math.max(3, Math.floor(Math.min(w, h) / 180));
+    const data = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+
+    let topRed = 0, botRed = 0, leftRed = 0, rightRed = 0, blueCnt = 0;
+    let topYSum = 0, botYSum = 0, leftXSum = 0, rightXSum = 0;
+    for (let y = 0; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        const p = (y * w + x) * 4;
+        const r = data[p], b = data[p + 2];
+        if (b - r > 45 && b > 100) blueCnt++;
+        if (r - b > 60 && r > 145) {
+          const u = x / w, v = y / h;
+          if (v < 0.24) { topRed++; topYSum += v; }
+          else if (v > 0.76) { botRed++; botYSum += (1.0 - v); }
+          if (u < 0.24) { leftRed++; leftXSum += u; }
+          else if (u > 0.76) { rightRed++; rightXSum += (1.0 - u); }
+        }
+      }
+    }
+
+    // Only auto-rotate when this is clearly an Official Blue/Red dual-sighter card
+    if (blueCnt < 80) return srcCanvas;
+
+    let rotQuarterTurnsCW = 0; // 0, 1 (+90 CW), 2 (180), 3 (+270 CW = 90 CCW)
+    if (topRed > 60 && botRed > 60 && (topRed + botRed) > (leftRed + rightRed) * 2.2) {
+      const topDist = topYSum / topRed; // Larger when "Shooter:" header box sits at top!
+      const botDist = botYSum / botRed;
+      rotQuarterTurnsCW = topDist >= botDist ? 3 : 1;
+    } else if (leftRed > 60 && rightRed > 60 && (leftRed + rightRed) > (topRed + botRed) * 2.2) {
+      const leftDist = leftXSum / leftRed;
+      const rightDist = rightXSum / rightRed;
+      if (rightDist > leftDist * 1.35) rotQuarterTurnsCW = 2;
+    }
+
+    if (rotQuarterTurnsCW === 0) return srcCanvas;
+    const out = document.createElement('canvas');
+    if (rotQuarterTurnsCW === 2) {
+      out.width = w; out.height = h;
+      const octx = out.getContext('2d');
+      octx.translate(w, h);
+      octx.rotate(Math.PI);
+      octx.drawImage(srcCanvas, 0, 0);
+    } else {
+      out.width = h; out.height = w;
+      const octx = out.getContext('2d');
+      if (rotQuarterTurnsCW === 1) {
+        octx.translate(h, 0);
+        octx.rotate(Math.PI / 2);
+      } else {
+        octx.translate(0, w);
+        octx.rotate(-Math.PI / 2);
+      }
+      octx.drawImage(srcCanvas, 0, 0);
+    }
+    return out;
+  }
+
   function renderGroupingPortraitA4(canvas, pxPerMm, withDemoShots) {
     const W = Math.round(210.0 * pxPerMm);
     const H = Math.round(297.0 * pxPerMm);
@@ -359,11 +548,31 @@
       R[i] = r; G[i] = g; B[i] = b;
       L[i] = 0.299 * r + 0.587 * g + 0.114 * b;
     }
-    return { canvas: outCv, R: R, G: G, B: B, L: L, width: dstW, height: dstH };
+    return {
+      canvas: outCv,
+      R: R,
+      G: G,
+      B: B,
+      L: L,
+      width: dstW,
+      height: dstH,
+      pxPerMm: WARP_PX_PER_MM,
+      colPitchMm: 42.0,
+      rowPitchMm: 40.0,
+      startXMm: 19.95,
+      startYMm: 19.96
+    };
   }
 
-  // 72-Spoke Sub-Pixel Raycast Lock onto each bull's 11..15mm solid black aiming donut!
-  function lockBullBlackDonut(L, wW, wH, nomX, nomY, pxMm, searchMm) {
+  // 72-Spoke Sub-Pixel Raycast Lock onto each bull's solid aiming donut:
+  // Works on Black A4 donuts (11..15mm), Official 25m Blue donuts (11..15mm), and Official 50m Blue donuts (12.70..19.05mm)!
+  function lockBullAimingDonut(EL, R, B, wW, wH, nomX, nomY, pxMm, searchMm, isOfficial50m) {
+    const rInNom = isOfficial50m ? 12.70 : 11.0;
+    const rOutNom = isOfficial50m ? 19.05 : 15.0;
+    const rProbeDark = isOfficial50m ? 14.35 : 13.0;
+    const rProbeInW = isOfficial50m ? 10.60 : 9.0;
+    const rProbeOutW = isOfficial50m ? 20.55 : 16.2;
+
     const angs = [];
     for (let a = 0; a < 36; a++) {
       const t = (a / 36) * Math.PI * 2;
@@ -377,34 +586,42 @@
         const cx = nomX + dx, cy = nomY + dy;
         let dk = 0, lt = 0;
         for (let k = 0; k < 36; k++) {
-          const bx = Math.round(cx + angs[k][0] * 13.0 * pxMm), by = Math.round(cy + angs[k][1] * 13.0 * pxMm);
-          const wx1 = Math.round(cx + angs[k][0] * 9.0 * pxMm), wy1 = Math.round(cy + angs[k][1] * 9.0 * pxMm);
-          const wx2 = Math.round(cx + angs[k][0] * 16.2 * pxMm), wy2 = Math.round(cy + angs[k][1] * 16.2 * pxMm);
-          if (bx >= 0 && bx < wW && by >= 0 && by < wH) dk += L[by * wW + bx];
-          if (wx1 >= 0 && wx1 < wW && wy1 >= 0 && wy1 < wH) lt += L[wy1 * wW + wx1] * 0.5;
-          if (wx2 >= 0 && wx2 < wW && wy2 >= 0 && wy2 < wH) lt += L[wy2 * wW + wx2] * 0.5;
+          const bx = Math.round(cx + angs[k][0] * rProbeDark * pxMm), by = Math.round(cy + angs[k][1] * rProbeDark * pxMm);
+          const wx1 = Math.round(cx + angs[k][0] * rProbeInW * pxMm), wy1 = Math.round(cy + angs[k][1] * rProbeInW * pxMm);
+          const wx2 = Math.round(cx + angs[k][0] * rProbeOutW * pxMm), wy2 = Math.round(cy + angs[k][1] * rProbeOutW * pxMm);
+          if (bx >= 0 && bx < wW && by >= 0 && by < wH) dk += EL[by * wW + bx];
+          if (wx1 >= 0 && wx1 < wW && wy1 >= 0 && wy1 < wH) lt += EL[wy1 * wW + wx1] * 0.5;
+          if (wx2 >= 0 && wx2 < wW && wy2 >= 0 && wy2 < wH) lt += EL[wy2 * wW + wx2] * 0.5;
         }
         if (lt - dk > bestCon) { bestCon = lt - dk; bestCx = cx; bestCy = cy; }
       }
     }
 
+    let finalPxX = pxMm, finalPxY = pxMm;
+    const rScanIn0 = isOfficial50m ? 10.6 : 9.3;
+    const rScanIn1 = isOfficial50m ? 14.5 : 13.0;
+    const rScanOut0 = isOfficial50m ? 16.8 : 13.2;
+    const rScanOut1 = isOfficial50m ? 20.8 : 16.6;
+    const minBandMm = isOfficial50m ? 4.4 : 2.4;
+    const maxBandMm = isOfficial50m ? 8.2 : 5.6;
+
     for (let iter = 0; iter < 3; iter++) {
-      const radii11 = [], radii15 = [], cosSin = [];
+      const radiiIn = [], radiiOut = [], cosSin = [];
       for (let a = 0; a < 72; a++) {
         const th = (a / 72) * Math.PI * 2;
         const ca = Math.cos(th), sa = Math.sin(th);
-        const ixW = Math.round(bestCx + ca * 9.1 * pxMm), iyW = Math.round(bestCy + sa * 9.1 * pxMm);
-        const ixK = Math.round(bestCx + ca * 13.0 * pxMm), iyK = Math.round(bestCy + sa * 13.0 * pxMm);
-        const oxW = Math.round(bestCx + ca * 16.3 * pxMm), oyW = Math.round(bestCy + sa * 16.3 * pxMm);
+        const ixW = Math.round(bestCx + ca * rProbeInW * pxMm), iyW = Math.round(bestCy + sa * rProbeInW * pxMm);
+        const ixK = Math.round(bestCx + ca * rProbeDark * pxMm), iyK = Math.round(bestCy + sa * rProbeDark * pxMm);
+        const oxW = Math.round(bestCx + ca * rProbeOutW * pxMm), oyW = Math.round(bestCy + sa * rProbeOutW * pxMm);
         if (oxW < 1 || oxW >= wW - 1 || oyW < 1 || oyW >= wH - 1 || ixW < 1 || ixW >= wW - 1 || iyW < 1 || iyW >= wH - 1) continue;
-        const lumW = (L[iyW * wW + ixW] + L[oyW * wW + oxW]) * 0.5;
-        const lumK = L[iyK * wW + ixK];
-        if (lumW - lumK < 42) continue;
+        const lumW = (EL[iyW * wW + ixW] + EL[oyW * wW + oxW]) * 0.5;
+        const lumK = EL[iyK * wW + ixK];
+        if (lumW - lumK < 38) continue;
         const midThr = (lumW + lumK) * 0.5;
 
-        let rIn = -1, prevV = L[iyW * wW + ixW];
-        for (let rPx = 9.3 * pxMm; rPx <= 13.0 * pxMm; rPx += 0.5) {
-          const v = L[Math.round(bestCy + sa * rPx) * wW + Math.round(bestCx + ca * rPx)];
+        let rIn = -1, prevV = EL[iyW * wW + ixW];
+        for (let rPx = rScanIn0 * pxMm; rPx <= rScanIn1 * pxMm; rPx += 0.5) {
+          const v = EL[Math.round(bestCy + sa * rPx) * wW + Math.round(bestCx + ca * rPx)];
           if (v <= midThr && prevV > midThr) {
             rIn = (rPx - 0.5) + 0.5 * ((prevV - midThr) / Math.max(1e-3, prevV - v));
             break;
@@ -412,22 +629,23 @@
           prevV = v;
         }
         let rOut = -1;
-        prevV = lumK;
-        for (let rPx = 13.2 * pxMm; rPx <= 16.6 * pxMm; rPx += 0.5) {
-          const v = L[Math.round(bestCy + sa * rPx) * wW + Math.round(bestCx + ca * rPx)];
+        const idxOutStart = Math.round(bestCy + sa * rScanOut0 * pxMm) * wW + Math.round(bestCx + ca * rScanOut0 * pxMm);
+        prevV = (idxOutStart >= 0 && idxOutStart < wW * wH) ? EL[idxOutStart] : lumK;
+        for (let rPx = rScanOut0 * pxMm; rPx <= rScanOut1 * pxMm; rPx += 0.5) {
+          const v = EL[Math.round(bestCy + sa * rPx) * wW + Math.round(bestCx + ca * rPx)];
           if (v >= midThr && prevV < midThr) {
             rOut = (rPx - 0.5) + 0.5 * ((midThr - prevV) / Math.max(1e-3, v - prevV));
             break;
           }
           prevV = v;
         }
-        if (rIn > 0 && rOut > 0 && (rOut - rIn) > 2.4 * pxMm && (rOut - rIn) < 5.6 * pxMm) {
-          radii11.push(rIn);
-          radii15.push(rOut);
+        if (rIn > 0 && rOut > 0 && (rOut - rIn) > minBandMm * pxMm && (rOut - rIn) < maxBandMm * pxMm) {
+          radiiIn.push(rIn);
+          radiiOut.push(rOut);
           cosSin.push({ ca: ca, sa: sa, rMid: (rIn + rOut) * 0.5 });
         }
       }
-      if (cosSin.length >= 20) {
+      if (cosSin.length >= 18) {
         const dxs = [], dys = [];
         for (let i = 0; i < cosSin.length; i++) {
           for (let j = i + 1; j < cosSin.length; j++) {
@@ -447,72 +665,147 @@
         if (iter === 2) {
           let sumX = 0, cntX = 0, sumY = 0, cntY = 0;
           for (let i = 0; i < cosSin.length; i++) {
-            const scEst = (radii11[i] / 11.0 + radii15[i] / 15.0) * 0.5;
+            const scEst = (radiiIn[i] / rInNom + radiiOut[i] / rOutNom) * 0.5;
             if (Math.abs(cosSin[i].ca) > 0.75) { sumX += scEst; cntX++; }
             if (Math.abs(cosSin[i].sa) > 0.75) { sumY += scEst; cntY++; }
           }
-          const pxX = cntX >= 4 ? sumX / cntX : pxMm;
-          const pxY = cntY >= 4 ? sumY / cntY : pxMm;
-          return { cx: bestCx, cy: bestCy, pxX: pxX, pxY: pxY };
+          finalPxX = cntX >= 4 ? sumX / cntX : pxMm;
+          finalPxY = cntY >= 4 ? sumY / cntY : pxMm;
         }
       }
     }
-    return { cx: bestCx, cy: bestCy, pxX: pxMm, pxY: pxMm };
+
+    let blueSum = 0, blueCnt = 0;
+    if (R && B) {
+      for (let a = 0; a < 24; a++) {
+        const th = (a / 24) * Math.PI * 2;
+        const bx = Math.round(bestCx + Math.cos(th) * rProbeDark * finalPxX);
+        const by = Math.round(bestCy + Math.sin(th) * rProbeDark * finalPxY);
+        if (bx >= 0 && bx < wW && by >= 0 && by < wH) {
+          blueSum += (B[by * wW + bx] - R[by * wW + bx]);
+          blueCnt++;
+        }
+      }
+    }
+    return {
+      cx: bestCx,
+      cy: bestCy,
+      pxX: finalPxX,
+      pxY: finalPxY,
+      isBlueBull: blueCnt > 0 && (blueSum / blueCnt) > 26
+    };
   }
 
-  function evaluateBenchrestPlug(cxPx, cyPx, pxX, pxY, hitX, hitY, hasShot, is50m, plugRadiusMm) {
+  function countVisible10RingSpokes(R, B, L, wW, wH, cxPx, cyPx, pxX, pxY, isBlueBull, wLum, wBlueDiff) {
+    let vis = 0;
+    const py = pxY || pxX;
+    for (let a = 0; a < 72; a++) {
+      const th = (a * Math.PI) / 36.0;
+      const ca = Math.cos(th), sa = Math.sin(th);
+      let seen = false;
+      for (let rMm = 0.70; rMm <= 1.35; rMm += 0.08) {
+        const ix = Math.round(cxPx + ca * rMm * pxX);
+        const iy = Math.round(cyPx + sa * rMm * py);
+        if (ix < 0 || ix >= wW || iy < 0 || iy >= wH) continue;
+        const ii = iy * wW + ix;
+        const pl = L[ii];
+        if (isBlueBull) {
+          if ((B[ii] - R[ii]) > 22 && pl > 70) {
+            seen = true;
+            break;
+          }
+        } else if (pl > 52 && pl < (wLum || 225) - 38 && Math.abs(R[ii] - B[ii]) < 22) {
+          seen = true;
+          break;
+        }
+      }
+      if (seen) vis++;
+    }
+    return vis;
+  }
+
+  function evaluateBenchrestPlug(cxPx, cyPx, pxX, pxY, hitX, hitY, hasShot, is50m, plugRadiusMm, visible10Spokes) {
     if (!hasShot) return { score: 0, isX: false };
     const pRad = plugRadiusMm || 2.75;
+    const lineOuterMm = 0.14;
     const distMm = Math.hypot((hitX - cxPx) / pxX, (hitY - cyPx) / (pxY || pxX));
     const innerEdgeMm = distMm - pRad;
     if (!is50m) {
-      if (innerEdgeMm <= -1.0) return { score: 10, isX: true };
-      if (innerEdgeMm <= 1.0) return { score: 10, isX: false };
-      if (innerEdgeMm <= 4.0) return { score: 9, isX: false };
-      if (innerEdgeMm <= 7.0) return { score: 8, isX: false };
-      if (innerEdgeMm <= 11.0) return { score: 7, isX: false };
-      if (innerEdgeMm <= 15.0) return { score: 6, isX: false };
-      if (innerEdgeMm <= 19.5) return { score: 5, isX: false };
+      const isPlugOutX = innerEdgeMm <= -0.60 ||
+        (typeof visible10Spokes === 'number'
+          ? (innerEdgeMm <= -0.10 && visible10Spokes <= 28)
+          : (innerEdgeMm <= -0.46));
+      if (isPlugOutX) return { score: 10, isX: true };
+      if (innerEdgeMm <= 1.0 + lineOuterMm) return { score: 10, isX: false };
+      if (innerEdgeMm <= 4.0 + lineOuterMm) return { score: 9, isX: false };
+      if (innerEdgeMm <= 7.0 + lineOuterMm) return { score: 8, isX: false };
+      if (innerEdgeMm <= 11.0 + lineOuterMm) return { score: 7, isX: false };
+      if (innerEdgeMm <= 15.0 + lineOuterMm) return { score: 6, isX: false };
+      if (innerEdgeMm <= 19.5 + lineOuterMm) return { score: 5, isX: false };
       return { score: 4, isX: false };
     }
-    if (innerEdgeMm <= 0.198) return { score: 10, isX: true };
-    if (innerEdgeMm <= 3.175) return { score: 10, isX: false };
-    if (innerEdgeMm <= 6.35) return { score: 9, isX: false };
-    if (innerEdgeMm <= 9.525) return { score: 8, isX: false };
-    if (innerEdgeMm <= 12.70) return { score: 7, isX: false };
-    if (innerEdgeMm <= 15.875) return { score: 6, isX: false };
-    if (innerEdgeMm <= 19.05) return { score: 5, isX: false };
+    if (innerEdgeMm <= 0.198 + lineOuterMm) return { score: 10, isX: true };
+    if (innerEdgeMm <= 3.175 + lineOuterMm) return { score: 10, isX: false };
+    if (innerEdgeMm <= 6.35 + lineOuterMm) return { score: 9, isX: false };
+    if (innerEdgeMm <= 9.525 + lineOuterMm) return { score: 8, isX: false };
+    if (innerEdgeMm <= 12.70 + lineOuterMm) return { score: 7, isX: false };
+    if (innerEdgeMm <= 15.875 + lineOuterMm) return { score: 6, isX: false };
+    if (innerEdgeMm <= 19.05 + lineOuterMm) return { score: 5, isX: false };
     return { score: 4, isX: false };
   }
 
-  function scoreBenchrestExtracted(extracted, is50m, plugRadiusMm) {
+  function scoreBenchrestExtracted(extracted, is50m, plugRadiusMm, cardOpts) {
     const R = extracted.R, G = extracted.G, B = extracted.B, L = extracted.L;
     const wW = extracted.width, wH = extracted.height;
-    const colPitch = 42.0, rowPitch = 40.0, startX = 19.95, startY = 19.96;
+    const pxMm = extracted.pxPerMm || WARP_PX_PER_MM;
+    const colPitch = extracted.colPitchMm || 42.0;
+    const rowPitch = extracted.rowPitchMm || 40.0;
+    const startX = extracted.startXMm || 19.95;
+    const startY = extracted.startYMm || 19.96;
     const pRad = plugRadiusMm || 2.75;
     const bulls = [];
 
-    // Auto-snap 5x5 grid onto the 4 outer corner black donuts (Bull 1 TL, Bull 5 TR, Bull 25 BR, Bull 21 BL)
-    // Forgives +-16mm pan/zoom offset, camera tilt, and minor printer aspect differences automatically!
-    const cTL = lockBullBlackDonut(L, wW, wH, startX * WARP_PX_PER_MM, startY * WARP_PX_PER_MM, WARP_PX_PER_MM, 16.5);
-    const cTR = lockBullBlackDonut(L, wW, wH, (startX + 4 * colPitch) * WARP_PX_PER_MM, startY * WARP_PX_PER_MM, WARP_PX_PER_MM, 16.5);
-    const cBR = lockBullBlackDonut(L, wW, wH, (startX + 4 * colPitch) * WARP_PX_PER_MM, (startY + 4 * rowPitch) * WARP_PX_PER_MM, WARP_PX_PER_MM, 16.5);
-    const cBL = lockBullBlackDonut(L, wW, wH, startX * WARP_PX_PER_MM, (startY + 4 * rowPitch) * WARP_PX_PER_MM, WARP_PX_PER_MM, 16.5);
+    const EL = new Float32Array(wW * wH);
+    for (let i = 0; i < wW * wH; i++) {
+      EL[i] = Math.max(0, L[i] - Math.max(0, B[i] - R[i]) * 1.15);
+    }
+
+    let isOfficial50m = Boolean(cardOpts && cardOpts.official50mCard);
+    if (!isOfficial50m && is50m) {
+      let outerDark = 0, innerWhite = 0, cntP = 0;
+      const tCx = startX * pxMm, tCy = startY * pxMm;
+      for (let a = 0; a < 24; a++) {
+        const ca = Math.cos((a * Math.PI) / 12), sa = Math.sin((a * Math.PI) / 12);
+        const x1 = Math.round(tCx + ca * 17.4 * pxMm), y1 = Math.round(tCy + sa * 17.4 * pxMm);
+        const x2 = Math.round(tCx + ca * 10.6 * pxMm), y2 = Math.round(tCy + sa * 10.6 * pxMm);
+        if (x1 >= 0 && x1 < wW && y1 >= 0 && y1 < wH && x2 >= 0 && x2 < wW && y2 >= 0 && y2 < wH) {
+          outerDark += EL[y1 * wW + x1]; innerWhite += EL[y2 * wW + x2]; cntP++;
+        }
+      }
+      if (cntP >= 12 && (innerWhite - outerDark) / cntP > 48) isOfficial50m = true;
+    }
+
+    const searchCornerMm = colPitch > 48 ? 19.5 : 16.5;
+    const cTL = lockBullAimingDonut(EL, R, B, wW, wH, startX * pxMm, startY * pxMm, pxMm, searchCornerMm, isOfficial50m);
+    const cTR = lockBullAimingDonut(EL, R, B, wW, wH, (startX + 4 * colPitch) * pxMm, startY * pxMm, pxMm, searchCornerMm, isOfficial50m);
+    const cBR = lockBullAimingDonut(EL, R, B, wW, wH, (startX + 4 * colPitch) * pxMm, (startY + 4 * rowPitch) * pxMm, pxMm, searchCornerMm, isOfficial50m);
+    const cBL = lockBullAimingDonut(EL, R, B, wW, wH, startX * pxMm, (startY + 4 * rowPitch) * pxMm, pxMm, searchCornerMm, isOfficial50m);
+    const expSpanX = 4 * colPitch * pxMm, expSpanY = 4 * rowPitch * pxMm;
     const topSpan = Math.hypot(cTR.cx - cTL.cx, cTR.cy - cTL.cy);
     const botSpan = Math.hypot(cBR.cx - cBL.cx, cBR.cy - cBL.cy);
     const leftSpan = Math.hypot(cBL.cx - cTL.cx, cBL.cy - cTL.cy);
     const rightSpan = Math.hypot(cBR.cx - cTR.cx, cBR.cy - cTR.cy);
     const useCornerSnap =
-      topSpan > 135 * WARP_PX_PER_MM && topSpan < 200 * WARP_PX_PER_MM &&
-      botSpan > 135 * WARP_PX_PER_MM && botSpan < 200 * WARP_PX_PER_MM &&
-      leftSpan > 130 * WARP_PX_PER_MM && leftSpan < 195 * WARP_PX_PER_MM &&
-      rightSpan > 130 * WARP_PX_PER_MM && rightSpan < 195 * WARP_PX_PER_MM;
+      topSpan > expSpanX * 0.80 && topSpan < expSpanX * 1.20 &&
+      botSpan > expSpanX * 0.80 && botSpan < expSpanX * 1.20 &&
+      leftSpan > expSpanY * 0.80 && leftSpan < expSpanY * 1.20 &&
+      rightSpan > expSpanY * 0.80 && rightSpan < expSpanY * 1.20;
 
     for (let row = 0; row < 5; row++) {
       for (let col = 0; col < 5; col++) {
         const bullNum = row * 5 + col + 1;
-        let nomX = (startX + col * colPitch) * WARP_PX_PER_MM;
-        let nomY = (startY + row * rowPitch) * WARP_PX_PER_MM;
+        let nomX = (startX + col * colPitch) * pxMm;
+        let nomY = (startY + row * rowPitch) * pxMm;
         if (useCornerSnap) {
           const u = col / 4.0, v = row / 4.0;
           const tx = cTL.cx + (cTR.cx - cTL.cx) * u, ty = cTL.cy + (cTR.cy - cTL.cy) * u;
@@ -520,104 +813,199 @@
           nomX = tx + (bx - tx) * v;
           nomY = ty + (by - ty) * v;
         }
-        const lock = lockBullBlackDonut(L, wW, wH, nomX, nomY, WARP_PX_PER_MM, useCornerSnap ? 6.0 : 8.5);
+        const lock = lockBullAimingDonut(EL, R, B, wW, wH, nomX, nomY, pxMm, useCornerSnap ? 6.5 : 9.0, isOfficial50m);
         const bCx = lock.cx, bCy = lock.cy, pxX = lock.pxX, pxY = lock.pxY;
+        const avgPxMm = (pxX + pxY) * 0.5;
 
-        const wRs = [], wGs = [], wBs = [], kRs = [], kGs = [], kBs = [];
+        const wRs = [], wGs = [], wBs = [], kLums = [];
+        const whiteSampleR = isOfficial50m ? [10.2, 11.0, 11.7] : [8.0, 9.0, 10.0];
+        const darkSampleR = isOfficial50m ? [13.8, 14.5, 17.5] : [12.3, 13.0, 13.7];
         for (let a = 0; a < 36; a++) {
           const ca = Math.cos((a * Math.PI) / 18), sa = Math.sin((a * Math.PI) / 18);
-          [8.0, 9.0, 10.0].forEach(function (rr) {
+          whiteSampleR.forEach(function (rr) {
             const xx = Math.round(bCx + ca * rr * pxX), yy = Math.round(bCy + sa * rr * pxY);
             if (xx >= 0 && xx < wW && yy >= 0 && yy < wH) { const ii = yy * wW + xx; wRs.push(R[ii]); wGs.push(G[ii]); wBs.push(B[ii]); }
           });
-          [12.3, 13.0, 13.7].forEach(function (rr) {
+          darkSampleR.forEach(function (rr) {
             const xx = Math.round(bCx + ca * rr * pxX), yy = Math.round(bCy + sa * rr * pxY);
-            if (xx >= 0 && xx < wW && yy >= 0 && yy < wH) { const ii = yy * wW + xx; kRs.push(R[ii]); kGs.push(G[ii]); kBs.push(B[ii]); }
+            if (xx >= 0 && xx < wW && yy >= 0 && yy < wH) { kLums.push(L[yy * wW + xx]); }
           });
         }
         wRs.sort(function (a, b) { return a - b; }); wGs.sort(function (a, b) { return a - b; }); wBs.sort(function (a, b) { return a - b; });
-        kRs.sort(function (a, b) { return a - b; }); kGs.sort(function (a, b) { return a - b; }); kBs.sort(function (a, b) { return a - b; });
-        const wR = wRs[Math.floor(wRs.length * 0.75)] || 220, wG = wGs[Math.floor(wGs.length * 0.75)] || 220, wB = wBs[Math.floor(wBs.length * 0.75)] || 220;
-        const kR = kRs[Math.floor(kRs.length * 0.30)] || 35, kG = kGs[Math.floor(kGs.length * 0.30)] || 35, kB = kBs[Math.floor(kBs.length * 0.30)] || 35;
+        kLums.sort(function (a, b) { return a - b; });
+        const wR = wRs[Math.floor(wRs.length * 0.75)] || 225, wG = wGs[Math.floor(wGs.length * 0.75)] || 225, wB = wBs[Math.floor(wBs.length * 0.75)] || 225;
         const wLum = 0.299 * wR + 0.587 * wG + 0.114 * wB;
-        const kLum = 0.299 * kR + 0.587 * kG + 0.114 * kB;
+        const kLum = kLums[Math.floor(kLums.length * 0.30)] || 35;
+        const wBlueDiff = wB - wR;
 
-        const roiR = Math.ceil(19.2 * Math.max(pxX, pxY));
-        const dim = roiR * 2 + 1;
-        const anom = new Float32Array(dim * dim);
+        let hasShot = false, hitX = bCx, hitY = bCy;
 
-        for (let oy = -roiR; oy <= roiR; oy++) {
-          const gy = Math.round(bCy) + oy;
-          if (gy < 0 || gy >= wH) continue;
-          for (let ox = -roiR; ox <= roiR; ox++) {
-            const gx = Math.round(bCx) + ox;
-            if (gx < 0 || gx >= wW) continue;
-            const rMm = Math.hypot(ox / pxX, oy / pxY);
-            if (rMm > 19.0) continue;
-            const ii = gy * wW + gx;
-            const pr = R[ii], pg = G[ii], pb = B[ii], pl = L[ii];
-            if ((pb - pr) > 18 && (pb - pg) > 8) continue; // Ignore blue ballpoint pen
-            const chroma = Math.max(pr, pg, pb) - Math.min(pr, pg, pb);
-            const warmth = Math.max(0, (pr - pb) - (wR - wB));
-            const colorHit = Math.max(0, warmth - 13) * 2.6 + Math.max(0, chroma - 21) * 1.6;
-            let sig = 0;
-            if (rMm >= 10.65 && rMm <= 15.35) {
-              let br = Math.max(0, pl - (kLum + 34)) * 0.9;
-              if (rMm < 11.35 || rMm > 14.65) br *= 0.12;
-              sig = colorHit + br;
-            } else {
-              const expLum = (rMm >= 1.0 && rMm <= 4.0) ? (wLum * 0.84 + kLum * 0.16) : wLum;
-              let dk = Math.max(0, (expLum - 46) - pl);
-              if (Math.abs(rMm - 1.0) < 0.42 || Math.abs(rMm - 4.0) < 0.42 || Math.abs(rMm - 7.0) < 0.42) dk *= 0.22;
-              sig = dk + colorHit;
-            }
-            anom[(oy + roiR) * dim + (ox + roiR)] = sig;
-          }
-        }
-
-        const avgPxMm = (pxX + pxY) * 0.5;
-        const kRad = Math.max(3, Math.round(1.65 * avgPxMm));
-        let bestSc = 0, hOx = 0, hOy = 0;
-        for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2++) {
-          for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2++) {
-            if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
-            let sum = 0, act = 0, tot = 0;
-            for (let ky = -kRad; ky <= kRad; ky += 2) {
-              for (let kx = -kRad; kx <= kRad; kx += 2) {
-                if (kx * kx + ky * ky > kRad * kRad) continue;
-                tot++;
-                const v = anom[(cy2 + ky + roiR) * dim + (cx2 + kx + roiR)];
-                sum += v;
-                if (v > 14) act++;
-              }
-            }
-            const frac = act / Math.max(1, tot);
-            if (frac < 0.52) continue;
-            const scv = (sum / tot) * frac;
-            if (scv > bestSc) { bestSc = scv; hOx = cx2; hOy = cy2; }
-          }
-        }
-
-        const refR = Math.ceil(1.9 * avgPxMm);
-        let wSum = 0, wxS = 0, wyS = 0;
-        for (let ky = -refR; ky <= refR; ky++) {
-          for (let kx = -refR; kx <= refR; kx++) {
-            if (kx * kx + ky * ky > refR * refR) continue;
-            const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
-            if (ax >= 0 && ax < dim && ay >= 0 && ay < dim) {
-              const v = anom[ay * dim + ax];
-              if (v > bestSc * 0.35) {
-                const wt = Math.pow(v, 1.5);
-                wSum += wt; wxS += (Math.round(hOx) + kx) * wt; wyS += (Math.round(hOy) + ky) * wt;
+        if (lock.isBlueBull) {
+          const roiR = Math.ceil(19.6 * Math.max(pxX, pxY));
+          const darkVoidThr = Math.min(70, wLum * 0.34);
+          const voidPts = [];
+          for (let oy = -roiR; oy <= roiR; oy++) {
+            const gy = Math.round(bCy) + oy;
+            if (gy < 0 || gy >= wH) continue;
+            for (let ox = -roiR; ox <= roiR; ox++) {
+              const gx = Math.round(bCx) + ox;
+              if (gx < 0 || gx >= wW) continue;
+              if (Math.hypot(ox / pxX, oy / pxY) > 19.5) continue;
+              const ii = gy * wW + gx;
+              const pl = L[ii];
+              if (pl < darkVoidThr && (B[ii] - R[ii]) < 30) {
+                voidPts.push({ gx: gx, gy: gy, pl: pl });
               }
             }
           }
-        }
-        if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
 
-        const hasShot = bestSc > 10.0;
-        const hitX = Math.round(bCx) + hOx, hitY = Math.round(bCy) + hOy;
-        const sc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, hitX, hitY, hasShot, is50m, pRad);
+          const minVoidPx = Math.max(4, Math.round(0.75 * avgPxMm * avgPxMm));
+          if (voidPts.length >= minVoidPx) {
+            const clR2 = Math.pow(2.8 * avgPxMm, 2);
+            let bestAnchor = voidPts[0], bestWeight = -1;
+            const stepAnchor = Math.max(1, Math.floor(voidPts.length / 90));
+            for (let i = 0; i < voidPts.length; i += stepAnchor) {
+              const p0 = voidPts[i];
+              let wAcc = 0;
+              for (let j = 0; j < voidPts.length; j++) {
+                const dx = voidPts[j].gx - p0.gx, dy = voidPts[j].gy - p0.gy;
+                if (dx * dx + dy * dy <= clR2) {
+                  const d = Math.max(1, darkVoidThr + 18 - voidPts[j].pl);
+                  wAcc += d * d;
+                }
+              }
+              if (wAcc > bestWeight) { bestWeight = wAcc; bestAnchor = p0; }
+            }
+            let sumW = 0, sumX = 0, sumY = 0, coreCnt = 0;
+            const refR2 = Math.pow(3.1 * avgPxMm, 2);
+            for (let j = 0; j < voidPts.length; j++) {
+              const dx = voidPts[j].gx - bestAnchor.gx, dy = voidPts[j].gy - bestAnchor.gy;
+              if (dx * dx + dy * dy <= refR2) {
+                const wt = Math.pow(Math.max(1, darkVoidThr + 20 - voidPts[j].pl), 2);
+                sumW += wt; sumX += voidPts[j].gx * wt; sumY += voidPts[j].gy * wt; coreCnt++;
+              }
+            }
+            if (coreCnt >= minVoidPx && sumW > 0) {
+              hasShot = true; hitX = sumX / sumW; hitY = sumY / sumW;
+            }
+          }
+
+          if (!hasShot) {
+            const dim = roiR * 2 + 1;
+            const anom = new Float32Array(dim * dim);
+            for (let oy = -roiR; oy <= roiR; oy++) {
+              const gy = Math.round(bCy) + oy;
+              if (gy < 0 || gy >= wH) continue;
+              for (let ox = -roiR; ox <= roiR; ox++) {
+                const gx = Math.round(bCx) + ox;
+                if (gx < 0 || gx >= wW) continue;
+                if (Math.hypot(ox / pxX, oy / pxY) > 19.2) continue;
+                const ii = gy * wW + gx;
+                const pr = R[ii], pb = B[ii], pl = L[ii];
+                if ((pb - pr) > Math.max(16, wBlueDiff + 14)) continue;
+                const warmth = Math.max(0, (pr - pb) - (wR - wB));
+                anom[(oy + roiR) * dim + (ox + roiR)] = Math.max(0, (wLum - 36) - pl) + Math.max(0, warmth - 12) * 2.4;
+              }
+            }
+            const kRad = Math.max(3, Math.round(1.65 * avgPxMm));
+            let bestSc = 0, hOx = 0, hOy = 0;
+            for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2++) {
+              for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2++) {
+                if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.6) continue;
+                let sum = 0, act = 0, tot = 0;
+                for (let ky = -kRad; ky <= kRad; ky += 2) {
+                  for (let kx = -kRad; kx <= kRad; kx += 2) {
+                    if (kx * kx + ky * ky > kRad * kRad) continue;
+                    tot++;
+                    const v = anom[(cy2 + ky + roiR) * dim + (cx2 + kx + roiR)];
+                    sum += v; if (v > 14) act++;
+                  }
+                }
+                const frac = act / Math.max(1, tot);
+                if (frac >= 0.50 && (sum / tot) * frac > bestSc) { bestSc = (sum / tot) * frac; hOx = cx2; hOy = cy2; }
+              }
+            }
+            if (bestSc > 11.0) { hasShot = true; hitX = Math.round(bCx) + hOx; hitY = Math.round(bCy) + hOy; }
+          }
+        } else {
+          const roiR = Math.ceil(19.2 * Math.max(pxX, pxY));
+          const dim = roiR * 2 + 1;
+          const anom = new Float32Array(dim * dim);
+          for (let oy = -roiR; oy <= roiR; oy++) {
+            const gy = Math.round(bCy) + oy;
+            if (gy < 0 || gy >= wH) continue;
+            for (let ox = -roiR; ox <= roiR; ox++) {
+              const gx = Math.round(bCx) + ox;
+              if (gx < 0 || gx >= wW) continue;
+              const rMm = Math.hypot(ox / pxX, oy / pxY);
+              if (rMm > 19.0) continue;
+              const ii = gy * wW + gx;
+              const pr = R[ii], pg = G[ii], pb = B[ii], pl = L[ii];
+              if ((pb - pr) > 18 && (pb - pg) > 8) continue;
+              const chroma = Math.max(pr, pg, pb) - Math.min(pr, pg, pb);
+              const warmth = Math.max(0, (pr - pb) - (wR - wB));
+              const colorHit = Math.max(0, warmth - 13) * 2.6 + Math.max(0, chroma - 21) * 1.6;
+              let sig = 0;
+              if (rMm >= 10.65 && rMm <= 15.35) {
+                let br = Math.max(0, pl - (kLum + 34)) * 0.9;
+                if (rMm < 11.35 || rMm > 14.65) br *= 0.12;
+                sig = colorHit + br;
+              } else {
+                const expLum = (rMm >= 1.0 && rMm <= 4.0) ? (wLum * 0.84 + kLum * 0.16) : wLum;
+                let dk = Math.max(0, (expLum - 46) - pl);
+                if (Math.abs(rMm - 1.0) < 0.42 || Math.abs(rMm - 4.0) < 0.42 || Math.abs(rMm - 7.0) < 0.42) dk *= 0.22;
+                sig = dk + colorHit;
+              }
+              anom[(oy + roiR) * dim + (ox + roiR)] = sig;
+            }
+          }
+
+          const kRad = Math.max(3, Math.round(1.65 * avgPxMm));
+          let bestSc = 0, hOx = 0, hOy = 0;
+          for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2++) {
+            for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2++) {
+              if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
+              let sum = 0, act = 0, tot = 0;
+              for (let ky = -kRad; ky <= kRad; ky += 2) {
+                for (let kx = -kRad; kx <= kRad; kx += 2) {
+                  if (kx * kx + ky * ky > kRad * kRad) continue;
+                  tot++;
+                  const v = anom[(cy2 + ky + roiR) * dim + (cx2 + kx + roiR)];
+                  sum += v; if (v > 14) act++;
+                }
+              }
+              const frac = act / Math.max(1, tot);
+              if (frac < 0.52) continue;
+              const scv = (sum / tot) * frac;
+              if (scv > bestSc) { bestSc = scv; hOx = cx2; hOy = cy2; }
+            }
+          }
+
+          const refR = Math.ceil(1.9 * avgPxMm);
+          let wSum = 0, wxS = 0, wyS = 0;
+          for (let ky = -refR; ky <= refR; ky++) {
+            for (let kx = -refR; kx <= refR; kx++) {
+              if (kx * kx + ky * ky > refR * refR) continue;
+              const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
+              if (ax >= 0 && ax < dim && ay >= 0 && ay < dim) {
+                const v = anom[ay * dim + ax];
+                if (v > bestSc * 0.35) {
+                  const wt = Math.pow(v, 1.5);
+                  wSum += wt; wxS += (Math.round(hOx) + kx) * wt; wyS += (Math.round(hOy) + ky) * wt;
+                }
+              }
+            }
+          }
+          if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
+          hasShot = bestSc > 10.0;
+          hitX = Math.round(bCx) + hOx;
+          hitY = Math.round(bCy) + hOy;
+        }
+
+        const vis10 = (!is50m && hasShot && lock.isBlueBull)
+          ? countVisible10RingSpokes(R, B, L, wW, wH, bCx, bCy, pxX, pxY, true, wLum, wBlueDiff)
+          : undefined;
+        const sc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, hitX, hitY, hasShot, is50m, pRad, vis10);
         bulls.push({
           bull: bullNum,
           cxPx: bCx,
@@ -628,12 +1016,14 @@
           hitX: hitX,
           hitY: hitY,
           hasShot: hasShot,
+          isBlueBull: lock.isBlueBull,
+          visible10Spokes: vis10,
           score: sc.score,
           isX: sc.isX
         });
       }
     }
-    return { canvas: extracted.canvas, bulls: bulls };
+    return { canvas: extracted.canvas, bulls: bulls, isOfficial50m: isOfficial50m };
   }
   function scoreGroupingExtracted(extracted, calibreMm) {
     const R = extracted.R, G = extracted.G, B = extracted.B, L = extracted.L;
@@ -1129,6 +1519,7 @@
 
     const n = w * h;
     const L = new Float32Array(n);
+    const BminusR = new Float32Array(n);
     const sat = new Float64Array((w + 1) * (h + 1));
     const W1 = w + 1;
     for (let y = 0; y < h; y++) {
@@ -1136,9 +1527,15 @@
       const yOff = y * w, sRow = (y + 1) * W1, sPrev = y * W1;
       for (let x = 0; x < w; x++) {
         const p = (yOff + x) * 4;
-        const lum = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
-        L[yOff + x] = lum;
-        rowSum += lum;
+        const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+        const rawLum = 0.299 * r + 0.587 * g + 0.114 * b;
+        // Suppress Red Sighters (r - b > 34 -> bright white) while boosting Cyan-Blue Official Donuts (b - r > 0 -> dark)!
+        const effLum = (r - b) > 34
+          ? Math.min(255, rawLum + (r - b) * 0.95)
+          : Math.max(0, rawLum - Math.max(0, b - r) * 1.15);
+        L[yOff + x] = effLum;
+        BminusR[yOff + x] = b - r;
+        rowSum += effLum;
         sat[sRow + x + 1] = sat[sPrev + x + 1] + rowSum;
       }
     }
@@ -1157,7 +1554,7 @@
 
     const visited = new Uint8Array(n);
     const q = new Int32Array(n);
-    const minDiam = Math.max(11, Math.min(w, h) * 0.042);
+    const minDiam = Math.max(10, Math.min(w, h) * 0.036);
     const maxDiam = Math.min(w, h) * 0.27;
     const candidates = [];
     const spokes12 = [];
@@ -1192,22 +1589,28 @@
         const aspect = bw / bh;
         if (aspect < 0.65 || aspect > 1.54) continue;
         const fill = tail / (bw * bh);
-        if (fill < 0.16 || fill > 0.62) continue;
+        if (fill < 0.08 || fill > 0.68) continue;
 
         const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
         const rx = bw * 0.5, ry = bh * 0.5;
-        let ringOk = 0, conSum = 0;
+        let ringOk = 0, conSum = 0, blueSum = 0;
         for (let k = 0; k < 12; k++) {
           const ca = spokes12[k][0], sa = spokes12[k][1];
-          const mx = Math.round(cx + ca * rx * 0.86), my = Math.round(cy + sa * ry * 0.86);
-          const ix = Math.round(cx + ca * rx * 0.50), iy = Math.round(cy + sa * ry * 0.50);
-          const ox = Math.round(cx + ca * rx * 1.16), oy = Math.round(cy + sa * ry * 1.16);
+          const mx1 = Math.round(cx + ca * rx * 0.76), my1 = Math.round(cy + sa * ry * 0.76);
+          const mx2 = Math.round(cx + ca * rx * 0.88), my2 = Math.round(cy + sa * ry * 0.88);
+          const ix = Math.round(cx + ca * rx * 0.57), iy = Math.round(cy + sa * ry * 0.57);
+          const ox = Math.round(cx + ca * rx * 1.08), oy = Math.round(cy + sa * ry * 1.08);
           if (ox < 0 || ox >= w || oy < 0 || oy >= h || ix < 0 || ix >= w || iy < 0 || iy >= h) continue;
-          const lM = L[my * w + mx], lI = L[iy * w + ix], lO = L[oy * w + ox];
-          if (lI - lM > 22 && lO - lM > 22) { ringOk++; conSum += ((lI + lO) * 0.5 - lM); }
+          const lM = Math.min(L[my1 * w + mx1], L[my2 * w + mx2]);
+          const lI = L[iy * w + ix], lO = L[oy * w + ox];
+          if (lI - lM > 22 && lO - lM > 22) {
+            ringOk++;
+            conSum += ((lI + lO) * 0.5 - lM);
+            blueSum += Math.max(BminusR[my1 * w + mx1], BminusR[my2 * w + mx2]);
+          }
         }
         if (ringOk >= 8) {
-          candidates.push({ cx: cx, cy: cy, diam: (bw + bh) * 0.5, sharp: conSum / ringOk });
+          candidates.push({ cx: cx, cy: cy, diam: (bw + bh) * 0.5, sharp: conSum / ringOk, blue: blueSum / ringOk });
         }
       }
     }
@@ -1221,19 +1624,39 @@
 
     const diams = candidates.map(function (c) { return c.diam; }).sort(function (a, b) { return a - b; });
     const refDiam = diams[Math.floor(diams.length * 0.65)];
-    const pool = candidates.filter(function (c) { return c.diam >= refDiam * 0.80 && c.diam <= refDiam * 1.25; });
+    const rawPool = candidates
+      .filter(function (c) { return c.diam >= refDiam * 0.80 && c.diam <= refDiam * 1.25; })
+      .sort(function (a, b) { return b.diam - a.diam; });
+    // Deduplicate concentric double-rings (e.g. Official 50m inner + outer blue bands) keeping outer ring
+    const pool = [];
+    for (let i = 0; i < rawPool.length; i++) {
+      let dup = false;
+      for (let j = 0; j < pool.length; j++) {
+        if (Math.hypot(rawPool[i].cx - pool[j].cx, rawPool[i].cy - pool[j].cy) < refDiam * 0.45) {
+          dup = true;
+          break;
+        }
+      }
+      if (!dup) pool.push(rawPool[i]);
+    }
 
     const hVecs = [], vVecs = [];
     for (let i = 0; i < pool.length; i++) {
+      let bestH = null, bestHD = 1e9, bestV = null, bestVD = 1e9;
       for (let j = 0; j < pool.length; j++) {
         if (i === j) continue;
         const dx = pool[j].cx - pool[i].cx, dy = pool[j].cy - pool[i].cy;
         const dist = Math.hypot(dx, dy);
-        if (dist >= refDiam * 1.08 && dist <= refDiam * 1.72) {
-          if (dx > 0 && Math.abs(dx) >= Math.abs(dy)) hVecs.push({ dx: dx, dy: dy });
-          else if (dy > 0 && Math.abs(dy) > Math.abs(dx)) vVecs.push({ dx: dx, dy: dy });
+        if (dist < refDiam * 1.01 || dist > refDiam * 2.15) continue;
+        if (dx > 0 && Math.abs(dy) <= dx * 0.58 && dist < bestHD) {
+          bestHD = dist; bestH = { dx: dx, dy: dy };
+        }
+        if (dy > 0 && Math.abs(dx) <= dy * 0.58 && dist < bestVD) {
+          bestVD = dist; bestV = { dx: dx, dy: dy };
         }
       }
+      if (bestH) hVecs.push(bestH);
+      if (bestV) vVecs.push(bestV);
     }
     if (hVecs.length < 6 || vVecs.length < 6) {
       return { ok: false, bullsFound: pool.length, candidatesFull: candidatesFull };
@@ -1248,18 +1671,33 @@
     for (let a = 0; a < pool.length; a++) {
       const ax = pool[a].cx, ay = pool[a].cy;
       const grid = new Array(25).fill(null);
-      let count = 0, diamSum = 0, sharpSum = 0;
+      let count = 0, diamSum = 0, sharpSum = 0, blueGridSum = 0;
       for (let b = 0; b < pool.length; b++) {
         const rx = pool[b].cx - ax, ry = pool[b].cy - ay;
         const u = (rx * vy - ry * vx) / det, v = (ux * ry - uy * rx) / det;
         const cu = Math.round(u), cv2 = Math.round(v);
         if (cu >= 0 && cu < 5 && cv2 >= 0 && cv2 < 5 && Math.abs(u - cu) < 0.28 && Math.abs(v - cv2) < 0.28) {
           const gIdx = cv2 * 5 + cu;
-          if (!grid[gIdx]) { grid[gIdx] = pool[b]; count++; diamSum += pool[b].diam; sharpSum += pool[b].sharp; }
+          if (!grid[gIdx]) {
+            grid[gIdx] = pool[b];
+            count++;
+            diamSum += pool[b].diam;
+            sharpSum += pool[b].sharp;
+            blueGridSum += (pool[b].blue || 0);
+          }
         }
       }
       const scVal = count * 1000 + (count > 0 ? diamSum / count : 0);
-      if (scVal > bestScore) bestScore = scVal, bestGrid = { grid: grid, count: count, avgSharp: count ? sharpSum / count : 0 };
+      if (scVal > bestScore) {
+        bestScore = scVal;
+        bestGrid = {
+          grid: grid,
+          count: count,
+          avgSharp: count ? sharpSum / count : 0,
+          avgBlue: count ? blueGridSum / count : 0,
+          avgDiam: count ? diamSum / count : refDiam
+        };
+      }
     }
 
     if (!bestGrid || bestGrid.count < 21) {
@@ -1308,26 +1746,44 @@
       { x: bestGrid.grid[24] ? bestGrid.grid[24].cx / sc : px4[2], y: bestGrid.grid[24] ? bestGrid.grid[24].cy / sc : py4[2] },
       { x: bestGrid.grid[20] ? bestGrid.grid[20].cx / sc : px4[3], y: bestGrid.grid[20] ? bestGrid.grid[20].cy / sc : py4[3] }
     ];
+    const pitchRatio = ((Math.hypot(ux, uy) + Math.hypot(vx, vy)) * 0.5) / Math.max(1e-3, bestGrid.avgDiam);
 
     return {
       ok: true,
       bullsFound: bestGrid.count,
       sharpness: bestGrid.avgSharp,
+      isBlueCard: bestGrid.avgBlue > 26,
+      pitchRatio: pitchRatio,
       gridBulls: pts,
       cornersFull: cornersFull,
       candidatesFull: candidatesFull
     };
   }
 
-  // 8-DOF True Projective Homography Warp directly from the 4 detected corner bull centers -> exact 207.91 x 199.91mm scoring canvas!
-  function warpFrom4CornerBulls(sourceCanvas, c4) {
-    const dstW = Math.round(ORIG_BR_W_MM * WARP_PX_PER_MM);
-    const dstH = Math.round(ORIG_BR_H_MM * WARP_PX_PER_MM);
+  // 8-DOF True Projective Homography Warp directly from the 4 detected corner bull centers -> exact 1:1 millimeter scoring canvas
+  // Automatically selects Official Club A3 square 55.12mm grid vs Home A4 42.0 x 40.0mm grid!
+  function warpFrom4CornerBulls(sourceCanvas, c4, cardOpts) {
+    const detMeta = cardOpts && cardOpts.det;
+    const isOff50 = Boolean(cardOpts && cardOpts.official50mCard);
+    const isA3Square = Boolean(
+      (cardOpts && cardOpts.isA3Pitch) ||
+      (detMeta && detMeta.isBlueCard && detMeta.pitchRatio > (isOff50 ? 1.26 : 1.60))
+    );
+    const pxMm = isA3Square ? 6.5 : WARP_PX_PER_MM;
+    const colPitchMm = isA3Square ? 55.12 : 42.0;
+    const rowPitchMm = isA3Square ? 55.12 : 40.0;
+    const startXMm = isA3Square ? 27.56 : 19.95;
+    const startYMm = isA3Square ? 27.56 : 19.96;
+    const outWMm = isA3Square ? 275.60 : ORIG_BR_W_MM;
+    const outHMm = isA3Square ? 275.60 : ORIG_BR_H_MM;
+
+    const dstW = Math.round(outWMm * pxMm);
+    const dstH = Math.round(outHMm * pxMm);
     const dPts = [
-      [19.95 * WARP_PX_PER_MM, 19.96 * WARP_PX_PER_MM],
-      [187.95 * WARP_PX_PER_MM, 19.96 * WARP_PX_PER_MM],
-      [187.95 * WARP_PX_PER_MM, 179.96 * WARP_PX_PER_MM],
-      [19.95 * WARP_PX_PER_MM, 179.96 * WARP_PX_PER_MM]
+      [startXMm * pxMm, startYMm * pxMm],
+      [(startXMm + 4 * colPitchMm) * pxMm, startYMm * pxMm],
+      [(startXMm + 4 * colPitchMm) * pxMm, (startYMm + 4 * rowPitchMm) * pxMm],
+      [startXMm * pxMm, (startYMm + 4 * rowPitchMm) * pxMm]
     ];
     const M = [];
     for (let i = 0; i < 4; i++) {
@@ -1365,12 +1821,16 @@
         const den = h6 * x + h7 * y + 1.0;
         const sx = (h0 * x + h1 * y + h2) / den;
         const sy = (h3 * x + h4 * y + h5) / den;
-        const ix = Math.round(sx), iy = Math.round(sy);
+        const x0 = Math.floor(sx), y0 = Math.floor(sy);
         const ii = yOff + x, pOut = ii * 4;
-        if (ix >= 0 && ix < sW && iy >= 0 && iy < sH) {
-          const pIn = (iy * sW + ix) * 4;
-          const r = srcData[pIn], g = srcData[pIn + 1], b = srcData[pIn + 2];
-          od[pOut] = r; od[pOut + 1] = g; od[pOut + 2] = b; od[pOut + 3] = 255;
+        if (x0 >= 0 && x0 < sW - 1 && y0 >= 0 && y0 < sH - 1) {
+          const fx = sx - x0, fy = sy - y0;
+          const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+          const p00 = (y0 * sW + x0) * 4, p10 = p00 + 4, p01 = p00 + sW * 4, p11 = p01 + 4;
+          const r = srcData[p00] * w00 + srcData[p10] * w10 + srcData[p01] * w01 + srcData[p11] * w11;
+          const g = srcData[p00 + 1] * w00 + srcData[p10 + 1] * w10 + srcData[p01 + 1] * w01 + srcData[p11 + 1] * w11;
+          const b = srcData[p00 + 2] * w00 + srcData[p10 + 2] * w10 + srcData[p01 + 2] * w01 + srcData[p11 + 2] * w11;
+          od[pOut] = Math.round(r); od[pOut + 1] = Math.round(g); od[pOut + 2] = Math.round(b); od[pOut + 3] = 255;
           R[ii] = r; G[ii] = g; B[ii] = b;
           L[ii] = 0.299 * r + 0.587 * g + 0.114 * b;
         } else {
@@ -1380,7 +1840,20 @@
       }
     }
     octx.putImageData(outImg, 0, 0);
-    return { canvas: outCv, R: R, G: G, B: B, L: L, width: dstW, height: dstH };
+    return {
+      canvas: outCv,
+      R: R,
+      G: G,
+      B: B,
+      L: L,
+      width: dstW,
+      height: dstH,
+      pxPerMm: pxMm,
+      colPitchMm: colPitchMm,
+      rowPitchMm: rowPitchMm,
+      startXMm: startXMm,
+      startYMm: startYMm
+    };
   }
 
   // Natural Full-Camera / Gallery View with Live Green 25-Bull Lock Rings (Zero Corner Fighting!)
@@ -1475,9 +1948,13 @@
     onCrestReady: onCrestReady,
     renderBenchrestOriginalA4: renderBenchrestOriginalA4,
     renderBenchrestPortraitA4: renderBenchrestOriginalA4,
+    renderOfficialClub25mA4: renderOfficialClub25mA4,
+    renderOfficialClub50mA4: renderOfficialClub50mA4,
     renderGroupingPortraitA4: renderGroupingPortraitA4,
+    autoOrientOfficialCardCanvas: autoOrientOfficialCardCanvas,
     autoFitTransform: autoFitTransform,
     extractFixedFrameRegion: extractFixedFrameRegion,
+    countVisible10RingSpokes: countVisible10RingSpokes,
     evaluateBenchrestPlug: evaluateBenchrestPlug,
     scoreBenchrestExtracted: scoreBenchrestExtracted,
     scoreGroupingExtracted: scoreGroupingExtracted,
