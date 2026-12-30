@@ -706,8 +706,7 @@ export async function post_truescoreAdminRpc(request) {
     const body = await request.body.json();
     const providedKey = String(body?.adminKey || '').trim();
     if (!providedKey || providedKey.length < 12) {
-      return response({
-        status: 401,
+      return ok({
         headers: TRUESCORE_CORS_HEADERS,
         body: JSON.stringify({ ok: false, error: 'Enter your valid TRUESCORE_ADMIN_KEY to unlock live standalone mode.' })
       });
@@ -716,10 +715,15 @@ export async function post_truescoreAdminRpc(request) {
     let expectedKey = '';
     try {
       const elevatedGetSecretValue = elevate(secrets.getSecretValue);
-      expectedKey = String((await elevatedGetSecretValue('TRUESCORE_ADMIN_KEY')) || '').trim();
+      const secRes = await elevatedGetSecretValue('TRUESCORE_ADMIN_KEY');
+      // wix-secrets-backend.v2 getSecretValue returns { value: "..." }
+      const rawVal =
+        secRes && typeof secRes === 'object'
+          ? secRes.value ?? secRes.secret?.value ?? ''
+          : secRes;
+      expectedKey = String(rawVal || '').trim();
     } catch (_secErr) {
-      return response({
-        status: 503,
+      return ok({
         headers: TRUESCORE_CORS_HEADERS,
         body: JSON.stringify({
           ok: false,
@@ -729,8 +733,7 @@ export async function post_truescoreAdminRpc(request) {
     }
 
     if (!expectedKey || expectedKey.length < 12 || !constantTimeEquals(providedKey, expectedKey)) {
-      return response({
-        status: 401,
+      return ok({
         headers: TRUESCORE_CORS_HEADERS,
         body: JSON.stringify({ ok: false, error: 'Invalid TRUESCORE_ADMIN_KEY. Check Wix Secrets Manager and try again.' })
       });
@@ -742,7 +745,7 @@ export async function post_truescoreAdminRpc(request) {
       body: JSON.stringify({ ok: true, result })
     });
   } catch (err) {
-    return serverError({
+    return ok({
       headers: TRUESCORE_CORS_HEADERS,
       body: JSON.stringify({ ok: false, error: err?.message || String(err) })
     });
