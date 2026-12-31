@@ -303,21 +303,46 @@
     renderOfficialClubA4(canvas, pxPerMm, true, withDemoShots);
   }
 
-  // Auto-orient Official Blue/Red Club Cards so Bull 1 is always Top-Left (detects asymmetric Red Sighter + Header margins!)
+  // Estimate paper-white RGB gains (78th percentile of bright pixels) so outdoor blue-sky shade & warm indoor bulbs
+  // normalize to neutral (255, 255, 255) paper before any blue/red ink classification!
+  function estimatePaperWhiteGains(rgba, nPixels, stepPixels) {
+    const rs = [], gs = [], bs = [];
+    const st = Math.max(1, stepPixels || 16);
+    for (let i = 0; i < nPixels; i += st) {
+      const p = i * 4;
+      const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum > 110) { rs.push(r); gs.push(g); bs.push(b); }
+    }
+    if (rs.length < 24) return { gR: 1.0, gG: 1.0, gB: 1.0 };
+    rs.sort(function (a, b) { return a - b; });
+    gs.sort(function (a, b) { return a - b; });
+    bs.sort(function (a, b) { return a - b; });
+    const idx = Math.floor(rs.length * 0.78);
+    return {
+      gR: 255.0 / Math.max(45, rs[idx]),
+      gG: 255.0 / Math.max(45, gs[idx]),
+      gB: 255.0 / Math.max(45, bs[idx])
+    };
+  }
+
+  // Auto-orient Official Blue/Red Club Cards AND Black-on-White A4 Cards so Bull 1 is always Top-Left!
   function autoOrientOfficialCardCanvas(srcCanvas) {
     const w = srcCanvas.width, h = srcCanvas.height;
     if (w < 80 || h < 80) return srcCanvas;
     const step = Math.max(3, Math.floor(Math.min(w, h) / 180));
     const data = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+    const wb = estimatePaperWhiteGains(data, w * h, Math.max(16, step * step));
 
     let topRed = 0, botRed = 0, leftRed = 0, rightRed = 0, blueCnt = 0;
     let topYSum = 0, botYSum = 0, leftXSum = 0, rightXSum = 0;
     for (let y = 0; y < h; y += step) {
       for (let x = 0; x < w; x += step) {
         const p = (y * w + x) * 4;
-        const r = data[p], b = data[p + 2];
-        if (b - r > 45 && b > 100) blueCnt++;
-        if (r - b > 60 && r > 145) {
+        const r = Math.min(255, data[p] * wb.gR);
+        const b = Math.min(255, data[p + 2] * wb.gB);
+        if (b - r > 55 && b > 105) blueCnt++;
+        if (r - b > 60 && r > 140) {
           const u = x / w, v = y / h;
           if (v < 0.24 && u >= 0.18 && u <= 0.82) { topRed++; topYSum += v; }
           else if (v > 0.76 && u >= 0.18 && u <= 0.82) { botRed++; botYSum += (1.0 - v); }
@@ -327,35 +352,30 @@
       }
     }
 
-    // 1. Official Blue/Red Club Cards (A3 Dual-Sighter or Printable Blue/Red A4)
     let rotQuarterTurnsCW = 0; // 0, 1 (+90 CW), 2 (180), 3 (+270 CW = 90 CCW)
     if (blueCnt >= 80) {
-      if (topRed > 60 && botRed > 60 && (topRed + botRed) > (leftRed + rightRed) * 2.2) {
+      if (topRed > 50 && botRed > 50 && (topRed + botRed) > (leftRed + rightRed) * 2.2) {
         const topDist = topYSum / topRed;
         const botDist = botYSum / botRed;
         rotQuarterTurnsCW = topDist >= botDist ? 3 : 1;
-      } else if (leftRed > 60 && rightRed > 60 && (leftRed + rightRed) > (topRed + botRed) * 2.2) {
+      } else if (leftRed > 50 && rightRed > 50 && (leftRed + rightRed) > (topRed + botRed) * 2.2) {
         const leftDist = leftXSum / leftRed;
         const rightDist = rightXSum / rightRed;
         if (rightDist > leftDist * 1.35) rotQuarterTurnsCW = 2;
       } else {
-        // Printable Official Club A4 Sheet (Single Red Sighters strip belongs at BOTTOM -> Bull 1 Top-Left!)
         const maxEdge = Math.max(topRed, botRed, leftRed, rightRed);
         const sumOthers = (topRed + botRed + leftRed + rightRed) - maxEdge;
-        if (maxEdge > 55 && maxEdge > sumOthers * 2.4) {
+        if (maxEdge > 45 && maxEdge > sumOthers * 2.2) {
           if (maxEdge === topRed) rotQuarterTurnsCW = 2;
           else if (maxEdge === leftRed) rotQuarterTurnsCW = 3;
           else if (maxEdge === rightRed) rotQuarterTurnsCW = 1;
         }
       }
     } else {
-      // 2. Black-on-White Airrifle.co.za / Badger-Official-25m-Target.pdf A4 Sheet:
-      // Detect which side of the 5x5 (30mm) grid holds the 27mm Sighters strip and rotate it to LEFT so Bull 1 is Top-Left!
-      const det = detect25ScoringBulls(srcCanvas, 540);
-      if (det && det.ok && !det.isBlueCard && det.sighterSide) {
-        if (det.sighterSide === 'BOTTOM') rotQuarterTurnsCW = 1;
-        else if (det.sighterSide === 'RIGHT') rotQuarterTurnsCW = 2;
-        else if (det.sighterSide === 'TOP') rotQuarterTurnsCW = 3;
+      // Black-on-White A4: uses Sighters strip + 100% crop-proof 25-cell printed digit corner signature!
+      const det = detect25ScoringBulls(srcCanvas, 640);
+      if (det && det.ok && !det.isBlueCard && typeof det.rotNeededCW === 'number') {
+        rotQuarterTurnsCW = det.rotNeededCW;
       }
     }
 
@@ -623,73 +643,69 @@
     const minBandMm = isOfficial50m ? 4.4 : 2.4;
     const maxBandMm = isOfficial50m ? 8.2 : 5.6;
 
-    for (let iter = 0; iter < 3; iter++) {
-      const radiiIn = [], radiiOut = [], cosSin = [];
-      for (let a = 0; a < 72; a++) {
-        const th = (a / 72) * Math.PI * 2;
+    for (let iter = 0; iter < 4; iter++) {
+      const pts = [];
+      for (let a = 0; a < 96; a++) {
+        const th = (a / 96) * Math.PI * 2;
         const ca = Math.cos(th), sa = Math.sin(th);
-        const ixW = Math.round(bestCx + ca * rProbeInW * pxMm), iyW = Math.round(bestCy + sa * rProbeInW * pxMm);
-        const ixK = Math.round(bestCx + ca * rProbeDark * pxMm), iyK = Math.round(bestCy + sa * rProbeDark * pxMm);
-        const oxW = Math.round(bestCx + ca * rProbeOutW * pxMm), oyW = Math.round(bestCy + sa * rProbeOutW * pxMm);
+        const effSc = Math.hypot(ca * finalPxX, sa * finalPxY);
+        const ixW = Math.round(bestCx + ca * rProbeInW * effSc), iyW = Math.round(bestCy + sa * rProbeInW * effSc);
+        const ixK = Math.round(bestCx + ca * rProbeDark * effSc), iyK = Math.round(bestCy + sa * rProbeDark * effSc);
+        const oxW = Math.round(bestCx + ca * rProbeOutW * effSc), oyW = Math.round(bestCy + sa * rProbeOutW * effSc);
         if (oxW < 1 || oxW >= wW - 1 || oyW < 1 || oyW >= wH - 1 || ixW < 1 || ixW >= wW - 1 || iyW < 1 || iyW >= wH - 1) continue;
         const lumW = (EL[iyW * wW + ixW] + EL[oyW * wW + oxW]) * 0.5;
         const lumK = EL[iyK * wW + ixK];
-        if (lumW - lumK < 38) continue;
+        if (lumW - lumK < 34) continue;
         const midThr = (lumW + lumK) * 0.5;
 
         let rIn = -1, prevV = EL[iyW * wW + ixW];
-        for (let rPx = rScanIn0 * pxMm; rPx <= rScanIn1 * pxMm; rPx += 0.5) {
+        for (let rPx = rScanIn0 * effSc; rPx <= rScanIn1 * effSc; rPx += 0.4) {
           const v = EL[Math.round(bestCy + sa * rPx) * wW + Math.round(bestCx + ca * rPx)];
           if (v <= midThr && prevV > midThr) {
-            rIn = (rPx - 0.5) + 0.5 * ((prevV - midThr) / Math.max(1e-3, prevV - v));
+            rIn = (rPx - 0.4) + 0.4 * ((prevV - midThr) / Math.max(1e-3, prevV - v));
             break;
           }
           prevV = v;
         }
         let rOut = -1;
-        const idxOutStart = Math.round(bestCy + sa * rScanOut0 * pxMm) * wW + Math.round(bestCx + ca * rScanOut0 * pxMm);
+        const idxOutStart = Math.round(bestCy + sa * rScanOut0 * effSc) * wW + Math.round(bestCx + ca * rScanOut0 * effSc);
         prevV = (idxOutStart >= 0 && idxOutStart < wW * wH) ? EL[idxOutStart] : lumK;
-        for (let rPx = rScanOut0 * pxMm; rPx <= rScanOut1 * pxMm; rPx += 0.5) {
+        for (let rPx = rScanOut0 * effSc; rPx <= rScanOut1 * effSc; rPx += 0.4) {
           const v = EL[Math.round(bestCy + sa * rPx) * wW + Math.round(bestCx + ca * rPx)];
           if (v >= midThr && prevV < midThr) {
-            rOut = (rPx - 0.5) + 0.5 * ((midThr - prevV) / Math.max(1e-3, v - prevV));
+            rOut = (rPx - 0.4) + 0.4 * ((midThr - prevV) / Math.max(1e-3, v - prevV));
             break;
           }
           prevV = v;
         }
-        if (rIn > 0 && rOut > 0 && (rOut - rIn) > minBandMm * pxMm && (rOut - rIn) < maxBandMm * pxMm) {
-          radiiIn.push(rIn);
-          radiiOut.push(rOut);
-          cosSin.push({ ca: ca, sa: sa, rMid: (rIn + rOut) * 0.5 });
+        if (rIn > 0 && rOut > 0 && (rOut - rIn) > minBandMm * effSc && (rOut - rIn) < maxBandMm * effSc) {
+          pts.push({ ca: ca, sa: sa, rMid: (rIn + rOut) * 0.5, scEst: (rIn / rInNom + rOut / rOutNom) * 0.5 });
         }
       }
-      if (cosSin.length >= 18) {
+      if (pts.length >= 24) {
         const dxs = [], dys = [];
-        for (let i = 0; i < cosSin.length; i++) {
-          for (let j = i + 1; j < cosSin.length; j++) {
-            if (cosSin[i].ca * cosSin[j].ca + cosSin[i].sa * cosSin[j].sa < -0.985) {
-              const shift = (cosSin[i].rMid - cosSin[j].rMid) * 0.5;
-              dxs.push(shift * cosSin[i].ca);
-              dys.push(shift * cosSin[i].sa);
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            if (pts[i].ca * pts[j].ca + pts[i].sa * pts[j].sa < -0.988) {
+              const shift = (pts[i].rMid - pts[j].rMid) * 0.5;
+              dxs.push(shift * pts[i].ca);
+              dys.push(shift * pts[i].sa);
             }
           }
         }
-        if (dxs.length >= 6) {
+        if (dxs.length >= 8) {
           dxs.sort(function (a, b) { return a - b; });
           dys.sort(function (a, b) { return a - b; });
-          bestCx += dxs[Math.floor(dxs.length / 2)];
-          bestCy += dys[Math.floor(dys.length / 2)];
+          bestCx += dxs[dxs.length >> 1];
+          bestCy += dys[dys.length >> 1];
         }
-        if (iter === 2) {
-          let sumX = 0, cntX = 0, sumY = 0, cntY = 0;
-          for (let i = 0; i < cosSin.length; i++) {
-            const scEst = (radiiIn[i] / rInNom + radiiOut[i] / rOutNom) * 0.5;
-            if (Math.abs(cosSin[i].ca) > 0.75) { sumX += scEst; cntX++; }
-            if (Math.abs(cosSin[i].sa) > 0.75) { sumY += scEst; cntY++; }
-          }
-          finalPxX = cntX >= 4 ? sumX / cntX : pxMm;
-          finalPxY = cntY >= 4 ? sumY / cntY : pxMm;
+        const scXs = [], scYs = [];
+        for (let i = 0; i < pts.length; i++) {
+          if (Math.abs(pts[i].ca) > 0.78) scXs.push(pts[i].scEst);
+          if (Math.abs(pts[i].sa) > 0.78) scYs.push(pts[i].scEst);
         }
+        if (scXs.length >= 6) { scXs.sort(function (a, b) { return a - b; }); finalPxX = scXs[scXs.length >> 1]; }
+        if (scYs.length >= 6) { scYs.sort(function (a, b) { return a - b; }); finalPxY = scYs[scYs.length >> 1]; }
       }
     }
 
@@ -753,9 +769,9 @@
       if (typeof visible10Spokes === 'number') {
         isPlugOutX = innerEdgeMm <= -0.60 || (innerEdgeMm <= -0.15 && visible10Spokes <= 30);
       } else if (typeof centerWhiteFrac === 'number') {
-        isPlugOutX = innerEdgeMm <= -0.48 || (innerEdgeMm <= -0.15 && centerWhiteFrac <= 0.44);
+        isPlugOutX = innerEdgeMm <= -0.92 || (innerEdgeMm <= -0.35 && centerWhiteFrac <= 0.36);
       } else {
-        isPlugOutX = innerEdgeMm <= -0.48;
+        isPlugOutX = innerEdgeMm <= -0.92;
       }
       if (isPlugOutX) return { score: 10, isX: true };
       if (innerEdgeMm <= 1.0 + lineOuterMm) return { score: 10, isX: false };
@@ -824,9 +840,12 @@
       rightSpan > expSpanY * 0.80 && rightSpan < expSpanY * 1.20;
 
     const bullCalibs = [];
-    const grey9Samples = [];
-    const whiteSampleR = isOfficial50m ? [10.2, 11.0, 11.7] : [8.0, 9.0, 10.0];
-    const darkSampleR = isOfficial50m ? [13.8, 14.5, 17.5] : [12.3, 13.0, 13.7];
+    const whiteSampleR = isOfficial50m ? [10.2, 11.2, 20.2] : [8.3, 9.5, 16.6, 17.8];
+    const sp72 = [];
+    for (let a = 0; a < 72; a++) {
+      const th = (a * Math.PI) / 36.0;
+      sp72.push([Math.cos(th), Math.sin(th)]);
+    }
 
     for (let row = 0; row < 5; row++) {
       for (let col = 0; col < 5; col++) {
@@ -842,54 +861,95 @@
         }
         const lock = lockBullAimingDonut(EL, R, B, wW, wH, nomX, nomY, pxMm, useCornerSnap ? 6.5 : 9.0, isOfficial50m);
         const bCx = lock.cx, bCy = lock.cy, pxX = lock.pxX, pxY = lock.pxY;
-        const wRs = [], wGs = [], wBs = [], kLums = [];
+        const wRs = [], wGs = [], wBs = [];
         for (let a = 0; a < 36; a++) {
-          const ca = Math.cos((a * Math.PI) / 18), sa = Math.sin((a * Math.PI) / 18);
-          whiteSampleR.forEach(function (rr) {
+          const ca = sp72[a * 2][0], sa = sp72[a * 2][1];
+          for (let wr = 0; wr < whiteSampleR.length; wr++) {
+            const rr = whiteSampleR[wr];
             const xx = Math.round(bCx + ca * rr * pxX), yy = Math.round(bCy + sa * rr * pxY);
-            if (xx >= 0 && xx < wW && yy >= 0 && yy < wH) { const ii = yy * wW + xx; wRs.push(R[ii]); wGs.push(G[ii]); wBs.push(B[ii]); }
-          });
-          darkSampleR.forEach(function (rr) {
-            const xx = Math.round(bCx + ca * rr * pxX), yy = Math.round(bCy + sa * rr * pxY);
-            if (xx >= 0 && xx < wW && yy >= 0 && yy < wH) { kLums.push(L[yy * wW + xx]); }
-          });
-        }
-        wRs.sort(function (a, b) { return a - b; }); wGs.sort(function (a, b) { return a - b; }); wBs.sort(function (a, b) { return a - b; });
-        kLums.sort(function (a, b) { return a - b; });
-        const wR = wRs[Math.floor(wRs.length * 0.75)] || 225, wG = wGs[Math.floor(wGs.length * 0.75)] || 225, wB = wBs[Math.floor(wBs.length * 0.75)] || 225;
-        const wLum = 0.299 * wR + 0.587 * wG + 0.114 * wB;
-        const kLum = kLums[Math.floor(kLums.length * 0.30)] || 35;
-
-        if (!lock.isBlueBull && !isOfficial50m) {
-          // Sample unshot 9-ring grey tone (r = 2.45..3.55mm) across all 25 bulls to self-calibrate printer grey density!
-          const denom = Math.max(25, wLum - kLum);
-          for (let a = 0; a < 24; a++) {
-            const ca = Math.cos((a * Math.PI) / 12), sa = Math.sin((a * Math.PI) / 12);
-            const xx = Math.round(bCx + ca * 2.95 * pxX), yy = Math.round(bCy + sa * 2.95 * pxY);
             if (xx >= 0 && xx < wW && yy >= 0 && yy < wH) {
               const ii = yy * wW + xx;
-              if (Math.abs((R[ii] - B[ii]) - (wR - wB)) < 16) {
-                grey9Samples.push((L[ii] - kLum) / denom);
-              }
+              wRs.push(R[ii]); wGs.push(G[ii]); wBs.push(B[ii]);
             }
           }
         }
-        bullCalibs.push({ bullNum: bullNum, lock: lock, wR: wR, wG: wG, wB: wB, wLum: wLum, kLum: kLum });
+        wRs.sort(function (a, b) { return a - b; });
+        wGs.sort(function (a, b) { return a - b; });
+        wBs.sort(function (a, b) { return a - b; });
+        const wR = Math.max(40, wRs[Math.floor(wRs.length * 0.72)] || 225);
+        const wG = Math.max(40, wGs[Math.floor(wGs.length * 0.72)] || 225);
+        const wB = Math.max(40, wBs[Math.floor(wBs.length * 0.72)] || 225);
+        const wLum = 0.299 * wR + 0.587 * wG + 0.114 * wB;
+        bullCalibs.push({ bullNum: bullNum, lock: lock, wR: wR, wG: wG, wB: wB, wLum: wLum });
       }
     }
 
-    grey9Samples.sort(function (a, b) { return a - b; });
-    // 72nd percentile of neutral samples in r=2.95mm gives the exact clean printed 1..4mm grey fill of this card!
-    const sheetGrey9U = grey9Samples.length >= 24
-      ? Math.max(0.32, Math.min(1.0, grey9Samples[Math.floor(grey9Samples.length * 0.72)]))
-      : 0.78;
+    function searchImpactDisk(mapArr, dim, roiR, pxX, pxY, kRad, actThr, minFrac) {
+      const tapsC = [], tapsF = [];
+      for (let ky = -kRad; ky <= kRad; ky += 3) {
+        for (let kx = -kRad; kx <= kRad; kx += 3) {
+          if (kx * kx + ky * ky <= kRad * kRad) tapsC.push(ky * dim + kx);
+        }
+      }
+      for (let ky = -kRad; ky <= kRad; ky += 2) {
+        for (let kx = -kRad; kx <= kRad; kx += 2) {
+          if (kx * kx + ky * ky <= kRad * kRad) tapsF.push(ky * dim + kx);
+        }
+      }
+      const nC = tapsC.length || 1, nF = tapsF.length || 1;
+      let c1 = { sc: 0, ox: 0, oy: 0 }, c2 = { sc: 0, ox: 0, oy: 0 };
+      for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2 += 3) {
+        const rBase = (cy2 + roiR) * dim + roiR;
+        for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2 += 3) {
+          if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
+          const bIdx = rBase + cx2;
+          let sum = 0, act = 0;
+          for (let t = 0; t < nC; t++) {
+            const v = mapArr[bIdx + tapsC[t]];
+            sum += v; if (v > actThr) act++;
+          }
+          const frac = act / nC;
+          if (frac < minFrac * 0.72) continue;
+          const scv = (sum / nC) * Math.sqrt(frac);
+          if (scv > c1.sc) {
+            if (Math.hypot(cx2 - c1.ox, cy2 - c1.oy) > kRad) c2 = c1;
+            c1 = { sc: scv, ox: cx2, oy: cy2 };
+          } else if (scv > c2.sc && Math.hypot(cx2 - c1.ox, cy2 - c1.oy) > kRad) {
+            c2 = { sc: scv, ox: cx2, oy: cy2 };
+          }
+        }
+      }
+      let bSc = 0, bx = 0, by = 0;
+      const seeds = c2.sc > 0 ? [c1, c2] : (c1.sc > 0 ? [c1] : []);
+      for (let s = 0; s < seeds.length; s++) {
+        const sx0 = seeds[s].ox, sy0 = seeds[s].oy;
+        for (let cy2 = Math.max(-roiR + kRad, sy0 - 3); cy2 <= Math.min(roiR - kRad, sy0 + 3); cy2++) {
+          const rBase = (cy2 + roiR) * dim + roiR;
+          for (let cx2 = Math.max(-roiR + kRad, sx0 - 3); cx2 <= Math.min(roiR - kRad, sx0 + 3); cx2++) {
+            if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
+            const bIdx = rBase + cx2;
+            let sum = 0, act = 0;
+            for (let t = 0; t < nF; t++) {
+              const v = mapArr[bIdx + tapsF[t]];
+              sum += v; if (v > actThr) act++;
+            }
+            const frac = act / nF;
+            if (frac < minFrac) continue;
+            const scv = (sum / nF) * Math.sqrt(frac);
+            if (scv > bSc) { bSc = scv; bx = cx2; by = cy2; }
+          }
+        }
+      }
+      return { sc: bSc, ox: bx, oy: by };
+    }
 
     for (let bi = 0; bi < bullCalibs.length; bi++) {
       const cal = bullCalibs[bi];
       const bullNum = cal.bullNum, lock = cal.lock;
       const bCx = lock.cx, bCy = lock.cy, pxX = lock.pxX, pxY = lock.pxY;
       const avgPxMm = (pxX + pxY) * 0.5;
-      const wR = cal.wR, wG = cal.wG, wB = cal.wB, wLum = cal.wLum, kLum = cal.kLum;
+      const wR = cal.wR, wG = cal.wG, wB = cal.wB, wLum = cal.wLum;
+      const gainR = 255.0 / wR, gainG = 255.0 / wG, gainB = 255.0 / wB;
       const wBlueDiff = wB - wR;
 
       let hasShot = false, hitX = bCx, hitY = bCy;
@@ -945,251 +1005,222 @@
           }
         }
 
+        // Fallback for folded-shut white-on-white paper flaps on Blue/Red cards (e.g. Official 50m T21!)
         if (!hasShot) {
-          const dim = roiR * 2 + 1;
-          const anom = new Float32Array(dim * dim);
+          const dimB = roiR * 2 + 1;
+          const nLB = new Float32Array(dimB * dimB);
           for (let oy = -roiR; oy <= roiR; oy++) {
             const gy = Math.round(bCy) + oy;
-            if (gy < 0 || gy >= wH) continue;
             for (let ox = -roiR; ox <= roiR; ox++) {
               const gx = Math.round(bCx) + ox;
-              if (gx < 0 || gx >= wW) continue;
-              if (Math.hypot(ox / pxX, oy / pxY) > 19.2) continue;
+              const mIdx = (oy + roiR) * dimB + (ox + roiR);
+              if (gx < 0 || gx >= wW || gy < 0 || gy >= wH) { nLB[mIdx] = 255; continue; }
               const ii = gy * wW + gx;
-              const pr = R[ii], pb = B[ii], pl = L[ii];
-              if ((pb - pr) > Math.max(16, wBlueDiff + 14)) continue;
-              const warmth = Math.max(0, (pr - pb) - (wR - wB));
-              anom[(oy + roiR) * dim + (ox + roiR)] = Math.max(0, (wLum - 36) - pl) + Math.max(0, warmth - 12) * 2.4;
+              const nr = Math.min(280, R[ii] * gainR), ng = Math.min(280, G[ii] * gainG), nb = Math.min(280, B[ii] * gainB);
+              nLB[mIdx] = (nb - nr) > 22 ? 252 : (0.299 * nr + 0.587 * ng + 0.114 * nb);
             }
           }
-          const kRad = Math.max(3, Math.round(1.75 * avgPxMm));
-          let bestSc = 0, hOx = 0, hOy = 0;
-          for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2++) {
-            for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2++) {
-              if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.6) continue;
-              let sum = 0, act = 0, tot = 0;
-              for (let ky = -kRad; ky <= kRad; ky += 2) {
-                for (let kx = -kRad; kx <= kRad; kx += 2) {
-                  if (kx * kx + ky * ky > kRad * kRad) continue;
-                  tot++;
-                  const v = anom[(cy2 + ky + roiR) * dim + (cx2 + kx + roiR)];
-                  sum += v; if (v > 14) act++;
-                }
+          const flapB = new Float32Array(dimB * dimB);
+          const innerMaxR = isOfficial50m ? 12.1 : 10.4;
+          const stepTB = Math.max(1.5, 0.18 * avgPxMm);
+          const aspXYB = pxX / Math.max(1e-3, pxY), aspYXB = pxY / Math.max(1e-3, pxX);
+          for (let oy = -roiR + 2; oy <= roiR - 2; oy++) {
+            for (let ox = -roiR + 2; ox <= roiR - 2; ox++) {
+              const rMm = Math.hypot(ox / pxX, oy / pxY);
+              if (rMm > innerMaxR) continue;
+              const mIdx = (oy + roiR) * dimB + (ox + roiR);
+              const nl = nLB[mIdx];
+              const dk = Math.max(0, 236 - nl);
+              let tg = 0;
+              if (rMm >= 0.8) {
+                const tx = -oy * aspXYB, ty = ox * aspYXB, tL = Math.hypot(tx, ty) || 1.0;
+                const dxT = Math.round((tx / tL) * stepTB), dyT = Math.round((ty / tL) * stepTB);
+                const dT = Math.abs(nLB[(oy + dyT + roiR) * dimB + (ox + dxT + roiR)] - nLB[(oy - dyT + roiR) * dimB + (ox - dxT + roiR)]);
+                tg = Math.max(0, dT - 14) * 0.9;
               }
-              const frac = act / Math.max(1, tot);
-              if (frac >= 0.52 && (sum / tot) * frac > bestSc) { bestSc = (sum / tot) * frac; hOx = cx2; hOy = cy2; }
+              flapB[mIdx] = dk * 1.4 + tg;
             }
           }
-          if (bestSc > 11.0) { hasShot = true; hitX = Math.round(bCx) + hOx; hitY = Math.round(bCy) + hOy; }
+          const kRB = Math.max(3, Math.round(2.0 * avgPxMm));
+          const fbDisk = searchImpactDisk(flapB, dimB, roiR, pxX, pxY, kRB, 7.0, 0.08);
+          if (fbDisk.sc > 5.0) {
+            hasShot = true; hitX = Math.round(bCx) + fbDisk.ox; hitY = Math.round(bCy) + fbDisk.oy;
+          }
         }
       } else {
-        // Self-Calibrated Black-on-White A4 Bull Scorer (Sub-12 / Sub-20 .177 Torn-Flap + Pinhole + .22 Plug):
-        // 1) Azimuthal radial median + +-0.45mm radial min/max dilation suppresses concentric ring edges (1/4/7/11/15/19.5mm)
-        // 2) Detects colored backing pinholes down to 1.2mm (frac >= 0.09) AND white-on-white torn paper flaps + crescent shadows!
-        const radBins = 128; // 0.15mm radial bins (0..19.2mm)
-        const radMed = new Float32Array(radBins);
-        const sp36 = [];
-        for (let a = 0; a < 36; a++) {
-          const th = (a * Math.PI) / 18.0;
-          sp36.push([Math.cos(th), Math.sin(th)]);
-        }
-        const valsBuf = new Float32Array(36);
-        for (let rb = 0; rb < radBins; rb++) {
-          const rMm = rb * 0.15;
-          let cnt = 0;
-          for (let a = 0; a < 36; a++) {
-            const sx = Math.round(bCx + sp36[a][0] * rMm * pxX);
-            const sy = Math.round(bCy + sp36[a][1] * rMm * pxY);
-            if (sx >= 0 && sx < wW && sy >= 0 && sy < wH) valsBuf[cnt++] = L[sy * wW + sx];
-          }
-          if (cnt > 0) {
-            const sub = Array.prototype.slice.call(valsBuf, 0, cnt).sort(function (x, y) { return x - y; });
-            radMed[rb] = sub[cnt >> 1];
-          } else {
-            radMed[rb] = wLum;
-          }
-        }
-        let g9Sum = 0, g9Cnt = 0;
-        for (let rb = 17; rb <= 21; rb++) { g9Sum += radMed[rb]; g9Cnt++; }
-        const g9Lum = g9Cnt > 0 ? (g9Sum / g9Cnt) : (kLum + sheetGrey9U * (wLum - kLum));
-        for (let rb = 0; rb <= 4; rb++) radMed[rb] = wLum;
-        for (let rb = 9; rb <= 15; rb++) radMed[rb] = g9Lum;
-
-        const expMin = new Float32Array(radBins);
-        const expMax = new Float32Array(radBins);
-        for (let rb = 0; rb < radBins; rb++) {
-          let mn = 255, mx = 0;
-          const j0 = Math.max(0, rb - 3), j1 = Math.min(radBins - 1, rb + 3);
-          for (let j = j0; j <= j1; j++) {
-            if (radMed[j] < mn) mn = radMed[j];
-            if (radMed[j] > mx) mx = radMed[j];
-          }
-          expMin[rb] = mn;
-          expMax[rb] = mx;
-        }
-
+        // Clean-Sheet v9 Polar Azimuthal Self-Template + Multiplicative Von Kries WB Scorer:
+        // Immune to outdoor blue-sky white balance on black toner; detects dark holes, colored pinholes & white Sub-12 flaps!
         const roiR = Math.ceil(19.2 * Math.max(pxX, pxY));
         const dim = roiR * 2 + 1;
-        const colorMap = new Float32Array(dim * dim);
-        const flapVoidMap = new Float32Array(dim * dim);
-        const stepTanPx = Math.max(1.5, 0.18 * avgPxMm);
-        const aspectXY = pxX / Math.max(1e-3, pxY);
-        const aspectYX = pxY / Math.max(1e-3, pxX);
+        const nLArr = new Float32Array(dim * dim);
+        const satMap = new Float32Array(dim * dim);
 
-        let ctrTot = 0, ctrCleanWhite = 0, maxColorHit = 0;
+        let ctrTot = 0, ctrCleanWhite = 0, maxSat = 0;
         for (let oy = -roiR; oy <= roiR; oy++) {
           const gy = Math.round(bCy) + oy;
-          if (gy < 1 || gy >= wH - 1) continue;
           for (let ox = -roiR; ox <= roiR; ox++) {
             const gx = Math.round(bCx) + ox;
-            if (gx < 1 || gx >= wW - 1) continue;
-            const rMm = Math.hypot(ox / pxX, oy / pxY);
-            if (rMm > 18.85) continue;
+            const mIdx = (oy + roiR) * dim + (ox + roiR);
+            if (gx < 0 || gx >= wW || gy < 0 || gy >= wH) { nLArr[mIdx] = 255; continue; }
             const ii = gy * wW + gx;
-            const pr = R[ii], pg = G[ii], pb = B[ii], pl = L[ii];
+            const nr = Math.min(280, R[ii] * gainR);
+            const ng = Math.min(280, G[ii] * gainG);
+            const nb = Math.min(280, B[ii] * gainB);
+            const nl = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+            nLArr[mIdx] = nl;
 
+            const rMm = Math.hypot(ox / pxX, oy / pxY);
+            if (rMm > 18.9) continue;
             if (rMm <= 0.72) {
               ctrTot++;
-              if (pl > wLum - 36 && Math.abs((pr - pb) - (wR - wB)) < 18) ctrCleanWhite++;
+              if (nl > 212 && Math.abs(nr - nb) < 28) ctrCleanWhite++;
             }
-
-            if ((pb - pr) > 18 && (pb - pg) > 8) continue; // Ignore blue ballpoint pen marks
-            const chroma = Math.max(pr, pg, pb) - Math.min(pr, pg, pb);
-            const warmth = Math.max(0, (pr - pb) - (wR - wB));
-            const colorHit = Math.max(0, warmth - 12) * 2.8 + Math.max(0, chroma - 19) * 1.7;
-            if (colorHit > maxColorHit) maxColorHit = colorHit;
-            const mIdx = (oy + roiR) * dim + (ox + roiR);
-            colorMap[mIdx] = colorHit;
-
-            const rBin = Math.min(radBins - 1, Math.round(rMm / 0.15));
-            const eMin = expMin[rBin], eMax = expMax[rBin];
-            const darkDiff = Math.max(0, (eMin - 13.0) - pl);
-            const brightFlap = (eMax < wLum - 12.0 && rMm <= 14.6) ? Math.max(0, pl - (eMax + 11.0)) * 1.45 : 0;
-
-            if (rMm >= 10.25 && rMm <= 15.75) {
-              flapVoidMap[mIdx] = (rMm >= 11.4 && rMm <= 14.6) ? brightFlap : 0;
-            } else {
-              let tanGrad = 0;
-              if (rMm >= 1.45 && (eMax - eMin) < 35.0) {
-                let tx = -oy * aspectXY, ty = ox * aspectYX;
-                const tLen = Math.hypot(tx, ty) || 1.0;
-                tx = (tx / tLen) * stepTanPx;
-                ty = (ty / tLen) * stepTanPx;
-                const xA = Math.round(gx + tx), yA = Math.round(gy + ty);
-                const xB = Math.round(gx - tx), yB = Math.round(gy - ty);
-                if (xA >= 0 && xA < wW && yA >= 0 && yA < wH && xB >= 0 && xB < wW && yB >= 0 && yB < wH) {
-                  tanGrad = Math.max(0, Math.abs(L[yA * wW + xA] - L[yB * wW + xB]) - 13.0) * 0.85;
-                }
-              }
-              flapVoidMap[mIdx] = darkDiff * 1.45 + brightFlap + tanGrad;
+            if ((nb - nr) > 25 && (nb - ng) > 12) continue; // Ignore blue ballpoint pen marks
+            const maxC = Math.max(nr, ng, nb);
+            const minC = Math.min(nr, ng, nb);
+            const chr = maxC - minC;
+            const sat = chr / Math.max(95.0, maxC);
+            if (maxC > 75 && chr > 36 && sat > 0.30) {
+              const cVal = (sat - 0.26) * 180.0 + (chr - 32.0) * 0.8;
+              satMap[mIdx] = cVal;
+              if (cVal > maxSat) maxSat = cVal;
             }
           }
         }
         centerWhiteFrac = ctrTot > 0 ? (ctrCleanWhite / ctrTot) : 1.0;
 
-        function findSub12ImpactDisk(mapArr, actThr, minFrac) {
-          const kRad = Math.max(3, Math.round(2.0 * avgPxMm));
-          const tapsCoarse = [];
-          const tapsFine = [];
-          for (let ky = -kRad; ky <= kRad; ky += 3) {
-            for (let kx = -kRad; kx <= kRad; kx += 3) {
-              if (kx * kx + ky * ky <= kRad * kRad) tapsCoarse.push(ky * dim + kx);
+        const radBins = 128; // 0.15mm radial bins (0..19.2mm)
+        const radMed = new Float32Array(radBins);
+        const valsBuf = new Float32Array(72);
+        for (let rb = 0; rb < radBins; rb++) {
+          const rMm = rb * 0.15;
+          let cnt = 0;
+          for (let a = 0; a < 72; a++) {
+            const ox = Math.round(sp72[a][0] * rMm * pxX), oy = Math.round(sp72[a][1] * rMm * pxY);
+            if (ox >= -roiR && ox <= roiR && oy >= -roiR && oy <= roiR) {
+              valsBuf[cnt++] = nLArr[(oy + roiR) * dim + (ox + roiR)];
             }
           }
-          for (let ky = -kRad; ky <= kRad; ky += 2) {
-            for (let kx = -kRad; kx <= kRad; kx += 2) {
-              if (kx * kx + ky * ky <= kRad * kRad) tapsFine.push(ky * dim + kx);
-            }
+          if (cnt > 0) {
+            const sub = Array.prototype.slice.call(valsBuf, 0, cnt).sort(function (x, y) { return x - y; });
+            radMed[rb] = sub[cnt >> 1];
+          } else {
+            radMed[rb] = 255;
           }
-          const nCoarse = tapsCoarse.length || 1;
-          const nFine = tapsFine.length || 1;
-          let cBest1 = { sc: 0, ox: 0, oy: 0 }, cBest2 = { sc: 0, ox: 0, oy: 0 };
+        }
+        let g9Lum = 0;
+        for (let rb = 17; rb <= 21; rb++) g9Lum += radMed[rb];
+        g9Lum /= 5.0;
+        for (let rb = 0; rb <= 4; rb++) radMed[rb] = 252;
+        for (let rb = 9; rb <= 15; rb++) radMed[rb] = g9Lum;
 
-          for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2 += 3) {
-            const rowBase = (cy2 + roiR) * dim + roiR;
-            for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2 += 3) {
-              if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
-              const baseIdx = rowBase + cx2;
-              let sum = 0, act = 0;
-              for (let t = 0; t < nCoarse; t++) {
-                const v = mapArr[baseIdx + tapsCoarse[t]];
-                sum += v;
-                if (v > actThr) act++;
-              }
-              const frac = act / nCoarse;
-              if (frac < minFrac * 0.75) continue;
-              const scv = (sum / nCoarse) * Math.sqrt(frac);
-              if (scv > cBest1.sc) {
-                if (Math.hypot(cx2 - cBest1.ox, cy2 - cBest1.oy) > kRad) cBest2 = cBest1;
-                cBest1 = { sc: scv, ox: cx2, oy: cy2 };
-              } else if (scv > cBest2.sc && Math.hypot(cx2 - cBest1.ox, cy2 - cBest1.oy) > kRad) {
-                cBest2 = { sc: scv, ox: cx2, oy: cy2 };
-              }
-            }
+        const expMin = new Float32Array(radBins);
+        const expMax = new Float32Array(radBins);
+        for (let rb = 0; rb < radBins; rb++) {
+          let mn = 280, mx = 0;
+          const j0 = Math.max(0, rb - 3), j1 = Math.min(radBins - 1, rb + 3);
+          for (let j = j0; j <= j1; j++) {
+            if (radMed[j] < mn) mn = radMed[j];
+            if (radMed[j] > mx) mx = radMed[j];
           }
+          expMin[rb] = mn; expMax[rb] = mx;
+        }
 
-          let bSc = 0, bx = 0, by = 0;
-          const seeds = cBest2.sc > 0 ? [cBest1, cBest2] : (cBest1.sc > 0 ? [cBest1] : []);
-          for (let s = 0; s < seeds.length; s++) {
-            const sx0 = seeds[s].ox, sy0 = seeds[s].oy;
-            for (let cy2 = Math.max(-roiR + kRad, sy0 - 3); cy2 <= Math.min(roiR - kRad, sy0 + 3); cy2++) {
-              const rowBase = (cy2 + roiR) * dim + roiR;
-              for (let cx2 = Math.max(-roiR + kRad, sx0 - 3); cx2 <= Math.min(roiR - kRad, sx0 + 3); cx2++) {
-                if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
-                const baseIdx = rowBase + cx2;
-                let sum = 0, act = 0;
-                for (let t = 0; t < nFine; t++) {
-                  const v = mapArr[baseIdx + tapsFine[t]];
-                  sum += v;
-                  if (v > actThr) act++;
+        const impactMap = new Float32Array(dim * dim);
+        const stepTanPx = Math.max(1.5, 0.18 * avgPxMm);
+        const aspXY = pxX / Math.max(1e-3, pxY), aspYX = pxY / Math.max(1e-3, pxX);
+
+        for (let oy = -roiR + 2; oy <= roiR - 2; oy++) {
+          for (let ox = -roiR + 2; ox <= roiR - 2; ox++) {
+            const rMm = Math.hypot(ox / pxX, oy / pxY);
+            if (rMm > 18.85) continue;
+            const mIdx = (oy + roiR) * dim + (ox + roiR);
+            const nl = nLArr[mIdx];
+            const rb = Math.min(radBins - 1, Math.round(rMm / 0.15));
+            const eMin = expMin[rb], eMax = expMax[rb];
+
+            let darkDiff = Math.max(0, (eMin - 14.0) - nl);
+            if (rMm < 10.3 && nl < 105 && eMax > 195) {
+              darkDiff = Math.max(darkDiff, (195.0 - nl) * 0.85);
+            }
+            const brightFlap = (eMax < 245 && rMm <= 14.6) ? Math.max(0, nl - (eMax + 9.5)) * 1.45 : 0;
+
+            if (rMm >= 10.25 && rMm <= 15.75) {
+              impactMap[mIdx] = (rMm >= 11.4 && rMm <= 14.6) ? brightFlap : 0;
+            } else {
+              let tanGrad = 0;
+              if (rMm >= 1.25 && (eMax - eMin) < 48) {
+                const tx = -oy * aspXY, ty = ox * aspYX, tLen = Math.hypot(tx, ty) || 1.0;
+                const dxT = Math.round((tx / tLen) * stepTanPx), dyT = Math.round((ty / tLen) * stepTanPx);
+                const oxA = ox + dxT, oyA = oy + dyT, oxB = ox - dxT, oyB = oy - dyT;
+                if (oxA >= -roiR && oxA <= roiR && oyA >= -roiR && oyA <= roiR && oxB >= -roiR && oxB <= roiR && oyB >= -roiR && oyB <= roiR) {
+                  const diffT = Math.abs(nLArr[(oyA + roiR) * dim + (oxA + roiR)] - nLArr[(oyB + roiR) * dim + (oxB + roiR)]);
+                  tanGrad = Math.max(0, diffT - 14.0) * 0.85;
                 }
-                const frac = act / nFine;
-                if (frac < minFrac) continue;
-                const scv = (sum / nFine) * Math.sqrt(frac);
-                if (scv > bSc) { bSc = scv; bx = cx2; by = cy2; }
               }
-            }
-          }
-          return { sc: bSc, ox: bx, oy: by };
-        }
-
-        const cDisk = maxColorHit > 14.0 ? findSub12ImpactDisk(colorMap, 14.0, 0.09) : { sc: 0, ox: 0, oy: 0 };
-        const useColorOnly = cDisk.sc > 12.0;
-        const chosenDisk = useColorOnly ? cDisk : findSub12ImpactDisk(flapVoidMap, 6.5, 0.08);
-        const anom = useColorOnly ? colorMap : flapVoidMap;
-        const bestSc = chosenDisk.sc;
-        let hOx = chosenDisk.ox, hOy = chosenDisk.oy;
-
-        const refR = Math.ceil(2.15 * avgPxMm);
-        let peakVal = 0;
-        for (let ky = -refR; ky <= refR; ky++) {
-          for (let kx = -refR; kx <= refR; kx++) {
-            if (kx * kx + ky * ky > refR * refR) continue;
-            const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
-            if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] > peakVal) {
-              peakVal = anom[ay * dim + ax];
+              impactMap[mIdx] = darkDiff * 1.45 + brightFlap + tanGrad;
             }
           }
         }
-        let wSum = 0, wxS = 0, wyS = 0;
-        const coreCut = useColorOnly ? Math.max(14.0, peakVal * 0.35) : 6.5;
-        for (let ky = -refR; ky <= refR; ky++) {
-          for (let kx = -refR; kx <= refR; kx++) {
-            if (kx * kx + ky * ky > refR * refR) continue;
-            const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
-            if (ax >= 0 && ax < dim && ay >= 0 && ay < dim) {
-              const v = anom[ay * dim + ax];
-              if (v >= coreCut) {
-                const wt = v * v;
-                wSum += wt;
-                wxS += (Math.round(hOx) + kx) * wt;
-                wyS += (Math.round(hOy) + ky) * wt;
+
+        const kRad = Math.max(3, Math.round(2.0 * avgPxMm));
+        const cDisk = maxSat > 16.0 ? searchImpactDisk(satMap, dim, roiR, pxX, pxY, kRad, 16.0, 0.09) : { sc: 0, ox: 0, oy: 0 };
+        const fDisk = searchImpactDisk(impactMap, dim, roiR, pxX, pxY, kRad, 7.0, 0.08);
+
+        const useSat = cDisk.sc > 18.0 && cDisk.sc > fDisk.sc * 0.45;
+        const anom = useSat ? satMap : impactMap;
+        const bestSc = useSat ? cDisk.sc : fDisk.sc;
+        let hOx = useSat ? cDisk.ox : fDisk.ox, hOy = useSat ? cDisk.oy : fDisk.oy;
+
+        const refR = Math.ceil(2.25 * avgPxMm);
+        let darkW = 0, darkX = 0, darkY = 0, darkCnt = 0;
+        if (!useSat) {
+          for (let ky = -refR; ky <= refR; ky++) {
+            for (let kx = -refR; kx <= refR; kx++) {
+              if (kx * kx + ky * ky > refR * refR) continue;
+              const ox2 = Math.round(hOx) + kx, oy2 = Math.round(hOy) + ky;
+              if (ox2 < -roiR || ox2 > roiR || oy2 < -roiR || oy2 > roiR) continue;
+              const rMm2 = Math.hypot(ox2 / pxX, oy2 / pxY);
+              if (rMm2 >= 10.3 && rMm2 <= 15.7) continue;
+              const nl2 = nLArr[(oy2 + roiR) * dim + (ox2 + roiR)];
+              if (nl2 < 105) {
+                const wt = (125.0 - nl2) * (125.0 - nl2);
+                darkW += wt; darkX += ox2 * wt; darkY += oy2 * wt; darkCnt++;
               }
             }
           }
         }
-        if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
-        hasShot = useColorOnly ? (bestSc > 12.0) : (bestSc > 3.8);
+        const minDarkCorePx = Math.max(4, Math.round(0.45 * avgPxMm * avgPxMm));
+        if (darkCnt >= minDarkCorePx && darkW > 0) {
+          hOx = darkX / darkW;
+          hOy = darkY / darkW;
+        } else {
+          let peakVal = 0;
+          for (let ky = -refR; ky <= refR; ky++) {
+            for (let kx = -refR; kx <= refR; kx++) {
+              if (kx * kx + ky * ky > refR * refR) continue;
+              const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
+              if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] > peakVal) {
+                peakVal = anom[ay * dim + ax];
+              }
+            }
+          }
+          let wSum = 0, wxS = 0, wyS = 0;
+          const coreCut = useSat ? Math.max(16.0, peakVal * 0.35) : 7.0;
+          for (let ky = -refR; ky <= refR; ky++) {
+            for (let kx = -refR; kx <= refR; kx++) {
+              if (kx * kx + ky * ky > refR * refR) continue;
+              const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
+              if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] >= coreCut) {
+                const wt = anom[ay * dim + ax] * anom[ay * dim + ax];
+                wSum += wt; wxS += (Math.round(hOx) + kx) * wt; wyS += (Math.round(hOy) + ky) * wt;
+              }
+            }
+          }
+          if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
+        }
+
+        hasShot = useSat ? (bestSc > 18.0) : (bestSc > 4.2);
         hitX = Math.round(bCx) + hOx;
         hitY = Math.round(bCy) + hOy;
       }
@@ -1710,6 +1741,7 @@
     const rgba = ctx.getImageData(0, 0, w, h).data;
 
     const n = w * h;
+    const wb = estimatePaperWhiteGains(rgba, n, 24);
     const L = new Float32Array(n);
     const BminusR = new Float32Array(n);
     const sat = new Float64Array((w + 1) * (h + 1));
@@ -1719,10 +1751,12 @@
       const yOff = y * w, sRow = (y + 1) * W1, sPrev = y * W1;
       for (let x = 0; x < w; x++) {
         const p = (yOff + x) * 4;
-        const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+        const r = Math.min(255, rgba[p] * wb.gR);
+        const g = Math.min(255, rgba[p + 1] * wb.gG);
+        const b = Math.min(255, rgba[p + 2] * wb.gB);
         const rawLum = 0.299 * r + 0.587 * g + 0.114 * b;
-        // Suppress Red Sighters (r - b > 34 -> bright white) while boosting Cyan-Blue Official Donuts (b - r > 0 -> dark)!
-        const effLum = (r - b) > 34
+        // Suppress Red Sighters (r - b > 38 -> bright white) while boosting Cyan-Blue Official Donuts (b - r > 0 -> dark)!
+        const effLum = (r - b) > 38
           ? Math.min(255, rawLum + (r - b) * 0.95)
           : Math.max(0, rawLum - Math.max(0, b - r) * 1.15);
         L[yOff + x] = effLum;
@@ -1740,7 +1774,7 @@
         const ax0 = Math.max(0, x - winR), ax1 = Math.min(w, x + winR);
         const area = (ax1 - ax0) * (ay1 - ay0);
         const loc = (sat[ay1 * W1 + ax1] - sat[ay0 * W1 + ax1] - sat[ay1 * W1 + ax0] + sat[ay0 * W1 + ax0]) / area;
-        if (loc > 72 && L[y * w + x] < loc * 0.66) mask[y * w + x] = 1;
+        if (loc > 65 && L[y * w + x] < loc * 0.68) mask[y * w + x] = 1;
       }
     }
 
@@ -1779,9 +1813,9 @@
         const bw = maxX - minX + 1, bh = maxY - minY + 1;
         if (bw < minDiam || bh < minDiam || bw > maxDiam || bh > maxDiam) continue;
         const aspect = bw / bh;
-        if (aspect < 0.65 || aspect > 1.54) continue;
+        if (aspect < 0.62 || aspect > 1.60) continue;
         const fill = tail / (bw * bh);
-        if (fill < 0.08 || fill > 0.68) continue;
+        if (fill < 0.08 || fill > 0.70) continue;
 
         const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
         const rx = bw * 0.5, ry = bh * 0.5;
@@ -1795,7 +1829,7 @@
           if (ox < 0 || ox >= w || oy < 0 || oy >= h || ix < 0 || ix >= w || iy < 0 || iy >= h) continue;
           const lM = Math.min(L[my1 * w + mx1], L[my2 * w + mx2]);
           const lI = L[iy * w + ix], lO = L[oy * w + ox];
-          if (lI - lM > 22 && lO - lM > 22) {
+          if (lI - lM > 20 && lO - lM > 20) {
             ringOk++;
             conSum += ((lI + lO) * 0.5 - lM);
             blueSum += Math.max(BminusR[my1 * w + mx1], BminusR[my2 * w + mx2]);
@@ -1898,16 +1932,19 @@
       return { ok: false, bullsFound: bestGrid ? bestGrid.count : pool.length, candidatesFull: candidatesFull };
     }
 
-    // Detect 27mm Sighters Strip on Black-on-White Airrifle.co.za / Badger Official A4 sheets (27mm vs 30mm = 0.90x)
+    // Dual-Cue 4-Way Orientation for Black-on-White A4 Sheets:
+    // Cue 1: Sighter bulls outside the 5x5 grid (widened 0.65..1.03x so perspective foreshortening never drops them)
+    // Cue 2 (100% Crop-Proof Fallback): 25-cell internal printed bull digit corner signature (TL digits 1..25 vs blank TR/BR/BL)!
     let sighterSide = null;
-    if (bestGrid.avgBlue <= 26) {
+    let rotNeededCW = 0;
+    if (bestGrid.avgBlue <= 22) {
       let sLeft = 0, sRight = 0, sTop = 0, sBot = 0;
       for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
-        if (c.diam < bestGrid.avgDiam * 0.72 || c.diam > bestGrid.avgDiam * 0.965) continue;
+        if (c.diam < bestGrid.avgDiam * 0.65 || c.diam > bestGrid.avgDiam * 1.03) continue;
         let inGrid = false;
         for (let g = 0; g < 25; g++) {
-          if (bestGrid.grid[g] && Math.hypot(c.cx - bestGrid.grid[g].cx, c.cy - bestGrid.grid[g].cy) < bestGrid.avgDiam * 0.45) {
+          if (bestGrid.grid[g] && Math.hypot(c.cx - bestGrid.grid[g].cx, c.cy - bestGrid.grid[g].cy) < bestGrid.avgDiam * 0.48) {
             inGrid = true;
             break;
           }
@@ -1915,18 +1952,44 @@
         if (inGrid) continue;
         const rx = c.cx - bestGrid.ax, ry = c.cy - bestGrid.ay;
         const u = (rx * vy - ry * vx) / det, v = (ux * ry - uy * rx) / det;
-        if (u > -1.55 && u < -0.48 && v >= -0.45 && v <= 4.45) sLeft++;
-        else if (u > 4.48 && u < 5.55 && v >= -0.45 && v <= 4.45) sRight++;
-        else if (v > -1.55 && v < -0.48 && u >= -0.45 && u <= 4.45) sTop++;
-        else if (v > 4.48 && v < 5.55 && u >= -0.45 && u <= 4.45) sBot++;
+        if (u > -1.65 && u < -0.42 && v >= -0.55 && v <= 4.55) sLeft++;
+        else if (u > 4.42 && u < 5.65 && v >= -0.55 && v <= 4.55) sRight++;
+        else if (v > -1.65 && v < -0.42 && u >= -0.55 && u <= 4.55) sTop++;
+        else if (v > 4.42 && v < 5.65 && u >= -0.55 && u <= 4.55) sBot++;
       }
       const sMax = Math.max(sLeft, sRight, sTop, sBot);
       const sTot = sLeft + sRight + sTop + sBot;
-      if (sMax >= 2 && (sTot - sMax) === 0) {
-        if (sMax === sLeft) sighterSide = 'LEFT';
-        else if (sMax === sRight) sighterSide = 'RIGHT';
-        else if (sMax === sTop) sighterSide = 'TOP';
-        else if (sMax === sBot) sighterSide = 'BOTTOM';
+      if (sMax >= 1 && (sTot - sMax) === 0) {
+        if (sMax === sLeft) { sighterSide = 'LEFT'; rotNeededCW = 0; }
+        else if (sMax === sBot) { sighterSide = 'BOTTOM'; rotNeededCW = 1; }
+        else if (sMax === sRight) { sighterSide = 'RIGHT'; rotNeededCW = 2; }
+        else if (sMax === sTop) { sighterSide = 'TOP'; rotNeededCW = 3; }
+      } else {
+        const cornerDark = [0, 0, 0, 0]; // 0=TL, 1=TR, 2=BR, 3=BL
+        const cOffs = [[-0.425, -0.415], [0.425, -0.415], [0.425, 0.415], [-0.425, 0.415]];
+        const patchR = Math.max(2, Math.round(bestGrid.avgDiam * 0.085));
+        for (let gi = 0; gi < 25; gi++) {
+          const cell = bestGrid.grid[gi];
+          if (!cell) continue;
+          for (let k = 0; k < 4; k++) {
+            const ou = cOffs[k][0], ov = cOffs[k][1];
+            const px = Math.round(cell.cx + ou * ux + ov * vx);
+            const py = Math.round(cell.cy + ou * uy + ov * vy);
+            let minL = 255;
+            for (let dy = -patchR; dy <= patchR; dy++) {
+              const yy = py + dy;
+              if (yy < 0 || yy >= h) continue;
+              for (let dx = -patchR; dx <= patchR; dx++) {
+                const xx = px + dx;
+                if (xx >= 0 && xx < w && L[yy * w + xx] < minL) minL = L[yy * w + xx];
+              }
+            }
+            cornerDark[k] += Math.max(0, 220 - minL);
+          }
+        }
+        let bestCorner = 0;
+        for (let k = 1; k < 4; k++) if (cornerDark[k] > cornerDark[bestCorner]) bestCorner = k;
+        rotNeededCW = (4 - bestCorner) % 4;
       }
     }
 
@@ -1978,8 +2041,9 @@
       ok: true,
       bullsFound: bestGrid.count,
       sharpness: bestGrid.avgSharp,
-      isBlueCard: bestGrid.avgBlue > 26,
+      isBlueCard: bestGrid.avgBlue > 22,
       sighterSide: sighterSide,
+      rotNeededCW: rotNeededCW,
       pitchRatio: pitchRatio,
       gridBulls: pts,
       cornersFull: cornersFull,
@@ -1987,8 +2051,34 @@
     };
   }
 
-  // 8-DOF True Projective Homography Warp directly from the 4 detected corner bull centers -> exact 1:1 millimeter scoring canvas
-  // Automatically selects Official Club A3 square 55.12mm grid vs Home A4 42.0 x 40.0mm grid!
+  function solveLinearSystem(M, rhs) {
+    const n = rhs.length;
+    const A = [];
+    for (let i = 0; i < n; i++) {
+      const row = new Float64Array(n + 1);
+      for (let j = 0; j < n; j++) row[j] = M[i][j];
+      row[n] = rhs[i];
+      A.push(row);
+    }
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+      const tmp = A[col]; A[col] = A[piv]; A[piv] = tmp;
+      const div = Math.abs(A[col][col]) < 1e-12 ? 1e-12 : A[col][col];
+      for (let j = col; j <= n; j++) A[col][j] /= div;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = A[r][col];
+        for (let j = col; j <= n; j++) A[r][j] -= f * A[col][j];
+      }
+    }
+    const out = new Float64Array(n);
+    for (let i = 0; i < n; i++) out[i] = A[i][n];
+    return out;
+  }
+
+  // 6-DOF Smooth Quadratic 25-Bull Surface Mesh Warp (flattens perspective, paper bow & wide-angle lens distortion!)
+  // Falls back cleanly to 8-DOF 4-corner projective homography if gridBulls are not provided.
   function warpFrom4CornerBulls(sourceCanvas, c4, cardOpts) {
     const detMeta = cardOpts && cardOpts.det;
     const isOff50 = Boolean(cardOpts && cardOpts.official50mCard);
@@ -1996,7 +2086,7 @@
       (cardOpts && cardOpts.isA3Pitch) ||
       (detMeta && detMeta.isBlueCard && detMeta.pitchRatio > (isOff50 ? 1.26 : 1.60))
     );
-    const pxMm = isA3Square ? 7.5 : WARP_PX_PER_MM;
+    const pxMm = isA3Square ? 8.0 : WARP_PX_PER_MM;
     const colPitchMm = isA3Square ? 55.12 : 42.0;
     const rowPitchMm = isA3Square ? 55.12 : 40.0;
     const startXMm = isA3Square ? 27.56 : 19.95;
@@ -2006,31 +2096,44 @@
 
     const dstW = Math.round(outWMm * pxMm);
     const dstH = Math.round(outHMm * pxMm);
-    const dPts = [
-      [startXMm * pxMm, startYMm * pxMm],
-      [(startXMm + 4 * colPitchMm) * pxMm, startYMm * pxMm],
-      [(startXMm + 4 * colPitchMm) * pxMm, (startYMm + 4 * rowPitchMm) * pxMm],
-      [startXMm * pxMm, (startYMm + 4 * rowPitchMm) * pxMm]
-    ];
-    const M = [];
-    for (let i = 0; i < 4; i++) {
-      const x = dPts[i][0], y = dPts[i][1], X = c4[i].x, Y = c4[i].y;
-      M.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
-      M.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
-    }
-    for (let col = 0; col < 8; col++) {
-      let piv = col;
-      for (let r = col + 1; r < 8; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
-      const tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
-      const div = M[col][col] || 1e-12;
-      for (let j = col; j < 9; j++) M[col][j] /= div;
-      for (let r = 0; r < 8; r++) {
-        if (r === col) continue;
-        const f = M[r][col];
-        for (let j = col; j < 9; j++) M[r][j] -= f * M[col][j];
+    const useQuadSurface = Boolean(detMeta && Array.isArray(detMeta.gridBulls) && detMeta.gridBulls.length >= 16);
+
+    let cxCoef = null, cyCoef = null;
+    let h0 = 0, h1 = 0, h2 = 0, h3 = 0, h4 = 0, h5 = 0, h6 = 0, h7 = 0;
+
+    if (useQuadSurface) {
+      const m = 6;
+      const ATA = [];
+      for (let i = 0; i < m; i++) ATA.push(new Float64Array(m));
+      const ATx = new Float64Array(m), ATy = new Float64Array(m);
+      for (let k = 0; k < detMeta.gridBulls.length; k++) {
+        const gb = detMeta.gridBulls[k];
+        const u = gb.c / 4.0, v = gb.r / 4.0;
+        const phi = [1.0, u, v, u * v, u * u, v * v];
+        for (let i = 0; i < m; i++) {
+          ATx[i] += phi[i] * gb.x; ATy[i] += phi[i] * gb.y;
+          for (let j = 0; j < m; j++) ATA[i][j] += phi[i] * phi[j];
+        }
       }
+      cxCoef = solveLinearSystem(ATA, ATx);
+      cyCoef = solveLinearSystem(ATA, ATy);
+    } else {
+      const dPts = [
+        [startXMm * pxMm, startYMm * pxMm],
+        [(startXMm + 4 * colPitchMm) * pxMm, startYMm * pxMm],
+        [(startXMm + 4 * colPitchMm) * pxMm, (startYMm + 4 * rowPitchMm) * pxMm],
+        [startXMm * pxMm, (startYMm + 4 * rowPitchMm) * pxMm]
+      ];
+      const M = [];
+      const rhs = new Float64Array(8);
+      for (let i = 0; i < 4; i++) {
+        const x = dPts[i][0], y = dPts[i][1], X = c4[i].x, Y = c4[i].y;
+        M.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); rhs[i * 2] = X;
+        M.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); rhs[i * 2 + 1] = Y;
+      }
+      const H = solveLinearSystem(M, rhs);
+      h0 = H[0]; h1 = H[1]; h2 = H[2]; h3 = H[3]; h4 = H[4]; h5 = H[5]; h6 = H[6]; h7 = H[7];
     }
-    const h0 = M[0][8], h1 = M[1][8], h2 = M[2][8], h3 = M[3][8], h4 = M[4][8], h5 = M[5][8], h6 = M[6][8], h7 = M[7][8];
 
     const sW = sourceCanvas.width, sH = sourceCanvas.height;
     const srcData = sourceCanvas.getContext('2d').getImageData(0, 0, sW, sH).data;
@@ -2041,13 +2144,24 @@
     const od = outImg.data;
     const n = dstW * dstH;
     const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), L = new Float32Array(n);
+    const invSpanX = 1.0 / (4.0 * colPitchMm), invSpanY = 1.0 / (4.0 * rowPitchMm);
 
     for (let y = 0; y < dstH; y++) {
       const yOff = y * dstW;
+      const v = ((y / pxMm) - startYMm) * invSpanY;
+      const vv = v * v;
       for (let x = 0; x < dstW; x++) {
-        const den = h6 * x + h7 * y + 1.0;
-        const sx = (h0 * x + h1 * y + h2) / den;
-        const sy = (h3 * x + h4 * y + h5) / den;
+        let sx, sy;
+        if (useQuadSurface) {
+          const u = ((x / pxMm) - startXMm) * invSpanX;
+          const uv = u * v, uu = u * u;
+          sx = cxCoef[0] + cxCoef[1] * u + cxCoef[2] * v + cxCoef[3] * uv + cxCoef[4] * uu + cxCoef[5] * vv;
+          sy = cyCoef[0] + cyCoef[1] * u + cyCoef[2] * v + cyCoef[3] * uv + cyCoef[4] * uu + cyCoef[5] * vv;
+        } else {
+          const den = h6 * x + h7 * y + 1.0;
+          sx = (h0 * x + h1 * y + h2) / den;
+          sy = (h3 * x + h4 * y + h5) / den;
+        }
         const x0 = Math.floor(sx), y0 = Math.floor(sy);
         const ii = yOff + x, pOut = ii * 4;
         if (x0 >= 0 && x0 < sW - 1 && y0 >= 0 && y0 < sH - 1) {
@@ -2083,50 +2197,20 @@
     };
   }
 
-  // Multi-Frame Aligned Burst Stacking: warps 2..4 sharpest steady frames onto the 10 px/mm scoring grid and averages RGB/L
-  // Cuts phone camera sensor noise in half and cancels micro-tremor / rolling-shutter jitter!
+  // Single-Sharpest-Frame Peak Selector: selects ONLY the single sharpest steady frame (never averages handheld frames -> zero ghosting!)
   function warpAndStackBurstFrames(burstItems, cardOpts) {
     if (!burstItems || !burstItems.length) return null;
     const sorted = burstItems.slice().sort(function (a, b) { return (b.sharpness || 0) - (a.sharpness || 0); });
-    const peakSharp = sorted[0].sharpness || 1;
-    const chosen = sorted.filter(function (it) { return (it.sharpness || 0) >= peakSharp * 0.86; }).slice(0, 4);
-    const firstOpts = Object.assign({}, cardOpts || {}, { det: chosen[0].det || (cardOpts && cardOpts.det) });
-    const base = warpFrom4CornerBulls(chosen[0].canvas, chosen[0].cornersFull, firstOpts);
-    if (chosen.length === 1) return base;
+    const best = sorted[0];
+    const bestDet = EngineDetectHighRes(best.canvas) || best.det || (cardOpts && cardOpts.det);
+    const firstOpts = Object.assign({}, cardOpts || {}, { det: bestDet });
+    const c4 = (bestDet && bestDet.cornersFull) || best.cornersFull;
+    return warpFrom4CornerBulls(best.canvas, c4, firstOpts);
+  }
 
-    const n = base.width * base.height;
-    const sumR = new Float32Array(base.R);
-    const sumG = new Float32Array(base.G);
-    const sumB = new Float32Array(base.B);
-    let stackedCnt = 1;
-
-    for (let k = 1; k < chosen.length; k++) {
-      const wNext = warpFrom4CornerBulls(chosen[k].canvas, chosen[k].cornersFull, firstOpts);
-      if (wNext.width !== base.width || wNext.height !== base.height) continue;
-      for (let i = 0; i < n; i++) {
-        sumR[i] += wNext.R[i];
-        sumG[i] += wNext.G[i];
-        sumB[i] += wNext.B[i];
-      }
-      stackedCnt++;
-    }
-
-    if (stackedCnt > 1) {
-      const inv = 1.0 / stackedCnt;
-      const octx = base.canvas.getContext('2d');
-      const outImg = octx.createImageData(base.width, base.height);
-      const od = outImg.data;
-      for (let i = 0; i < n; i++) {
-        const r = sumR[i] * inv, g = sumG[i] * inv, b = sumB[i] * inv;
-        base.R[i] = r; base.G[i] = g; base.B[i] = b;
-        base.L[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-        const p = i * 4;
-        od[p] = Math.round(r); od[p + 1] = Math.round(g); od[p + 2] = Math.round(b); od[p + 3] = 255;
-      }
-      octx.putImageData(outImg, 0, 0);
-    }
-    base.stackedCount = stackedCnt;
-    return base;
+  function EngineDetectHighRes(cv) {
+    const d = detect25ScoringBulls(cv, 680);
+    return (d && d.ok) ? d : null;
   }
 
   // Natural Full-Camera / Gallery View with Live Green 25-Bull Lock Rings + Smooth Focus-Lock Progress Bar
