@@ -1081,7 +1081,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./crest-data.js"></script>
-  <script src="./target-engine.js?v=6"></script>
+  <script src="./target-engine.js?v=7"></script>
   <script>
     (function () {
       'use strict';
@@ -1125,6 +1125,11 @@
       let liveTorchOn = false;
       let liveAutoSnapOn = true;
       let liveLockHoldMs = 0;
+      let liveLockProgress = 0;
+      let liveSnapInFlight = false;
+      let liveImageCapture = null;
+      let liveBurstStack = [];
+      let pendingBurstStack = null;
       let bestBurstCanvas = null;
       let bestBurstQuality = -1e9;
       let autoGridDet = null;
@@ -1518,11 +1523,12 @@
         Engine.drawFixedFrameStage(quadCtx, quadCanvas.width, quadCanvas.height, sourceImgCanvas, viewState, frameRect, scanMode, null);
       }
 
-      function setSourceCanvas(cv, autoScoreNow) {
+      function setSourceCanvas(cv, autoScoreNow, burstStackOpt) {
         stopLiveCamera();
         sourceImgCanvas = cv;
+        pendingBurstStack = Array.isArray(burstStackOpt) && burstStackOpt.length > 1 ? burstStackOpt : null;
         if (scanMode !== 'GROUPING') {
-          const det = Engine.detect25ScoringBulls(cv, 560);
+          const det = Engine.detect25ScoringBulls(cv, 680);
           if (det && det.ok) {
             autoGridDet = det;
             document.getElementById('stageTransformBar').style.display = 'none';
@@ -1532,6 +1538,7 @@
             return;
           }
         }
+        pendingBurstStack = null;
         autoGridDet = null;
         document.getElementById('stageTransformBar').style.display = 'grid';
         document.getElementById('btnAutoCorners').textContent = 'Auto-Lock 25 Bulls';
@@ -1591,27 +1598,90 @@
           liveCamStream.getTracks().forEach(function (t) { try { t.stop(); } catch (_e) {} });
           liveCamStream = null;
         }
+        liveImageCapture = null;
+        liveSnapInFlight = false;
         liveTorchOn = false;
         liveCoachState = null;
         livePrevLums = null;
         livePrevCorners4 = null;
         liveLockHoldMs = 0;
+        liveLockProgress = 0;
+        liveBurstStack = [];
         bestBurstCanvas = null;
         bestBurstQuality = -1e9;
         document.getElementById('liveCamBar').className = 'coach-banner';
         document.getElementById('stageTransformBar').style.display = (autoGridDet && autoGridDet.ok) ? 'none' : 'grid';
       }
 
-      function finalizeLiveCapture(capturedCanvas, wasAutoSnap) {
+      async function tryUpgradeToHardwareStill(fallbackCanvas, fallbackStack) {
+        if (!liveImageCapture || scanMode === 'GROUPING') {
+          return { canvas: fallbackCanvas, stack: fallbackStack };
+        }
+        const vw = fallbackCanvas ? fallbackCanvas.width : 0;
+        const vh = fallbackCanvas ? fallbackCanvas.height : 0;
+        // If browser already streams native 4K (>= 2500px), multi-frame 4K burst stack is instant & noise-reduced!
+        if (Math.max(vw, vh) >= 2500) {
+          return { canvas: fallbackCanvas, stack: fallbackStack };
+        }
+        try {
+          const photoPromise = liveImageCapture.takePhoto({ fillLightMode: liveTorchOn ? 'flash' : 'off' });
+          const timeoutPromise = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 950); });
+          const blob = await Promise.race([photoPromise, timeoutPromise]);
+          if (blob && typeof createImageBitmap === 'function') {
+            const bmp = await createImageBitmap(blob);
+            const maxD = 3400;
+            let pw = bmp.width, ph = bmp.height;
+            if (Math.max(pw, ph) > maxD) { const sc = maxD / Math.max(pw, ph); pw = Math.round(pw * sc); ph = Math.round(ph * sc); }
+            const hiCv = document.createElement('canvas');
+            hiCv.width = pw; hiCv.height = ph;
+            hiCv.getContext('2d').drawImage(bmp, 0, 0, pw, ph);
+            if (bmp.close) bmp.close();
+            const checkDet = Engine.detect25ScoringBulls(hiCv, 620);
+            if (checkDet && checkDet.ok && checkDet.bullsFound >= 21) {
+              return { canvas: hiCv, stack: null };
+            }
+          }
+        } catch (_e) {}
+        return { canvas: fallbackCanvas, stack: fallbackStack };
+      }
+
+      function finalizeLiveCapture(capturedCanvas, wasAutoSnap, burstStackOpt) {
         if (wasAutoSnap && navigator.vibrate) {
           try { navigator.vibrate(45); } catch (_e) {}
         }
         stopLiveCamera();
         userLoadedCustomPhoto = true;
-        const oriented = scanMode === 'GROUPING' ? capturedCanvas : Engine.autoOrientOfficialCardCanvas(capturedCanvas);
-        setSourceCanvas(oriented, true);
+        if (scanMode === 'GROUPING') {
+          setSourceCanvas(capturedCanvas, true, null);
+        } else {
+          const oriented = Engine.autoOrientOfficialCardCanvas(capturedCanvas);
+          const wasRotated = oriented !== capturedCanvas;
+          setSourceCanvas(oriented, true, wasRotated ? null : burstStackOpt);
+        }
         if (wasAutoSnap) {
-          showToast('Auto-snapped & scored all 25 bulls! (Tap Rotate 90° if Bull 1 was not Top-Left.)', false);
+          showToast('HD Focus-Locked & scored all 25 bulls! (Tap Rotate 90° if Bull 1 was not Top-Left.)', false);
+        }
+      }
+
+      function pushSharpBurstFrame(vw, vh, det) {
+        const snap = document.createElement('canvas');
+        snap.width = vw; snap.height = vh;
+        snap.getContext('2d').drawImage(liveVideo, 0, 0, vw, vh);
+        const item = { canvas: snap, cornersFull: det.cornersFull, sharpness: det.sharpness || 0, det: det };
+        if (liveBurstStack.length < 4) {
+          liveBurstStack.push(item);
+        } else {
+          let minIdx = 0;
+          for (let i = 1; i < liveBurstStack.length; i++) {
+            if (liveBurstStack[i].sharpness < liveBurstStack[minIdx].sharpness) minIdx = i;
+          }
+          if (item.sharpness >= liveBurstStack[minIdx].sharpness) {
+            liveBurstStack[minIdx] = item;
+          }
+        }
+        if (!bestBurstCanvas || item.sharpness >= bestBurstQuality) {
+          bestBurstCanvas = snap;
+          bestBurstQuality = item.sharpness;
         }
       }
 
@@ -1620,57 +1690,84 @@
         const vw = liveVideo.videoWidth || 0, vh = liveVideo.videoHeight || 0;
         if (vw > 20 && vh > 20) {
           if (scanMode !== 'GROUPING') {
-            if (nowMs - liveLastAnalyzeMs > 95) {
+            if (!liveSnapInFlight && nowMs - liveLastAnalyzeMs > 95) {
+              const dt = liveLastAnalyzeMs > 0 ? Math.min(200, nowMs - liveLastAnalyzeMs) : 95;
               liveLastAnalyzeMs = nowMs;
-              const det = Engine.detect25ScoringBulls(liveVideo, 420);
+              const det = Engine.detect25ScoringBulls(liveVideo, 480);
               liveCoachState = det;
               const bar = document.getElementById('liveCamBar');
               if (det && det.ok && det.bullsFound >= 22) {
-                bar.className = 'coach-banner is-active is-locked';
                 const c4 = det.cornersFull;
-                const span = Math.max(40, Math.hypot(c4[1].x - c4[0].x, c4[1].y - c4[0].y));
-                let maxShift = 9999;
-                if (livePrevCorners4) {
-                  maxShift = 0;
-                  for (let i = 0; i < 4; i++) {
-                    const sh = Math.hypot(c4[i].x - livePrevCorners4[i].x, c4[i].y - livePrevCorners4[i].y);
-                    if (sh > maxShift) maxShift = sh;
+                const spanW = Math.hypot(c4[1].x - c4[0].x, c4[1].y - c4[0].y);
+                const spanH = Math.hypot(c4[3].x - c4[0].x, c4[3].y - c4[0].y);
+                const span = Math.max(40, spanW, spanH);
+                const fillRatio = span / Math.max(1, Math.min(vw, vh));
+
+                if (fillRatio < 0.36) {
+                  liveLockHoldMs = 0;
+                  liveLockProgress = 0;
+                  liveBurstStack = [];
+                  bar.className = 'coach-banner is-active';
+                  document.getElementById('liveCamCoachMsg').textContent =
+                    'Move phone slightly closer so the 25 bulls fill more of the screen';
+                } else {
+                  bar.className = 'coach-banner is-active is-locked';
+                  let maxShift = 9999;
+                  if (livePrevCorners4) {
+                    maxShift = 0;
+                    for (let i = 0; i < 4; i++) {
+                      const sh = Math.hypot(c4[i].x - livePrevCorners4[i].x, c4[i].y - livePrevCorners4[i].y);
+                      if (sh > maxShift) maxShift = sh;
+                    }
                   }
+                  livePrevCorners4 = c4;
+
+                  if (maxShift <= span * 0.018) {
+                    liveLockHoldMs += dt;
+                    pushSharpBurstFrame(vw, vh, det);
+                  } else {
+                    liveLockHoldMs = Math.max(0, liveLockHoldMs - dt * 0.6);
+                    if (!bestBurstCanvas) pushSharpBurstFrame(vw, vh, det);
+                  }
+                  liveLockProgress = Math.min(1, liveLockHoldMs / 820);
+
+                  if (liveAutoSnapOn && liveLockHoldMs >= 820 && bestBurstCanvas) {
+                    liveSnapInFlight = true;
+                    document.getElementById('liveCamCoachMsg').textContent = 'HD Focus Peaked — Capturing High-Res Target...';
+                    const fbCanvas = bestBurstCanvas;
+                    const fbStack = liveBurstStack.slice();
+                    tryUpgradeToHardwareStill(fbCanvas, fbStack).then(function (out) {
+                      finalizeLiveCapture(out.canvas, true, out.stack);
+                    });
+                    return;
+                  }
+                  document.getElementById('liveCamCoachMsg').textContent =
+                    liveAutoSnapOn
+                      ? ('Hold steady (' + Math.round(liveLockProgress * 100) + '% HD Focus Lock — ' + det.bullsFound + '/25 bulls)')
+                      : (det.bullsFound + '/25 Scoring Bulls Locked — Tap Snap Manually!');
                 }
-                livePrevCorners4 = c4;
-                if (!bestBurstCanvas || (det.sharpness || 0) >= bestBurstQuality) {
-                  if (!bestBurstCanvas) bestBurstCanvas = document.createElement('canvas');
-                  bestBurstCanvas.width = vw;
-                  bestBurstCanvas.height = vh;
-                  bestBurstCanvas.getContext('2d').drawImage(liveVideo, 0, 0, vw, vh);
-                  bestBurstQuality = det.sharpness || 0;
-                }
-                if (liveAutoSnapOn && maxShift <= span * 0.075 && bestBurstCanvas) {
-                  document.getElementById('liveCamCoachMsg').textContent = det.bullsFound + '/25 Scoring Bulls Locked — Snapping!';
-                  const chosen = bestBurstCanvas;
-                  bestBurstCanvas = null;
-                  finalizeLiveCapture(chosen, true);
-                  return;
-                }
-                document.getElementById('liveCamCoachMsg').textContent =
-                  liveAutoSnapOn
-                    ? (det.bullsFound + '/25 Scoring Bulls Locked — Auto-Snapping...')
-                    : (det.bullsFound + '/25 Scoring Bulls Locked — Tap Snap Manually!');
               } else {
                 livePrevCorners4 = null;
+                liveLockHoldMs = 0;
+                liveLockProgress = 0;
+                liveBurstStack = [];
                 bestBurstCanvas = null;
                 bestBurstQuality = -1e9;
                 bar.className = 'coach-banner is-active';
                 const cnt = det ? (det.bullsFound || 0) : 0;
                 document.getElementById('liveCamCoachMsg').textContent =
-                  'Point camera at the 25 scoring bulls (' + cnt + '/25 bulls in view — any distance)';
+                  'Point camera at the 25 scoring bulls (' + cnt + '/25 bulls in view)';
               }
             }
-            const lockedOk = Boolean(liveCoachState && liveCoachState.ok && liveCoachState.bullsFound >= 22);
-            const overlayMsg = lockedOk
-              ? (liveCoachState.bullsFound + '/25 BULLS LOCKED — SNAPPING!')
-              : ('POINT AT THE 25 SCORING BULLS (' + ((liveCoachState && liveCoachState.bullsFound) || 0) + '/25)');
-            Engine.drawAutoBullOverlay(quadCtx, quadCanvas, liveVideo, liveCoachState, overlayMsg, lockedOk);
+            const lockedOk = Boolean(liveCoachState && liveCoachState.ok && liveCoachState.bullsFound >= 22 && liveLockProgress > 0);
+            const overlayMsg = liveSnapInFlight
+              ? 'CAPTURING FULL-RES PHOTO...'
+              : (lockedOk
+                  ? ('HD FOCUS LOCK ' + Math.round(liveLockProgress * 100) + '% — HOLD STEADY')
+                  : ((liveCoachState && liveCoachState.ok)
+                      ? 'MOVE PHONE SLIGHTLY CLOSER TO TARGET'
+                      : ('POINT AT THE 25 SCORING BULLS (' + ((liveCoachState && liveCoachState.bullsFound) || 0) + '/25)')));
+            Engine.drawAutoBullOverlay(quadCtx, quadCanvas, liveVideo, liveCoachState, overlayMsg, lockedOk, liveLockProgress);
             liveCamRaf = requestAnimationFrame(renderLiveCamLoop);
             return;
           }
@@ -1722,13 +1819,18 @@
           stopLiveCamera();
           updateStageGeometry();
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
             audio: false
           });
           const trk = stream.getVideoTracks()[0];
           if (trk && trk.applyConstraints) {
-            trk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+            trk.applyConstraints({
+              advanced: [{ focusMode: 'continuous', exposureMode: 'continuous', whiteBalanceMode: 'continuous' }]
+            }).catch(function () {});
           }
+          try {
+            if (typeof ImageCapture !== 'undefined' && trk) liveImageCapture = new ImageCapture(trk);
+          } catch (_icErr) { liveImageCapture = null; }
           liveCamStream = stream;
           liveVideo.srcObject = stream;
           await liveVideo.play();
@@ -1773,12 +1875,15 @@
       });
 
       document.getElementById('btnCaptureLiveFrame').addEventListener('click', function () {
-        if (!liveCamStream || !liveVideo.videoWidth) return;
+        if (!liveCamStream || !liveVideo.videoWidth || liveSnapInFlight) return;
+        liveSnapInFlight = true;
         const vw = liveVideo.videoWidth, vh = liveVideo.videoHeight;
         const snap = document.createElement('canvas');
         snap.width = vw; snap.height = vh;
         snap.getContext('2d').drawImage(liveVideo, 0, 0, vw, vh);
-        finalizeLiveCapture(snap, false);
+        tryUpgradeToHardwareStill(snap, liveBurstStack.slice()).then(function (out) {
+          finalizeLiveCapture(out.canvas, false, out.stack);
+        });
       });
 
       function recalcGroupingMetrics() {
@@ -1950,7 +2055,7 @@
         document.getElementById('scGaugeVal').textContent = (is50 ? '50m' : '25m') + ' · ' + pTag;
         if (scoredBulls.length === 25) {
           scoredBulls.forEach(function (b) {
-            const sc = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, pRad, b.visible10Spokes);
+            const sc = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, pRad, b.visible10Spokes, b.centerWhiteFrac);
             b.score = sc.score; b.isX = sc.isX;
           });
         }
@@ -2032,7 +2137,9 @@
         const isOff50 = scanMode === 'BR50_OFF';
         const pRad = currentPlugRadius();
         const ext = (preferAutoGrid !== false && autoGridDet && autoGridDet.ok)
-          ? Engine.warpFrom4CornerBulls(sourceImgCanvas, autoGridDet.cornersFull, { official50mCard: isOff50, det: autoGridDet })
+          ? ((pendingBurstStack && pendingBurstStack.length > 1)
+              ? Engine.warpAndStackBurstFrames(pendingBurstStack, { official50mCard: isOff50, det: autoGridDet })
+              : Engine.warpFrom4CornerBulls(sourceImgCanvas, autoGridDet.cornersFull, { official50mCard: isOff50, det: autoGridDet }))
           : Engine.extractFixedFrameRegion(sourceImgCanvas, viewState, frameRect, Engine.ORIG_BR_W_MM, Engine.ORIG_BR_H_MM);
         const res = Engine.scoreBenchrestExtracted(ext, is50, pRad, { official50mCard: isOff50 });
         warpedCanvas = res.canvas;
@@ -2051,7 +2158,7 @@
         img.onload = function () {
           URL.revokeObjectURL(objUrl);
           userLoadedCustomPhoto = true;
-          const maxDim = 2200;
+          const maxDim = 3400;
           let w = img.width, h = img.height;
           if (Math.max(w, h) > maxDim) { const sc = maxDim / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
           let cv = document.createElement('canvas');
@@ -2131,7 +2238,7 @@
         b.hitY = (b.cyPx - hw) + p.y / sc;
         b.hasShot = true;
         const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
-        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, true, is50, currentPlugRadius(), b.visible10Spokes);
+        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, true, is50, currentPlugRadius(), b.visible10Spokes, b.centerWhiteFrac);
         b.score = res.score; b.isX = res.isX;
         renderBullMatrixAndTotals(); renderLoupe();
       }
