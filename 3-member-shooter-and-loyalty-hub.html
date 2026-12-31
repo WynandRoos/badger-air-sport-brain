@@ -1047,7 +1047,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./pwa/crest-data.js"></script>
-  <script src="./pwa/target-engine.js?v=7"></script>
+  <script src="./pwa/target-engine.js?v=8"></script>
   <script>
     (function () {
       'use strict';
@@ -2461,6 +2461,8 @@
       let labGrpBulls = null;
       let labSelectedGrpId = 'TL';
       let labDraggingGrpHandle = null;
+      let labLoupeCloseup = false;
+      let labLoupePanDrag = null;
       let labGrpDist = '50';
       let labGrpCal = '5.5';
 
@@ -2637,17 +2639,26 @@
                   '<strong style="font-size:0.84rem;color:var(--chalk-white);" id="labLoupeTitle">' + (isGrp ? 'Grouping Bull Inspector' : 'Bull #1 Inspector (.22 Plug)') + '</strong>' +
                   (isGrp
                     ? '<div style="display:flex;gap:6px;">' +
-                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabGrpOk5" style="min-height:32px;padding:3px 9px;">Confirm 5 Shots</button>' +
-                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabGrpDq" style="min-height:32px;padding:3px 9px;">Disqualify (&lt;5)</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabGrpOk5" style="min-height:36px;padding:4px 10px;">Confirm 5 Shots</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabGrpDq" style="min-height:36px;padding:4px 10px;">Disqualify (&lt;5)</button>' +
                       '</div>'
-                    : '<button type="button" class="btn btn-secondary btn-sm" id="btnLabMarkMiss" style="min-height:34px;padding:4px 10px;">Mark 0 / Miss</button>') +
+                    : '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabLoupeZoom" style="min-height:36px;padding:4px 10px;">' + (labLoupeCloseup ? 'Full Bull' : '2x Zoom') + '</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btnLabMarkMiss" style="min-height:36px;padding:4px 10px;">Mark 0 / Miss</button>' +
+                      '</div>') +
                 '</div>' +
                 '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">' +
-                  '<canvas id="labLoupeCanvas" width="176" height="176" style="border:1px solid var(--hairline-slate);border-radius:8px;cursor:crosshair;background:#0e1014;"></canvas>' +
-                  '<div style="flex:1;min-width:150px;font-size:0.78rem;color:var(--engraved-slate);">' +
+                  '<canvas id="labLoupeCanvas" width="420" height="420" style="width:210px;height:210px;border:1px solid var(--hairline-slate);border-radius:10px;cursor:grab;touch-action:none;background:#0e1014;"></canvas>' +
+                  '<div style="flex:1;min-width:155px;font-size:0.78rem;color:var(--engraved-slate);">' +
                     (isGrp
                       ? 'Tap or drag inside the zoomed bull to fine-tune the orange/emerald <strong>outer-span calipers</strong>.'
-                      : ('Tap any bull below to inspect, or tap inside the zoomed bull to move the <code>.22</code> plug' + (is50 ? ' (cyan dashed circle = 50m 10-ring).' : '.'))) +
+                      : ('<div>The orange <code>.22</code> plug stays <strong>fixed in the center</strong> &mdash; drag anywhere on the zoomed bull (or tap Nudge) to slide the target underneath it' + (is50 ? ' (cyan = 50m 10-ring).' : '.') + '</div>' +
+                         '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;" id="labLoupeNudges">' +
+                           '<button type="button" class="btn btn-secondary btn-sm" data-lnudge="-1,0" style="min-height:38px;padding:4px 9px;">Left</button>' +
+                           '<button type="button" class="btn btn-secondary btn-sm" data-lnudge="0,-1" style="min-height:38px;padding:4px 9px;">Up</button>' +
+                           '<button type="button" class="btn btn-secondary btn-sm" data-lnudge="0,1" style="min-height:38px;padding:4px 9px;">Down</button>' +
+                           '<button type="button" class="btn btn-secondary btn-sm" data-lnudge="1,0" style="min-height:38px;padding:4px 9px;">Right</button>' +
+                         '</div>')) +
                   '</div>' +
                 '</div>' +
                 '<div class="bull-matrix-25" id="labBullMatrix" style="' + (isGrp ? 'grid-template-columns:repeat(2,minmax(0,1fr));' : '') + '"></div>' +
@@ -3221,19 +3232,30 @@
 
           if (labWarpedCanvas && labScoredBulls[labSelectedBullIdx]) {
             const b = labScoredBulls[labSelectedBullIdx];
-            const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2), mid = lc.width / 2;
+            const hw = (labLoupeCloseup ? 9.5 : 17.5) * b.pxPerMm, sc = lc.width / (hw * 2), mid = lc.width / 2;
             const is50 = labScanMode === 'BR50' || labScanMode === 'BR50_OFF';
-            lctx.drawImage(labWarpedCanvas, b.cxPx - hw, b.cyPx - hw, hw * 2, hw * 2, 0, 0, lc.width, lc.height);
-            lctx.save(); lctx.setLineDash([4, 3]); lctx.strokeStyle = 'rgba(56,189,248,0.85)'; lctx.lineWidth = 1.4;
-            lctx.beginPath(); lctx.arc(mid, mid, (is50 ? 3.175 : 1.0) * b.pxPerMm * sc, 0, Math.PI * 2); lctx.stroke(); lctx.restore();
-            lctx.strokeStyle = 'rgba(56,189,248,0.75)'; lctx.lineWidth = 1.2;
-            lctx.beginPath(); lctx.moveTo(mid - 8, mid); lctx.lineTo(mid + 8, mid); lctx.moveTo(mid, mid - 8); lctx.lineTo(mid, mid + 8); lctx.stroke();
+            const vCx = b.hasShot ? b.hitX : b.cxPx, vCy = b.hasShot ? b.hitY : b.cyPx;
+            lctx.fillStyle = '#ffffff'; lctx.fillRect(0, 0, lc.width, lc.height);
+            lctx.drawImage(labWarpedCanvas, vCx - hw, vCy - hw, hw * 2, hw * 2, 0, 0, lc.width, lc.height);
+            const bSx = mid + (b.cxPx - vCx) * sc, bSy = mid + (b.cyPx - vCy) * sc;
+            lctx.save(); lctx.setLineDash([5, 4]); lctx.strokeStyle = 'rgba(56,189,248,0.88)'; lctx.lineWidth = 1.8;
+            lctx.beginPath(); lctx.arc(bSx, bSy, (is50 ? 3.175 : 1.0) * b.pxPerMm * sc, 0, Math.PI * 2); lctx.stroke(); lctx.restore();
+            lctx.strokeStyle = 'rgba(56,189,248,0.80)'; lctx.lineWidth = 1.4;
+            lctx.beginPath(); lctx.moveTo(bSx - 10, bSy); lctx.lineTo(bSx + 10, bSy); lctx.moveTo(bSx, bSy - 10); lctx.lineTo(bSx, bSy + 10); lctx.stroke();
+            const pr = labPlugRadius * b.pxPerMm * sc;
+            lctx.save();
             if (b.hasShot) {
-              const px = (b.hitX - (b.cxPx - hw)) * sc, py = (b.hitY - (b.cyPx - hw)) * sc;
-              const pr = labPlugRadius * b.pxPerMm * sc;
-              lctx.fillStyle = 'rgba(240,125,38,0.28)'; lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 2.2;
-              lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
+              lctx.fillStyle = 'rgba(240,125,38,0.24)'; lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 2.8;
+              lctx.beginPath(); lctx.arc(mid, mid, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
+            } else {
+              lctx.setLineDash([6, 5]); lctx.strokeStyle = 'rgba(240,125,38,0.72)'; lctx.lineWidth = 2.2;
+              lctx.beginPath(); lctx.arc(mid, mid, pr, 0, Math.PI * 2); lctx.stroke();
             }
+            lctx.setLineDash([]); lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 1.4;
+            lctx.beginPath();
+            lctx.moveTo(mid - 12, mid); lctx.lineTo(mid - 5, mid); lctx.moveTo(mid + 5, mid); lctx.lineTo(mid + 12, mid);
+            lctx.moveTo(mid, mid - 12); lctx.lineTo(mid, mid - 5); lctx.moveTo(mid, mid + 5); lctx.lineTo(mid, mid + 12);
+            lctx.stroke(); lctx.restore();
             document.getElementById('labLoupeTitle').textContent = 'Bull #' + b.bull + ' (' + (is50 ? '50m' : '25m') + ') — ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
           }
           notifyHeight();
@@ -3381,6 +3403,13 @@
           }
         });
 
+        function applyLabBullAdj(b) {
+          const is50 = labScanMode === 'BR50' || labScanMode === 'BR50_OFF';
+          const res = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, labPlugRadius, b.visible10Spokes, b.centerWhiteFrac);
+          b.score = res.score; b.isX = res.isX;
+          renderLabResults();
+        }
+
         function handleLabLoupePt(e, isStart) {
           const lc = document.getElementById('labLoupeCanvas');
           const p = canvasPt(lc, e);
@@ -3394,20 +3423,50 @@
             if (labDraggingGrpHandle) { sel[labDraggingGrpHandle] = { x: gx, y: gy }; recalcLabGrp(); renderLabResults(); }
             return;
           }
-          if (!isStart || !labWarpedCanvas || !labScoredBulls[labSelectedBullIdx]) return;
+          if (!labWarpedCanvas || !labScoredBulls[labSelectedBullIdx]) return;
           const b = labScoredBulls[labSelectedBullIdx];
-          const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2);
-          b.hitX = (b.cxPx - hw) + p.x / sc; b.hitY = (b.cyPx - hw) + p.y / sc; b.hasShot = true;
-          const is50 = labScanMode === 'BR50' || labScanMode === 'BR50_OFF';
-          const res = TEngine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, true, is50, labPlugRadius, b.visible10Spokes, b.centerWhiteFrac);
-          b.score = res.score; b.isX = res.isX;
-          renderLabResults();
+          if (isStart) { labLoupePanDrag = { lastX: p.x, lastY: p.y }; return; }
+          if (!labLoupePanDrag) return;
+          const dx = p.x - labLoupePanDrag.lastX, dy = p.y - labLoupePanDrag.lastY;
+          labLoupePanDrag.lastX = p.x; labLoupePanDrag.lastY = p.y;
+          if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) return;
+          if (!b.hasShot) { b.hitX = b.cxPx; b.hitY = b.cyPx; b.hasShot = true; }
+          const hw = (labLoupeCloseup ? 9.5 : 17.5) * b.pxPerMm, sc = lc.width / (hw * 2);
+          const gear = labLoupeCloseup ? 0.55 : 0.72, maxSpan = 21.0 * b.pxPerMm;
+          b.hitX = Math.max(b.cxPx - maxSpan, Math.min(b.cxPx + maxSpan, b.hitX - (dx / sc) * gear));
+          b.hitY = Math.max(b.cyPx - maxSpan, Math.min(b.cyPx + maxSpan, b.hitY - (dy / sc) * gear));
+          applyLabBullAdj(b);
         }
         document.getElementById('labLoupeCanvas').addEventListener('mousedown', function (e) { handleLabLoupePt(e, true); });
-        document.getElementById('labLoupeCanvas').addEventListener('mousemove', function (e) { if (labDraggingGrpHandle) handleLabLoupePt(e, false); });
-        window.addEventListener('mouseup', function () { labDraggingGrpHandle = null; });
+        document.getElementById('labLoupeCanvas').addEventListener('mousemove', function (e) { if (labDraggingGrpHandle || labLoupePanDrag) handleLabLoupePt(e, false); });
+        window.addEventListener('mouseup', function () { labDraggingGrpHandle = null; labLoupePanDrag = null; });
         document.getElementById('labLoupeCanvas').addEventListener('touchstart', function (e) { e.preventDefault(); handleLabLoupePt(e, true); }, { passive: false });
-        document.getElementById('labLoupeCanvas').addEventListener('touchmove', function (e) { if (labDraggingGrpHandle) { e.preventDefault(); handleLabLoupePt(e, false); } }, { passive: false });
+        document.getElementById('labLoupeCanvas').addEventListener('touchmove', function (e) { if (labDraggingGrpHandle || labLoupePanDrag) { e.preventDefault(); handleLabLoupePt(e, false); } }, { passive: false });
+        document.getElementById('labLoupeCanvas').addEventListener('touchend', function () { labDraggingGrpHandle = null; labLoupePanDrag = null; });
+
+        const nudgeWrap = document.getElementById('labLoupeNudges');
+        if (nudgeWrap) {
+          nudgeWrap.addEventListener('click', function (e) {
+            const nb = e.target.closest('[data-lnudge]');
+            if (!nb || !labScoredBulls[labSelectedBullIdx]) return;
+            const pts = nb.getAttribute('data-lnudge').split(',');
+            const sx = Number(pts[0]) || 0, sy = Number(pts[1]) || 0;
+            const b = labScoredBulls[labSelectedBullIdx];
+            if (!b.hasShot) { b.hitX = b.cxPx; b.hitY = b.cyPx; b.hasShot = true; }
+            const stepMm = labLoupeCloseup ? 0.08 : 0.14, maxSpan = 21.0 * b.pxPerMm;
+            b.hitX = Math.max(b.cxPx - maxSpan, Math.min(b.cxPx + maxSpan, b.hitX - sx * stepMm * b.pxPerMm));
+            b.hitY = Math.max(b.cyPx - maxSpan, Math.min(b.cyPx + maxSpan, b.hitY - sy * stepMm * b.pxPerMm));
+            applyLabBullAdj(b);
+          });
+        }
+        const btnLz = document.getElementById('btnLabLoupeZoom');
+        if (btnLz) {
+          btnLz.addEventListener('click', function () {
+            labLoupeCloseup = !labLoupeCloseup;
+            btnLz.textContent = labLoupeCloseup ? 'Full Bull' : '2x Zoom';
+            renderLabResults();
+          });
+        }
 
         const btnMiss = document.getElementById('btnLabMarkMiss');
         if (btnMiss) btnMiss.addEventListener('click', function () {

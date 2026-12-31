@@ -386,13 +386,23 @@
     }
 
     #loupeCanvas {
-      width: 150px;
-      height: 150px;
-      border-radius: 8px;
+      width: 192px;
+      height: 192px;
+      border-radius: 10px;
       border: 1px solid var(--hairline-slate);
       flex-shrink: 0;
-      cursor: crosshair;
-      touch-action: manipulation;
+      cursor: grab;
+      touch-action: none;
+    }
+    #loupeCanvas:active { cursor: grabbing; }
+    #brLoupeNudges {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    #brLoupeNudges .btn-sm {
+      padding: 6px 6px;
     }
 
     /* KPI Strip */
@@ -576,7 +586,9 @@
     @media (max-width: 520px) {
       .app-card { padding: 13px; border-radius: 12px; }
       .field-row { grid-template-columns: 1fr; }
-      .loupe-wrap { flex-direction: column; align-items: flex-start; }
+      .loupe-wrap { flex-direction: column; align-items: stretch; }
+      #loupeCanvas { width: 228px; height: 228px; align-self: center; }
+      .loupe-wrap .btn-sm { min-height: 44px; }
     }
 
     .install-steps-grid {
@@ -869,15 +881,22 @@
             <div id="grpShortWarn" style="display:none;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.45);color:var(--caution-gold);border-radius:8px;padding:9px 11px;font-size:0.79rem;font-weight:700;margin-bottom:10px;"></div>
 
             <div class="loupe-wrap">
-              <canvas id="loupeCanvas" width="220" height="220" title="Tap inside zoomed bull to fine-tune plug or caliper"></canvas>
+              <canvas id="loupeCanvas" width="440" height="440" title="Drag anywhere to slide the target bull underneath the fixed .22 plug"></canvas>
               <div style="flex:1 1 auto;">
                 <strong id="loupeTitle" style="font-size:0.92rem;color:var(--chalk-white);">Select any bull below to inspect</strong>
                 <p id="loupeHelp" style="margin:4px 0 8px;font-size:0.79rem;color:var(--engraved-slate);">
-                  Tap anywhere inside the zoomed bull image on the left to move the orange <strong>.22 (5.50mm)</strong> plug ring, or mark an unshot bull as Miss (0).
+                  The orange <strong>.22 (5.50mm)</strong> plug stays fixed in the center &mdash; drag anywhere on the zoomed bull (or tap Nudge) to slide the target underneath it.
                 </p>
+                <div id="brLoupeNudges">
+                  <button type="button" class="btn btn-sm" data-nudge="-1,0" title="Slide target left">Left</button>
+                  <button type="button" class="btn btn-sm" data-nudge="0,-1" title="Slide target up">Up</button>
+                  <button type="button" class="btn btn-sm" data-nudge="0,1" title="Slide target down">Down</button>
+                  <button type="button" class="btn btn-sm" data-nudge="1,0" title="Slide target right">Right</button>
+                </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;" id="brLoupeActions">
-                  <button type="button" class="btn btn-sm" id="btnMarkMiss">Mark Bull = 0 (Miss)</button>
-                  <button type="button" class="btn btn-sm" id="btnJumpToSave1">Attach to Rifle &amp; Save &rarr;</button>
+                  <button type="button" class="btn btn-sm" id="btnLoupeZoom">2x Ring Zoom</button>
+                  <button type="button" class="btn btn-sm" id="btnMarkMiss">0 / Miss</button>
+                  <button type="button" class="btn btn-sm" id="btnJumpToSave1">Attach &amp; Save &rarr;</button>
                 </div>
                 <div style="display:none;flex-wrap:wrap;gap:6px;" id="grpLoupeActions">
                   <button type="button" class="btn btn-sm" id="btnGrpConfirm5">Confirm Valid 5 Shots</button>
@@ -1081,7 +1100,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./crest-data.js"></script>
-  <script src="./target-engine.js?v=7"></script>
+  <script src="./target-engine.js?v=8"></script>
   <script>
     (function () {
       'use strict';
@@ -1143,6 +1162,8 @@
       let grpBulls = null; // { TL, TR, BL, BR }
       let selectedGrpBullId = 'TL';
       let draggingGrpHandle = null;
+      let loupeCloseup = false;
+      let loupePanDrag = null;
 
       // Chrony State
       let currentChrony = null;
@@ -2019,31 +2040,61 @@
         if (!warpedCanvas || !scoredBulls[selectedBullIdx]) return;
 
         const b = scoredBulls[selectedBullIdx];
-        const halfWin = 21.0 * b.pxPerMm;
-        lctx.drawImage(warpedCanvas, b.cxPx - halfWin, b.cyPx - halfWin, halfWin * 2, halfWin * 2, 0, 0, lc.width, lc.height);
+        const halfWinMm = loupeCloseup ? 9.5 : 17.5;
+        const halfWin = halfWinMm * b.pxPerMm;
+        const viewCx = b.hasShot ? b.hitX : b.cxPx;
+        const viewCy = b.hasShot ? b.hitY : b.cyPx;
+
+        lctx.fillStyle = '#ffffff';
+        lctx.fillRect(0, 0, lc.width, lc.height);
+        lctx.drawImage(warpedCanvas, viewCx - halfWin, viewCy - halfWin, halfWin * 2, halfWin * 2, 0, 0, lc.width, lc.height);
+
         const scaleToLoupe = lc.width / (halfWin * 2);
         const mid = lc.width / 2;
         const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
+        const bullSx = mid + (b.cxPx - viewCx) * scaleToLoupe;
+        const bullSy = mid + (b.cyPx - viewCy) * scaleToLoupe;
 
         lctx.save();
-        lctx.setLineDash([4, 3]);
-        lctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-        lctx.lineWidth = 1.5;
-        lctx.beginPath(); lctx.arc(mid, mid, (is50 ? 3.175 : 1.0) * b.pxPerMm * scaleToLoupe, 0, Math.PI * 2); lctx.stroke();
+        lctx.setLineDash([5, 4]);
+        lctx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
+        lctx.lineWidth = 1.8;
+        lctx.beginPath(); lctx.arc(bullSx, bullSy, (is50 ? 3.175 : 1.0) * b.pxPerMm * scaleToLoupe, 0, Math.PI * 2); lctx.stroke();
         lctx.restore();
 
-        lctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-        lctx.lineWidth = 1.2;
-        lctx.beginPath(); lctx.moveTo(mid - 8, mid); lctx.lineTo(mid + 8, mid); lctx.moveTo(mid, mid - 8); lctx.lineTo(mid, mid + 8); lctx.stroke();
+        lctx.strokeStyle = 'rgba(56, 189, 248, 0.80)';
+        lctx.lineWidth = 1.4;
+        lctx.beginPath();
+        lctx.moveTo(bullSx - 10, bullSy); lctx.lineTo(bullSx + 10, bullSy);
+        lctx.moveTo(bullSx, bullSy - 10); lctx.lineTo(bullSx, bullSy + 10);
+        lctx.stroke();
 
+        // Constant Fixed Center .22 Plug Gauge (Target moves underneath!)
+        const pr = currentPlugRadius() * b.pxPerMm * scaleToLoupe;
+        lctx.save();
         if (b.hasShot) {
-          const px = (b.hitX - (b.cxPx - halfWin)) * scaleToLoupe;
-          const py = (b.hitY - (b.cyPx - halfWin)) * scaleToLoupe;
-          const pr = currentPlugRadius() * b.pxPerMm * scaleToLoupe;
-          lctx.fillStyle = 'rgba(240, 125, 38, 0.28)';
-          lctx.strokeStyle = '#f07d26'; lctx.lineWidth = 2.2;
-          lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
+          lctx.fillStyle = 'rgba(240, 125, 38, 0.24)';
+          lctx.strokeStyle = '#f07d26';
+          lctx.lineWidth = 2.8;
+          lctx.beginPath(); lctx.arc(mid, mid, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
+        } else {
+          lctx.setLineDash([6, 5]);
+          lctx.strokeStyle = 'rgba(240, 125, 38, 0.72)';
+          lctx.lineWidth = 2.2;
+          lctx.beginPath(); lctx.arc(mid, mid, pr, 0, Math.PI * 2); lctx.stroke();
         }
+        lctx.setLineDash([]);
+        lctx.strokeStyle = '#f07d26';
+        lctx.lineWidth = 1.4;
+        const gIn = 5, gOut = 12;
+        lctx.beginPath();
+        lctx.moveTo(mid - gOut, mid); lctx.lineTo(mid - gIn, mid);
+        lctx.moveTo(mid + gIn, mid); lctx.lineTo(mid + gOut, mid);
+        lctx.moveTo(mid, mid - gOut); lctx.lineTo(mid, mid - gIn);
+        lctx.moveTo(mid, mid + gIn); lctx.lineTo(mid, mid + gOut);
+        lctx.stroke();
+        lctx.restore();
+
         document.getElementById('loupeTitle').textContent =
           'Bull #' + b.bull + ' (' + (is50 ? '50m' : '25m') + ') — Scored ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
       }
@@ -2074,6 +2125,7 @@
         document.getElementById('bullMatrix').style.display = isGrp ? 'none' : 'grid';
         document.getElementById('grpBullMatrix').style.display = isGrp ? 'grid' : 'none';
         document.getElementById('brLoupeActions').style.display = isGrp ? 'none' : 'flex';
+        document.getElementById('brLoupeNudges').style.display = isGrp ? 'none' : 'grid';
         document.getElementById('grpLoupeActions').style.display = isGrp ? 'flex' : 'none';
 
         if (isGrp) {
@@ -2098,7 +2150,7 @@
           document.getElementById('scKpi3Lbl').textContent = 'First Miss';
           document.getElementById('scKpi4Lbl').textContent = 'Distance & Plug';
           document.getElementById('loupeHelp').innerHTML =
-            'Tap anywhere inside the zoomed bull on the left to fine-tune the orange plug' +
+            'The orange plug stays <strong>fixed in the center</strong> &mdash; drag anywhere on the zoomed bull (or tap Nudge) to slide the target underneath it' +
             (is50 ? ' (cyan dashed circle = 50m 10-ring; solid line-touch counts inward).' : ' (cyan dashed circle = 10-ring; plugging out the 10-ring = 10X).');
           recomputeAllBenchrestScores();
         }
@@ -2213,6 +2265,13 @@
         autoPickBestGroupingBull(); renderGroupingUI();
       });
 
+      function applyBenchrestBullAdjustment(b) {
+        const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
+        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, currentPlugRadius(), b.visible10Spokes, b.centerWhiteFrac);
+        b.score = res.score; b.isX = res.isX;
+        renderBullMatrixAndTotals(); renderLoupe();
+      }
+
       function handleLoupePointer(e, isStart) {
         const lc = document.getElementById('loupeCanvas');
         const p = canvasCoordsFromEvent(lc, e);
@@ -2231,24 +2290,60 @@
           }
           return;
         }
-        if (!isStart || !warpedCanvas || !scoredBulls[selectedBullIdx]) return;
+        if (!warpedCanvas || !scoredBulls[selectedBullIdx]) return;
         const b = scoredBulls[selectedBullIdx];
-        const hw = 21.0 * b.pxPerMm, sc = lc.width / (hw * 2);
-        b.hitX = (b.cxPx - hw) + p.x / sc;
-        b.hitY = (b.cyPx - hw) + p.y / sc;
-        b.hasShot = true;
-        const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
-        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, true, is50, currentPlugRadius(), b.visible10Spokes, b.centerWhiteFrac);
-        b.score = res.score; b.isX = res.isX;
-        renderBullMatrixAndTotals(); renderLoupe();
+        if (isStart) {
+          loupePanDrag = { lastX: p.x, lastY: p.y };
+          return;
+        }
+        if (!loupePanDrag) return;
+        const dx = p.x - loupePanDrag.lastX;
+        const dy = p.y - loupePanDrag.lastY;
+        loupePanDrag.lastX = p.x;
+        loupePanDrag.lastY = p.y;
+        if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) return;
+        if (!b.hasShot) {
+          b.hitX = b.cxPx;
+          b.hitY = b.cyPx;
+          b.hasShot = true;
+        }
+        const halfWin = (loupeCloseup ? 9.5 : 17.5) * b.pxPerMm;
+        const scaleToLoupe = lc.width / (halfWin * 2);
+        const gear = loupeCloseup ? 0.55 : 0.72;
+        const maxSpan = 21.0 * b.pxPerMm;
+        b.hitX = Math.max(b.cxPx - maxSpan, Math.min(b.cxPx + maxSpan, b.hitX - (dx / scaleToLoupe) * gear));
+        b.hitY = Math.max(b.cyPx - maxSpan, Math.min(b.cyPx + maxSpan, b.hitY - (dy / scaleToLoupe) * gear));
+        applyBenchrestBullAdjustment(b);
       }
 
       document.getElementById('loupeCanvas').addEventListener('mousedown', function (e) { handleLoupePointer(e, true); });
-      window.addEventListener('mousemove', function (e) { if (draggingGrpHandle) handleLoupePointer(e, false); });
-      window.addEventListener('mouseup', function () { draggingGrpHandle = null; });
+      window.addEventListener('mousemove', function (e) { if (draggingGrpHandle || loupePanDrag) handleLoupePointer(e, false); });
+      window.addEventListener('mouseup', function () { draggingGrpHandle = null; loupePanDrag = null; });
       document.getElementById('loupeCanvas').addEventListener('touchstart', function (e) { e.preventDefault(); handleLoupePointer(e, true); }, { passive: false });
-      document.getElementById('loupeCanvas').addEventListener('touchmove', function (e) { if (draggingGrpHandle) { e.preventDefault(); handleLoupePointer(e, false); } }, { passive: false });
-      document.getElementById('loupeCanvas').addEventListener('touchend', function () { draggingGrpHandle = null; });
+      document.getElementById('loupeCanvas').addEventListener('touchmove', function (e) { if (draggingGrpHandle || loupePanDrag) { e.preventDefault(); handleLoupePointer(e, false); } }, { passive: false });
+      document.getElementById('loupeCanvas').addEventListener('touchend', function () { draggingGrpHandle = null; loupePanDrag = null; });
+
+      document.getElementById('brLoupeNudges').addEventListener('click', function (e) {
+        const nBtn = e.target.closest('[data-nudge]');
+        if (!nBtn || !scoredBulls[selectedBullIdx]) return;
+        const parts = nBtn.getAttribute('data-nudge').split(',');
+        const sx = Number(parts[0]) || 0, sy = Number(parts[1]) || 0;
+        const b = scoredBulls[selectedBullIdx];
+        if (!b.hasShot) { b.hitX = b.cxPx; b.hitY = b.cyPx; b.hasShot = true; }
+        const stepMm = loupeCloseup ? 0.08 : 0.14;
+        const maxSpan = 21.0 * b.pxPerMm;
+        b.hitX = Math.max(b.cxPx - maxSpan, Math.min(b.cxPx + maxSpan, b.hitX - sx * stepMm * b.pxPerMm));
+        b.hitY = Math.max(b.cyPx - maxSpan, Math.min(b.cyPx + maxSpan, b.hitY - sy * stepMm * b.pxPerMm));
+        applyBenchrestBullAdjustment(b);
+      });
+
+      document.getElementById('btnLoupeZoom').addEventListener('click', function () {
+        loupeCloseup = !loupeCloseup;
+        const btn = document.getElementById('btnLoupeZoom');
+        btn.textContent = loupeCloseup ? 'Full Bull View' : '2x Ring Zoom';
+        btn.classList.toggle('btn-primary', loupeCloseup);
+        renderLoupe();
+      });
 
       document.getElementById('btnMarkMiss').addEventListener('click', function () {
         if (!scoredBulls[selectedBullIdx]) return;

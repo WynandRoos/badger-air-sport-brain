@@ -327,27 +327,35 @@
       }
     }
 
-    // Only auto-rotate when this is clearly an Official Blue/Red dual-sighter card
-    if (blueCnt < 80) return srcCanvas;
-
-    // 1. Official Club A3 Card (Dual Red Sighter strips on opposite edges + asymmetric Header)
+    // 1. Official Blue/Red Club Cards (A3 Dual-Sighter or Printable Blue/Red A4)
     let rotQuarterTurnsCW = 0; // 0, 1 (+90 CW), 2 (180), 3 (+270 CW = 90 CCW)
-    if (topRed > 60 && botRed > 60 && (topRed + botRed) > (leftRed + rightRed) * 2.2) {
-      const topDist = topYSum / topRed;
-      const botDist = botYSum / botRed;
-      rotQuarterTurnsCW = topDist >= botDist ? 3 : 1;
-    } else if (leftRed > 60 && rightRed > 60 && (leftRed + rightRed) > (topRed + botRed) * 2.2) {
-      const leftDist = leftXSum / leftRed;
-      const rightDist = rightXSum / rightRed;
-      if (rightDist > leftDist * 1.35) rotQuarterTurnsCW = 2;
+    if (blueCnt >= 80) {
+      if (topRed > 60 && botRed > 60 && (topRed + botRed) > (leftRed + rightRed) * 2.2) {
+        const topDist = topYSum / topRed;
+        const botDist = botYSum / botRed;
+        rotQuarterTurnsCW = topDist >= botDist ? 3 : 1;
+      } else if (leftRed > 60 && rightRed > 60 && (leftRed + rightRed) > (topRed + botRed) * 2.2) {
+        const leftDist = leftXSum / leftRed;
+        const rightDist = rightXSum / rightRed;
+        if (rightDist > leftDist * 1.35) rotQuarterTurnsCW = 2;
+      } else {
+        // Printable Official Club A4 Sheet (Single Red Sighters strip belongs at BOTTOM -> Bull 1 Top-Left!)
+        const maxEdge = Math.max(topRed, botRed, leftRed, rightRed);
+        const sumOthers = (topRed + botRed + leftRed + rightRed) - maxEdge;
+        if (maxEdge > 55 && maxEdge > sumOthers * 2.4) {
+          if (maxEdge === topRed) rotQuarterTurnsCW = 2;
+          else if (maxEdge === leftRed) rotQuarterTurnsCW = 3;
+          else if (maxEdge === rightRed) rotQuarterTurnsCW = 1;
+        }
+      }
     } else {
-      // 2. Printable Official Club A4 Sheet (Single Red Sighters strip belongs at BOTTOM -> Bull 1 Top-Left!)
-      const maxEdge = Math.max(topRed, botRed, leftRed, rightRed);
-      const sumOthers = (topRed + botRed + leftRed + rightRed) - maxEdge;
-      if (maxEdge > 55 && maxEdge > sumOthers * 2.4) {
-        if (maxEdge === topRed) rotQuarterTurnsCW = 2;
-        else if (maxEdge === leftRed) rotQuarterTurnsCW = 3;
-        else if (maxEdge === rightRed) rotQuarterTurnsCW = 1;
+      // 2. Black-on-White Airrifle.co.za / Badger-Official-25m-Target.pdf A4 Sheet:
+      // Detect which side of the 5x5 (30mm) grid holds the 27mm Sighters strip and rotate it to LEFT so Bull 1 is Top-Left!
+      const det = detect25ScoringBulls(srcCanvas, 540);
+      if (det && det.ok && !det.isBlueCard && det.sighterSide) {
+        if (det.sighterSide === 'BOTTOM') rotQuarterTurnsCW = 1;
+        else if (det.sighterSide === 'RIGHT') rotQuarterTurnsCW = 2;
+        else if (det.sighterSide === 'TOP') rotQuarterTurnsCW = 3;
       }
     }
 
@@ -745,7 +753,7 @@
       if (typeof visible10Spokes === 'number') {
         isPlugOutX = innerEdgeMm <= -0.60 || (innerEdgeMm <= -0.15 && visible10Spokes <= 30);
       } else if (typeof centerWhiteFrac === 'number') {
-        isPlugOutX = innerEdgeMm <= -0.82 || (innerEdgeMm <= -0.15 && centerWhiteFrac <= 0.44);
+        isPlugOutX = innerEdgeMm <= -0.48 || (innerEdgeMm <= -0.15 && centerWhiteFrac <= 0.44);
       } else {
         isPlugOutX = innerEdgeMm <= -0.48;
       }
@@ -975,24 +983,68 @@
           if (bestSc > 11.0) { hasShot = true; hitX = Math.round(bCx) + hOx; hitY = Math.round(bCy) + hOy; }
         }
       } else {
-        // Self-Calibrated Black-on-White A4 Bull Scorer:
-        // Separates pure backing-color through-hole signal (zero ring-edge bias across 1/4/7/11/15mm!) from neutral dark-void signal!
+        // Self-Calibrated Black-on-White A4 Bull Scorer (Sub-12 / Sub-20 .177 Torn-Flap + Pinhole + .22 Plug):
+        // 1) Azimuthal radial median + +-0.45mm radial min/max dilation suppresses concentric ring edges (1/4/7/11/15/19.5mm)
+        // 2) Detects colored backing pinholes down to 1.2mm (frac >= 0.09) AND white-on-white torn paper flaps + crescent shadows!
+        const radBins = 128; // 0.15mm radial bins (0..19.2mm)
+        const radMed = new Float32Array(radBins);
+        const sp36 = [];
+        for (let a = 0; a < 36; a++) {
+          const th = (a * Math.PI) / 18.0;
+          sp36.push([Math.cos(th), Math.sin(th)]);
+        }
+        const valsBuf = new Float32Array(36);
+        for (let rb = 0; rb < radBins; rb++) {
+          const rMm = rb * 0.15;
+          let cnt = 0;
+          for (let a = 0; a < 36; a++) {
+            const sx = Math.round(bCx + sp36[a][0] * rMm * pxX);
+            const sy = Math.round(bCy + sp36[a][1] * rMm * pxY);
+            if (sx >= 0 && sx < wW && sy >= 0 && sy < wH) valsBuf[cnt++] = L[sy * wW + sx];
+          }
+          if (cnt > 0) {
+            const sub = Array.prototype.slice.call(valsBuf, 0, cnt).sort(function (x, y) { return x - y; });
+            radMed[rb] = sub[cnt >> 1];
+          } else {
+            radMed[rb] = wLum;
+          }
+        }
+        let g9Sum = 0, g9Cnt = 0;
+        for (let rb = 17; rb <= 21; rb++) { g9Sum += radMed[rb]; g9Cnt++; }
+        const g9Lum = g9Cnt > 0 ? (g9Sum / g9Cnt) : (kLum + sheetGrey9U * (wLum - kLum));
+        for (let rb = 0; rb <= 4; rb++) radMed[rb] = wLum;
+        for (let rb = 9; rb <= 15; rb++) radMed[rb] = g9Lum;
+
+        const expMin = new Float32Array(radBins);
+        const expMax = new Float32Array(radBins);
+        for (let rb = 0; rb < radBins; rb++) {
+          let mn = 255, mx = 0;
+          const j0 = Math.max(0, rb - 3), j1 = Math.min(radBins - 1, rb + 3);
+          for (let j = j0; j <= j1; j++) {
+            if (radMed[j] < mn) mn = radMed[j];
+            if (radMed[j] > mx) mx = radMed[j];
+          }
+          expMin[rb] = mn;
+          expMax[rb] = mx;
+        }
+
         const roiR = Math.ceil(19.2 * Math.max(pxX, pxY));
         const dim = roiR * 2 + 1;
         const colorMap = new Float32Array(dim * dim);
-        const lumMap = new Float32Array(dim * dim);
-        const grey9Lum = kLum + sheetGrey9U * (wLum - kLum);
-        const darkCoreThr = Math.min(kLum + 28, wLum * 0.34);
+        const flapVoidMap = new Float32Array(dim * dim);
+        const stepTanPx = Math.max(1.5, 0.18 * avgPxMm);
+        const aspectXY = pxX / Math.max(1e-3, pxY);
+        const aspectYX = pxY / Math.max(1e-3, pxX);
 
-        let ctrTot = 0, ctrCleanWhite = 0;
+        let ctrTot = 0, ctrCleanWhite = 0, maxColorHit = 0;
         for (let oy = -roiR; oy <= roiR; oy++) {
           const gy = Math.round(bCy) + oy;
-          if (gy < 0 || gy >= wH) continue;
+          if (gy < 1 || gy >= wH - 1) continue;
           for (let ox = -roiR; ox <= roiR; ox++) {
             const gx = Math.round(bCx) + ox;
-            if (gx < 0 || gx >= wW) continue;
+            if (gx < 1 || gx >= wW - 1) continue;
             const rMm = Math.hypot(ox / pxX, oy / pxY);
-            if (rMm > 19.0) continue;
+            if (rMm > 18.85) continue;
             const ii = gy * wW + gx;
             const pr = R[ii], pg = G[ii], pb = B[ii], pl = L[ii];
 
@@ -1005,61 +1057,110 @@
             const chroma = Math.max(pr, pg, pb) - Math.min(pr, pg, pb);
             const warmth = Math.max(0, (pr - pb) - (wR - wB));
             const colorHit = Math.max(0, warmth - 12) * 2.8 + Math.max(0, chroma - 19) * 1.7;
+            if (colorHit > maxColorHit) maxColorHit = colorHit;
             const mIdx = (oy + roiR) * dim + (ox + roiR);
             colorMap[mIdx] = colorHit;
 
-            let lSig = 0;
-            if (rMm >= 10.65 && rMm <= 15.35) {
-              let br = Math.max(0, pl - (kLum + 34)) * 0.9;
-              if (rMm < 11.35 || rMm > 14.65) br *= 0.10;
-              lSig = colorHit + br;
+            const rBin = Math.min(radBins - 1, Math.round(rMm / 0.15));
+            const eMin = expMin[rBin], eMax = expMax[rBin];
+            const darkDiff = Math.max(0, (eMin - 13.0) - pl);
+            const brightFlap = (eMax < wLum - 12.0 && rMm <= 14.6) ? Math.max(0, pl - (eMax + 11.0)) * 1.45 : 0;
+
+            if (rMm >= 10.25 && rMm <= 15.75) {
+              flapVoidMap[mIdx] = (rMm >= 11.4 && rMm <= 14.6) ? brightFlap : 0;
             } else {
-              const onRingLine = Math.abs(rMm - 1.0) < 0.36 || Math.abs(rMm - 4.0) < 0.36 || Math.abs(rMm - 7.0) < 0.36;
-              if (onRingLine) {
-                lSig = colorHit + (pl < darkCoreThr ? (darkCoreThr - pl) * 1.1 : 0);
-              } else {
-                const expLum = (rMm >= 1.0 && rMm <= 4.0) ? grey9Lum : wLum;
-                lSig = Math.max(0, (expLum - 34) - pl) + colorHit;
+              let tanGrad = 0;
+              if (rMm >= 1.45 && (eMax - eMin) < 35.0) {
+                let tx = -oy * aspectXY, ty = ox * aspectYX;
+                const tLen = Math.hypot(tx, ty) || 1.0;
+                tx = (tx / tLen) * stepTanPx;
+                ty = (ty / tLen) * stepTanPx;
+                const xA = Math.round(gx + tx), yA = Math.round(gy + ty);
+                const xB = Math.round(gx - tx), yB = Math.round(gy - ty);
+                if (xA >= 0 && xA < wW && yA >= 0 && yA < wH && xB >= 0 && xB < wW && yB >= 0 && yB < wH) {
+                  tanGrad = Math.max(0, Math.abs(L[yA * wW + xA] - L[yB * wW + xB]) - 13.0) * 0.85;
+                }
               }
+              flapVoidMap[mIdx] = darkDiff * 1.45 + brightFlap + tanGrad;
             }
-            lumMap[mIdx] = lSig;
           }
         }
         centerWhiteFrac = ctrTot > 0 ? (ctrCleanWhite / ctrTot) : 1.0;
 
-        function findBestPunchDisk(mapArr) {
-          const kRad = Math.max(3, Math.round(1.75 * avgPxMm));
-          let bSc = 0, bx = 0, by = 0;
-          for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2++) {
-            for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2++) {
+        function findSub12ImpactDisk(mapArr, actThr, minFrac) {
+          const kRad = Math.max(3, Math.round(2.0 * avgPxMm));
+          const tapsCoarse = [];
+          const tapsFine = [];
+          for (let ky = -kRad; ky <= kRad; ky += 3) {
+            for (let kx = -kRad; kx <= kRad; kx += 3) {
+              if (kx * kx + ky * ky <= kRad * kRad) tapsCoarse.push(ky * dim + kx);
+            }
+          }
+          for (let ky = -kRad; ky <= kRad; ky += 2) {
+            for (let kx = -kRad; kx <= kRad; kx += 2) {
+              if (kx * kx + ky * ky <= kRad * kRad) tapsFine.push(ky * dim + kx);
+            }
+          }
+          const nCoarse = tapsCoarse.length || 1;
+          const nFine = tapsFine.length || 1;
+          let cBest1 = { sc: 0, ox: 0, oy: 0 }, cBest2 = { sc: 0, ox: 0, oy: 0 };
+
+          for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2 += 3) {
+            const rowBase = (cy2 + roiR) * dim + roiR;
+            for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2 += 3) {
               if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
-              let sum = 0, act = 0, tot = 0;
-              for (let ky = -kRad; ky <= kRad; ky += 2) {
-                for (let kx = -kRad; kx <= kRad; kx += 2) {
-                  if (kx * kx + ky * ky > kRad * kRad) continue;
-                  tot++;
-                  const v = mapArr[(cy2 + ky + roiR) * dim + (cx2 + kx + roiR)];
-                  sum += v; if (v > 16) act++;
-                }
+              const baseIdx = rowBase + cx2;
+              let sum = 0, act = 0;
+              for (let t = 0; t < nCoarse; t++) {
+                const v = mapArr[baseIdx + tapsCoarse[t]];
+                sum += v;
+                if (v > actThr) act++;
               }
-              const frac = act / Math.max(1, tot);
-              if (frac < 0.54) continue;
-              const scv = (sum / tot) * Math.pow(frac, 1.5);
-              if (scv > bSc) { bSc = scv; bx = cx2; by = cy2; }
+              const frac = act / nCoarse;
+              if (frac < minFrac * 0.75) continue;
+              const scv = (sum / nCoarse) * Math.sqrt(frac);
+              if (scv > cBest1.sc) {
+                if (Math.hypot(cx2 - cBest1.ox, cy2 - cBest1.oy) > kRad) cBest2 = cBest1;
+                cBest1 = { sc: scv, ox: cx2, oy: cy2 };
+              } else if (scv > cBest2.sc && Math.hypot(cx2 - cBest1.ox, cy2 - cBest1.oy) > kRad) {
+                cBest2 = { sc: scv, ox: cx2, oy: cy2 };
+              }
+            }
+          }
+
+          let bSc = 0, bx = 0, by = 0;
+          const seeds = cBest2.sc > 0 ? [cBest1, cBest2] : (cBest1.sc > 0 ? [cBest1] : []);
+          for (let s = 0; s < seeds.length; s++) {
+            const sx0 = seeds[s].ox, sy0 = seeds[s].oy;
+            for (let cy2 = Math.max(-roiR + kRad, sy0 - 3); cy2 <= Math.min(roiR - kRad, sy0 + 3); cy2++) {
+              const rowBase = (cy2 + roiR) * dim + roiR;
+              for (let cx2 = Math.max(-roiR + kRad, sx0 - 3); cx2 <= Math.min(roiR - kRad, sx0 + 3); cx2++) {
+                if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
+                const baseIdx = rowBase + cx2;
+                let sum = 0, act = 0;
+                for (let t = 0; t < nFine; t++) {
+                  const v = mapArr[baseIdx + tapsFine[t]];
+                  sum += v;
+                  if (v > actThr) act++;
+                }
+                const frac = act / nFine;
+                if (frac < minFrac) continue;
+                const scv = (sum / nFine) * Math.sqrt(frac);
+                if (scv > bSc) { bSc = scv; bx = cx2; by = cy2; }
+              }
             }
           }
           return { sc: bSc, ox: bx, oy: by };
         }
 
-        const cDisk = findBestPunchDisk(colorMap);
-        const useColorOnly = cDisk.sc > 36.0;
-        const chosenDisk = useColorOnly ? cDisk : findBestPunchDisk(lumMap);
-        const anom = useColorOnly ? colorMap : lumMap;
+        const cDisk = maxColorHit > 14.0 ? findSub12ImpactDisk(colorMap, 14.0, 0.09) : { sc: 0, ox: 0, oy: 0 };
+        const useColorOnly = cDisk.sc > 12.0;
+        const chosenDisk = useColorOnly ? cDisk : findSub12ImpactDisk(flapVoidMap, 6.5, 0.08);
+        const anom = useColorOnly ? colorMap : flapVoidMap;
         const bestSc = chosenDisk.sc;
         let hOx = chosenDisk.ox, hOy = chosenDisk.oy;
 
-        // Core-only centroid refinement (>= 48% of local peak -> ignores faint asymmetric tear shadows!)
-        const refR = Math.ceil(2.05 * avgPxMm);
+        const refR = Math.ceil(2.15 * avgPxMm);
         let peakVal = 0;
         for (let ky = -refR; ky <= refR; ky++) {
           for (let kx = -refR; kx <= refR; kx++) {
@@ -1071,7 +1172,7 @@
           }
         }
         let wSum = 0, wxS = 0, wyS = 0;
-        const coreCut = Math.max(18, peakVal * 0.48);
+        const coreCut = useColorOnly ? Math.max(14.0, peakVal * 0.35) : 6.5;
         for (let ky = -refR; ky <= refR; ky++) {
           for (let kx = -refR; kx <= refR; kx++) {
             if (kx * kx + ky * ky > refR * refR) continue;
@@ -1080,18 +1181,20 @@
               const v = anom[ay * dim + ax];
               if (v >= coreCut) {
                 const wt = v * v;
-                wSum += wt; wxS += (Math.round(hOx) + kx) * wt; wyS += (Math.round(hOy) + ky) * wt;
+                wSum += wt;
+                wxS += (Math.round(hOx) + kx) * wt;
+                wyS += (Math.round(hOy) + ky) * wt;
               }
             }
           }
         }
         if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
-        hasShot = bestSc > 10.0;
+        hasShot = useColorOnly ? (bestSc > 12.0) : (bestSc > 3.8);
         hitX = Math.round(bCx) + hOx;
         hitY = Math.round(bCy) + hOy;
       }
 
-      const vis10 = (!is50m && hasShot && lock.isBlueBull)
+      const vis10 = (!is50m && lock.isBlueBull)
         ? countVisible10RingSpokes(R, B, L, wW, wH, bCx, bCy, pxX, pxY, true, wLum, wBlueDiff)
         : undefined;
       const sc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, hitX, hitY, hasShot, is50m, pRad, vis10, centerWhiteFrac);
@@ -1780,6 +1883,8 @@
       if (scVal > bestScore) {
         bestScore = scVal;
         bestGrid = {
+          ax: ax,
+          ay: ay,
           grid: grid,
           count: count,
           avgSharp: count ? sharpSum / count : 0,
@@ -1791,6 +1896,38 @@
 
     if (!bestGrid || bestGrid.count < 21) {
       return { ok: false, bullsFound: bestGrid ? bestGrid.count : pool.length, candidatesFull: candidatesFull };
+    }
+
+    // Detect 27mm Sighters Strip on Black-on-White Airrifle.co.za / Badger Official A4 sheets (27mm vs 30mm = 0.90x)
+    let sighterSide = null;
+    if (bestGrid.avgBlue <= 26) {
+      let sLeft = 0, sRight = 0, sTop = 0, sBot = 0;
+      for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        if (c.diam < bestGrid.avgDiam * 0.72 || c.diam > bestGrid.avgDiam * 0.965) continue;
+        let inGrid = false;
+        for (let g = 0; g < 25; g++) {
+          if (bestGrid.grid[g] && Math.hypot(c.cx - bestGrid.grid[g].cx, c.cy - bestGrid.grid[g].cy) < bestGrid.avgDiam * 0.45) {
+            inGrid = true;
+            break;
+          }
+        }
+        if (inGrid) continue;
+        const rx = c.cx - bestGrid.ax, ry = c.cy - bestGrid.ay;
+        const u = (rx * vy - ry * vx) / det, v = (ux * ry - uy * rx) / det;
+        if (u > -1.55 && u < -0.48 && v >= -0.45 && v <= 4.45) sLeft++;
+        else if (u > 4.48 && u < 5.55 && v >= -0.45 && v <= 4.45) sRight++;
+        else if (v > -1.55 && v < -0.48 && u >= -0.45 && u <= 4.45) sTop++;
+        else if (v > 4.48 && v < 5.55 && u >= -0.45 && u <= 4.45) sBot++;
+      }
+      const sMax = Math.max(sLeft, sRight, sTop, sBot);
+      const sTot = sLeft + sRight + sTop + sBot;
+      if (sMax >= 2 && (sTot - sMax) === 0) {
+        if (sMax === sLeft) sighterSide = 'LEFT';
+        else if (sMax === sRight) sighterSide = 'RIGHT';
+        else if (sMax === sTop) sighterSide = 'TOP';
+        else if (sMax === sBot) sighterSide = 'BOTTOM';
+      }
     }
 
     const pts = [];
@@ -1842,6 +1979,7 @@
       bullsFound: bestGrid.count,
       sharpness: bestGrid.avgSharp,
       isBlueCard: bestGrid.avgBlue > 26,
+      sighterSide: sighterSide,
       pitchRatio: pitchRatio,
       gridBulls: pts,
       cornersFull: cornersFull,
