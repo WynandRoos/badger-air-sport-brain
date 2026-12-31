@@ -1100,7 +1100,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./crest-data.js"></script>
-  <script src="./target-engine.js?v=8"></script>
+  <script src="./target-engine.js?v=9"></script>
   <script>
     (function () {
       'use strict';
@@ -1185,7 +1185,15 @@
       });
 
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        let refreshingSw = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (refreshingSw) return;
+          refreshingSw = true;
+          window.location.reload();
+        });
+        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+          if (reg && reg.update) reg.update().catch(function () {});
+        }).catch(function () {});
       }
 
       function safeLoadLocal(key, fallback) {
@@ -1271,7 +1279,7 @@
 
         if (authed) {
           document.getElementById('syncStatusLbl').textContent =
-            'Member #' + syncedShooter.shooterNumber + ' · ' + (syncedShooter.fullName || 'Verified');
+            'Member #' + syncedShooter.shooterNumber + ' · ' + (syncedShooter.fullName || 'Verified') + ' · v9';
           document.getElementById('syncShooterNum').value = syncedShooter.shooterNumber || '';
           document.getElementById('syncEmail').value = syncedShooter.email || '';
           if (isVeloConnected) document.getElementById('pwaAccountBox').style.display = 'none';
@@ -1634,36 +1642,30 @@
         document.getElementById('stageTransformBar').style.display = (autoGridDet && autoGridDet.ok) ? 'none' : 'grid';
       }
 
-      async function tryUpgradeToHardwareStill(fallbackCanvas, fallbackStack) {
+      async function tryUpgradeToHardwareStill(fallbackCanvas, _fallbackStack) {
         if (!liveImageCapture || scanMode === 'GROUPING') {
-          return { canvas: fallbackCanvas, stack: fallbackStack };
-        }
-        const vw = fallbackCanvas ? fallbackCanvas.width : 0;
-        const vh = fallbackCanvas ? fallbackCanvas.height : 0;
-        // If browser already streams native 4K (>= 2500px), multi-frame 4K burst stack is instant & noise-reduced!
-        if (Math.max(vw, vh) >= 2500) {
-          return { canvas: fallbackCanvas, stack: fallbackStack };
+          return { canvas: fallbackCanvas, stack: null };
         }
         try {
           const photoPromise = liveImageCapture.takePhoto({ fillLightMode: liveTorchOn ? 'flash' : 'off' });
-          const timeoutPromise = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 950); });
+          const timeoutPromise = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 1100); });
           const blob = await Promise.race([photoPromise, timeoutPromise]);
           if (blob && typeof createImageBitmap === 'function') {
             const bmp = await createImageBitmap(blob);
-            const maxD = 3400;
+            const maxD = 3200;
             let pw = bmp.width, ph = bmp.height;
             if (Math.max(pw, ph) > maxD) { const sc = maxD / Math.max(pw, ph); pw = Math.round(pw * sc); ph = Math.round(ph * sc); }
             const hiCv = document.createElement('canvas');
             hiCv.width = pw; hiCv.height = ph;
             hiCv.getContext('2d').drawImage(bmp, 0, 0, pw, ph);
             if (bmp.close) bmp.close();
-            const checkDet = Engine.detect25ScoringBulls(hiCv, 620);
+            const checkDet = Engine.detect25ScoringBulls(hiCv, 640);
             if (checkDet && checkDet.ok && checkDet.bullsFound >= 21) {
               return { canvas: hiCv, stack: null };
             }
           }
         } catch (_e) {}
-        return { canvas: fallbackCanvas, stack: fallbackStack };
+        return { canvas: fallbackCanvas, stack: null };
       }
 
       function finalizeLiveCapture(capturedCanvas, wasAutoSnap, burstStackOpt) {

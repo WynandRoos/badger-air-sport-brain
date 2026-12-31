@@ -1047,7 +1047,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./pwa/crest-data.js"></script>
-  <script src="./pwa/target-engine.js?v=8"></script>
+  <script src="./pwa/target-engine.js?v=9"></script>
   <script>
     (function () {
       'use strict';
@@ -2927,27 +2927,26 @@
           drawLabQuad();
         });
 
-        async function tryLabHardwareStill(fbCv, fbStack) {
-          if (!labImageCapture || labScanMode === 'GROUPING') return { canvas: fbCv, stack: fbStack };
-          if (fbCv && Math.max(fbCv.width, fbCv.height) >= 2500) return { canvas: fbCv, stack: fbStack };
+        async function tryLabHardwareStill(fbCv, _fbStack) {
+          if (!labImageCapture || labScanMode === 'GROUPING') return { canvas: fbCv, stack: null };
           try {
             const p = labImageCapture.takePhoto({ fillLightMode: labTorchOn ? 'flash' : 'off' });
-            const t = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('t')); }, 950); });
+            const t = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('t')); }, 1100); });
             const blob = await Promise.race([p, t]);
             if (blob && typeof createImageBitmap === 'function') {
               const bmp = await createImageBitmap(blob);
-              const maxD = 3400;
+              const maxD = 3200;
               let pw = bmp.width, ph = bmp.height;
               if (Math.max(pw, ph) > maxD) { const sc = maxD / Math.max(pw, ph); pw = Math.round(pw * sc); ph = Math.round(ph * sc); }
               const hi = document.createElement('canvas');
               hi.width = pw; hi.height = ph;
               hi.getContext('2d').drawImage(bmp, 0, 0, pw, ph);
               if (bmp.close) bmp.close();
-              const chk = TEngine.detect25ScoringBulls(hi, 620);
+              const chk = TEngine.detect25ScoringBulls(hi, 640);
               if (chk && chk.ok && chk.bullsFound >= 21) return { canvas: hi, stack: null };
             }
           } catch (_e) {}
-          return { canvas: fbCv, stack: fbStack };
+          return { canvas: fbCv, stack: null };
         }
 
         function finalizeLabCapture(snapCv, wasAuto, stackOpt) {
