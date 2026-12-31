@@ -1,11 +1,11 @@
 // Badger TrueScore PWA — Network-First Auto-Updating Service Worker
 // Every git push to the central repository updates live clients automatically on next open!
-const CACHE_NAME = 'badger-truescore-pwa-v6';
+const CACHE_NAME = 'badger-truescore-pwa-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
   './crest-data.js',
-  './target-engine.js?v=6',
+  './target-engine.js?v=7',
   './Badger-Official-25m-Target.pdf',
   './manifest.webmanifest',
   './icons/badger-crest.png',
