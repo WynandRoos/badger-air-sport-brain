@@ -774,9 +774,17 @@
             </div>
           </div>
 
-          <canvas id="bullZoomCanvas" class="inspector-canvas" width="360" height="360"></canvas>
+          <canvas id="bullZoomCanvas" class="inspector-canvas" width="440" height="440" style="cursor:grab;touch-action:none;"></canvas>
           <div style="text-align:center;font-size:0.76rem;color:var(--engraved-slate);margin-top:6px;">
-            Click anywhere on the zoomed bull to move the <strong>.22 (5.5mm) plug</strong>, or tap a direct score override below:
+            The orange <strong>.22 (5.5mm) plug</strong> stays fixed in the center &mdash; drag the zoomed bull (or use Nudge) to slide the target underneath it:
+          </div>
+
+          <div id="adminBullNudges" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:7px;">
+            <button type="button" class="adm-btn adm-btn-sm" data-anudge="-1,0">Left</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-anudge="0,-1">Up</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-anudge="0,1">Down</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-anudge="1,0">Right</button>
+            <button type="button" class="adm-btn adm-btn-sm" id="btnAdminBullZoom">2x Ring Zoom</button>
           </div>
 
           <div id="quickScoreBtns" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px;">
@@ -959,6 +967,8 @@
       let batch2550 = [];
       let selectedCardIdx2550 = -1;
       let selectedBullIdx2550 = 0;
+      let adminBullCloseup = false;
+      let adminBullPanDrag = null;
 
       // Batch scanned Grouping sheets in memory
       let batchGrouping = [];
@@ -2374,41 +2384,68 @@
         const b = card.bulls[selectedBullIdx2550];
         document.getElementById('inspectorTitle2550').textContent = 'Bull T' + b.t + ' Inspector (.22 Plug)';
 
-        // Draw magnified bull + center crosshair + .22 plug circle
-        zCtx.clearRect(0, 0, zCanvas.width, zCanvas.height);
-        zCtx.drawImage(card.canvas, b.rx, b.ry, b.rw, b.rh, 0, 0, zCanvas.width, zCanvas.height);
-        const sx = zCanvas.width / b.rw;
-        const sy = zCanvas.height / b.rh;
+        // Fixed-Plug Vernier Inspector: center view on (hx, hy) so .22 plug stays fixed at (mid, mid) while bull slides underneath!
+        const halfWinPx = (adminBullCloseup ? 9.5 : 17.5) * card.pxPerMm;
+        const vLocalX = b.shotFound ? b.hx : b.cx;
+        const vLocalY = b.shotFound ? b.hy : b.cy;
+        const srcX = b.rx + vLocalX - halfWinPx;
+        const srcY = b.ry + vLocalY - halfWinPx;
 
-        // Bull center reticle + subtle 10-ring reference (cyan)
-        const tenRingR = (card.is50m ? 3.175 : 1.0) * card.pxPerMm * ((sx + sy) * 0.5);
+        zCtx.fillStyle = '#ffffff';
+        zCtx.fillRect(0, 0, zCanvas.width, zCanvas.height);
+        zCtx.drawImage(card.canvas, srcX, srcY, halfWinPx * 2, halfWinPx * 2, 0, 0, zCanvas.width, zCanvas.height);
+        const sc = zCanvas.width / (halfWinPx * 2);
+        const mid = zCanvas.width * 0.5;
+        const bullSx = mid + (b.cx - vLocalX) * sc;
+        const bullSy = mid + (b.cy - vLocalY) * sc;
+
+        // Bull center reticle + 10-ring reference (cyan, moves with paper)
+        const tenRingR = (card.is50m ? 3.175 : 1.0) * card.pxPerMm * sc;
         zCtx.save();
-        zCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-        zCtx.lineWidth = 1.2;
-        zCtx.setLineDash([3, 3]);
+        zCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        zCtx.lineWidth = 1.6;
+        zCtx.setLineDash([4, 4]);
         zCtx.beginPath();
-        zCtx.arc(b.cx * sx, b.cy * sy, tenRingR, 0, Math.PI * 2);
+        zCtx.arc(bullSx, bullSy, tenRingR, 0, Math.PI * 2);
         zCtx.stroke();
         zCtx.restore();
 
         zCtx.strokeStyle = '#38bdf8';
         zCtx.lineWidth = 1.5;
         zCtx.beginPath();
-        zCtx.moveTo(b.cx * sx - 10, b.cy * sy); zCtx.lineTo(b.cx * sx + 10, b.cy * sy);
-        zCtx.moveTo(b.cx * sx, b.cy * sy - 10); zCtx.lineTo(b.cx * sx, b.cy * sy + 10);
+        zCtx.moveTo(bullSx - 10, bullSy); zCtx.lineTo(bullSx + 10, bullSy);
+        zCtx.moveTo(bullSx, bullSy - 10); zCtx.lineTo(bullSx, bullSy + 10);
         zCtx.stroke();
 
-        // .22 Plug overlay (2.75mm radius)
+        // Fixed .22 Plug overlay (2.75mm radius) at dead center
+        const plugR = PLUG_RADIUS_MM * card.pxPerMm * sc;
+        zCtx.save();
         if (b.shotFound) {
-          const plugR = PLUG_RADIUS_MM * card.pxPerMm * ((sx + sy) * 0.5);
-          zCtx.fillStyle = 'rgba(240, 125, 38, 0.28)';
+          zCtx.fillStyle = 'rgba(240, 125, 38, 0.24)';
           zCtx.strokeStyle = '#f07d26';
-          zCtx.lineWidth = 2.2;
+          zCtx.lineWidth = 2.6;
           zCtx.beginPath();
-          zCtx.arc(b.hx * sx, b.hy * sy, plugR, 0, Math.PI * 2);
+          zCtx.arc(mid, mid, plugR, 0, Math.PI * 2);
           zCtx.fill();
           zCtx.stroke();
+        } else {
+          zCtx.setLineDash([6, 5]);
+          zCtx.strokeStyle = 'rgba(240, 125, 38, 0.72)';
+          zCtx.lineWidth = 2.0;
+          zCtx.beginPath();
+          zCtx.arc(mid, mid, plugR, 0, Math.PI * 2);
+          zCtx.stroke();
         }
+        zCtx.setLineDash([]);
+        zCtx.strokeStyle = '#f07d26';
+        zCtx.lineWidth = 1.4;
+        zCtx.beginPath();
+        zCtx.moveTo(mid - 12, mid); zCtx.lineTo(mid - 5, mid);
+        zCtx.moveTo(mid + 5, mid); zCtx.lineTo(mid + 12, mid);
+        zCtx.moveTo(mid, mid - 12); zCtx.lineTo(mid, mid - 5);
+        zCtx.moveTo(mid, mid + 5); zCtx.lineTo(mid, mid + 12);
+        zCtx.stroke();
+        zCtx.restore();
 
         document.getElementById('bull25Grid').innerHTML = card.bulls
           .map(
@@ -2437,18 +2474,7 @@
         renderInspector2550();
       });
 
-      document.getElementById('bullZoomCanvas').addEventListener('click', (e) => {
-        const card = batch2550[selectedCardIdx2550];
-        if (!card) return;
-        const zCanvas = e.currentTarget;
-        const rect = zCanvas.getBoundingClientRect();
-        const b = card.bulls[selectedBullIdx2550];
-        const clickX = ((e.clientX - rect.left) / rect.width) * b.rw;
-        const clickY = ((e.clientY - rect.top) / rect.height) * b.rh;
-        b.hx = clickX;
-        b.hy = clickY;
-        b.shotFound = true;
-        b.multiWarn = false;
+      function recomputeAdminBullScore(card, b) {
         const distMm = Math.hypot(b.hx - b.cx, b.hy - b.cy) / card.pxPerMm;
         const subCtx = card.canvas.getContext('2d', { willReadFrequently: true });
         const subData = subCtx.getImageData(b.rx, b.ry, b.rw, b.rh).data;
@@ -2458,6 +2484,64 @@
         b.x = sc.x;
         recalcCard2550(card);
         renderBatchList2550();
+        renderInspector2550();
+      }
+
+      function adminZoomPt(zCanvas, e) {
+        const rect = zCanvas.getBoundingClientRect();
+        const t = (e.touches && e.touches[0]) ? e.touches[0] : ((e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e);
+        return {
+          x: ((t.clientX - rect.left) / Math.max(1, rect.width)) * zCanvas.width,
+          y: ((t.clientY - rect.top) / Math.max(1, rect.height)) * zCanvas.height
+        };
+      }
+
+      function handleAdminBullPointer(e, isStart) {
+        const card = batch2550[selectedCardIdx2550];
+        if (!card) return;
+        const zCanvas = document.getElementById('bullZoomCanvas');
+        const p = adminZoomPt(zCanvas, e);
+        const b = card.bulls[selectedBullIdx2550];
+        if (isStart) { adminBullPanDrag = { lastX: p.x, lastY: p.y }; return; }
+        if (!adminBullPanDrag) return;
+        const dx = p.x - adminBullPanDrag.lastX, dy = p.y - adminBullPanDrag.lastY;
+        adminBullPanDrag.lastX = p.x; adminBullPanDrag.lastY = p.y;
+        if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) return;
+        if (!b.shotFound) { b.hx = b.cx; b.hy = b.cy; b.shotFound = true; }
+        b.multiWarn = false;
+        const halfWinPx = (adminBullCloseup ? 9.5 : 17.5) * card.pxPerMm;
+        const sc = zCanvas.width / (halfWinPx * 2);
+        const gear = adminBullCloseup ? 0.55 : 0.72;
+        b.hx = Math.max(0, Math.min(b.rw, b.hx - (dx / sc) * gear));
+        b.hy = Math.max(0, Math.min(b.rh, b.hy - (dy / sc) * gear));
+        recomputeAdminBullScore(card, b);
+      }
+
+      const bullZC = document.getElementById('bullZoomCanvas');
+      bullZC.addEventListener('mousedown', (e) => handleAdminBullPointer(e, true));
+      window.addEventListener('mousemove', (e) => { if (adminBullPanDrag) handleAdminBullPointer(e, false); });
+      window.addEventListener('mouseup', () => { adminBullPanDrag = null; });
+      bullZC.addEventListener('touchstart', (e) => { e.preventDefault(); handleAdminBullPointer(e, true); }, { passive: false });
+      bullZC.addEventListener('touchmove', (e) => { if (adminBullPanDrag) { e.preventDefault(); handleAdminBullPointer(e, false); } }, { passive: false });
+      bullZC.addEventListener('touchend', () => { adminBullPanDrag = null; });
+
+      document.getElementById('adminBullNudges').addEventListener('click', (e) => {
+        const nb = e.target.closest('[data-anudge]');
+        const card = batch2550[selectedCardIdx2550];
+        if (!nb || !card) return;
+        const [sx, sy] = nb.getAttribute('data-anudge').split(',').map(Number);
+        const b = card.bulls[selectedBullIdx2550];
+        if (!b.shotFound) { b.hx = b.cx; b.hy = b.cy; b.shotFound = true; }
+        b.multiWarn = false;
+        const stepMm = adminBullCloseup ? 0.08 : 0.14;
+        b.hx = Math.max(0, Math.min(b.rw, b.hx - sx * stepMm * card.pxPerMm));
+        b.hy = Math.max(0, Math.min(b.rh, b.hy - sy * stepMm * card.pxPerMm));
+        recomputeAdminBullScore(card, b);
+      });
+
+      document.getElementById('btnAdminBullZoom').addEventListener('click', (e) => {
+        adminBullCloseup = !adminBullCloseup;
+        e.currentTarget.textContent = adminBullCloseup ? 'Full Bull View' : '2x Ring Zoom';
         renderInspector2550();
       });
 
