@@ -381,12 +381,67 @@
 
     .bull-cell.is-warn {
       border-color: var(--caution-gold);
-      background: rgba(251, 191, 36, 0.12);
+      background: rgba(251, 191, 36, 0.14);
     }
 
-    .bull-tnum { font-size: 0.67rem; color: var(--engraved-slate); font-weight: 700; }
-    .bull-score { font-size: 1rem; font-weight: 800; color: var(--chalk-white); }
+    .bull-cell.is-multi {
+      border-color: rgba(56, 189, 248, 0.62);
+      background: rgba(56, 189, 248, 0.11);
+    }
+
+    .bull-cell.is-miss {
+      border-color: rgba(248, 113, 113, 0.58);
+      background: rgba(248, 113, 113, 0.10);
+    }
+
+    .bull-tnum { font-size: 0.67rem; color: var(--engraved-slate); font-weight: 700; display: flex; justify-content: center; align-items: center; gap: 4px; }
+    .bull-subtag {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-size: 0.56rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.35;
+    }
+    .bull-subtag.is-multi { background: rgba(56, 189, 248, 0.2); color: var(--highveld-cyan); }
+    .bull-subtag.is-warn { background: rgba(251, 191, 36, 0.22); color: var(--caution-gold); }
+    .bull-subtag.is-miss { background: rgba(248, 113, 113, 0.22); color: #fca5a5; }
+    .bull-score { font-size: 1rem; font-weight: 800; color: var(--chalk-white); font-variant-numeric: tabular-nums; }
     .bull-score.is-x { color: var(--badger-ember); }
+
+    .bull-decision-bar {
+      display: none;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline-slate);
+      background: var(--bore-black);
+      font-size: 0.79rem;
+    }
+    .bull-decision-bar.is-visible { display: block; }
+    .bull-decision-bar.is-warn {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.11);
+      color: #fde68a;
+    }
+    .bull-decision-bar.is-multi {
+      border-color: rgba(56, 189, 248, 0.48);
+      background: rgba(56, 189, 248, 0.10);
+      color: #bae6fd;
+    }
+    .bull-decision-bar.is-miss {
+      border-color: rgba(248, 113, 113, 0.48);
+      background: rgba(248, 113, 113, 0.10);
+      color: #fecaca;
+    }
+    .bull-decision-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
 
     canvas.inspector-canvas {
       width: 100%;
@@ -917,6 +972,8 @@
             </div>
           </div>
 
+          <div id="bullDecisionBar2550" class="bull-decision-bar" role="region" aria-label="Bull Shot Verification"></div>
+
           <canvas id="bullZoomCanvas" class="inspector-canvas" width="440" height="440" style="cursor:grab;touch-action:none;"></canvas>
           <div style="text-align:center;font-size:0.76rem;color:var(--engraved-slate);margin-top:6px;">
             The orange <strong>.22 (5.5mm) plug</strong> stays fixed in the center &mdash; drag the zoomed bull (or use Nudge) to slide the target underneath it:
@@ -928,6 +985,7 @@
             <button type="button" class="adm-btn adm-btn-sm" data-anudge="0,1">Down</button>
             <button type="button" class="adm-btn adm-btn-sm" data-anudge="1,0">Right</button>
             <button type="button" class="adm-btn adm-btn-sm" id="btnAdminBullZoom">2x Ring Zoom</button>
+            <button type="button" class="adm-btn adm-btn-sm" id="btnAdminToggle2Shot" title="Apply or remove 2-shot penalty (lowest score minus 1)">2-Shot (-1)</button>
           </div>
 
           <div id="quickScoreBtns" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px;">
@@ -939,7 +997,8 @@
             <button type="button" class="adm-btn adm-btn-sm" data-setpts="6" data-setx="0">6</button>
             <button type="button" class="adm-btn adm-btn-sm" data-setpts="5" data-setx="0">5</button>
             <button type="button" class="adm-btn adm-btn-sm" data-setpts="4" data-setx="0">4</button>
-            <button type="button" class="adm-btn adm-btn-sm" data-setpts="0" data-setx="0">0 / Miss</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-setpts="3" data-setx="0">3</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-setpts="0" data-setx="0" data-setmiss="1">No Shot (0)</button>
           </div>
 
           <div class="bull25-grid" id="bull25Grid"></div>
@@ -2634,8 +2693,11 @@
         // 1. Decode Code-39 Barcode in top-left header
         const shooterNumber = decodeCode39Region(ctx, Math.round(15 * scaleX), Math.round(15 * scaleY), Math.round(1150 * scaleX), Math.round(450 * scaleY));
 
-        // 2. Score all 25 bulls
-        const bulls = [];
+        // 2. Score all 25 bulls (Pass 1: sub-pixel bull center + connected dark-void components + keyhole peak splitter)
+        const rawBullAnalyses = [];
+        const minDustPx = Math.max(4, Math.round(0.16 * pxPerMm * pxPerMm));
+        const minHoleFloorPx = Math.max(12, Math.round(0.30 * pxPerMm * pxPerMm));
+
         for (let i = 0; i < 25; i += 1) {
           const [rx300, ry300, rw300, rh300] = BR_CLIP_RECTS_300[i];
           const rx = Math.max(0, Math.round(rx300 * scaleX));
@@ -2644,7 +2706,6 @@
           const rh = Math.min(h - ry, Math.round(rh300 * scaleY));
 
           const sub = ctx.getImageData(rx, ry, rw, rh).data;
-          // Coarse blue ring centroid + 72-spoke opposite-pair sub-pixel center refinement
           let bxSum = 0, bySum = 0, bCnt = 0;
           for (let y = 4; y < rh - 4; y += 2) {
             for (let x = 4; x < rw - 4; x += 2) {
@@ -2660,44 +2721,335 @@
           const cx = refined.cx;
           const cy = refined.cy;
 
-          // Core-weighted dark pellet hole centroid (prevents jagged paper tear tabs from skewing center)
-          let coreX = 0, coreY = 0, coreW = 0, hCnt = 0;
           const maxR = Math.min(rw, rh) * 0.46;
+          const nPx = rw * rh;
+          const mask = new Uint8Array(nPx);
+          const wtArr = new Float32Array(nPx);
+          const lumArr = new Float32Array(nPx);
+          let totalDarkPx = 0, allCoreX = 0, allCoreY = 0, allCoreW = 0;
+
           for (let y = 2; y < rh - 2; y += 1) {
             const dy = y - cy;
+            const rowOff = y * rw;
             for (let x = 2; x < rw - 2; x += 1) {
               const dx = x - cx;
               if (dx * dx + dy * dy > maxR * maxR) continue;
-              const p = (y * rw + x) * 4;
+              const idx = rowOff + x;
+              const p = idx * 4;
               const R = sub[p], G = sub[p + 1], B = sub[p + 2];
               const lum = 0.299 * R + 0.587 * G + 0.114 * B;
               if (lum < 68 && B - R < 30) {
-                hCnt += 1;
+                mask[idx] = 1;
+                lumArr[idx] = lum;
                 const wt = Math.pow(Math.max(1.0, 88.0 - lum), 2.0);
-                coreX += x * wt;
-                coreY += y * wt;
-                coreW += wt;
+                wtArr[idx] = wt;
+                totalDarkPx += 1;
+                allCoreX += x * wt;
+                allCoreY += y * wt;
+                allCoreW += wt;
               }
             }
           }
 
-          if (hCnt < 12) {
-            bulls.push({ t: i + 1, rx, ry, rw, rh, cx, cy, hx: cx, hy: cy, shotFound: false, multiWarn: false, s: 0, x: false });
-          } else {
-            const hx = coreX / Math.max(1, coreW);
-            const hy = coreY / Math.max(1, coreW);
+          const comps = [];
+          if (totalDarkPx >= minDustPx) {
+            const vis = new Uint8Array(nPx);
+            const q = new Int32Array(totalDarkPx + 8);
+            for (let y = 2; y < rh - 2; y += 1) {
+              const rowOff = y * rw;
+              for (let x = 2; x < rw - 2; x += 1) {
+                const startIdx = rowOff + x;
+                if (!mask[startIdx] || vis[startIdx]) continue;
+                let qH = 0, qT = 0;
+                q[qT++] = startIdx;
+                vis[startIdx] = 1;
+                let cW = 0, cX = 0, cY = 0, minL = 255;
+                let minX = x, maxX = x, minY = y, maxY = y;
+                const pts = [];
+                while (qH < qT) {
+                  const cur = q[qH++];
+                  const py = (cur / rw) | 0;
+                  const px = cur - py * rw;
+                  const wt = wtArr[cur];
+                  const pl = lumArr[cur];
+                  cW += wt; cX += px * wt; cY += py * wt;
+                  if (pl < minL) minL = pl;
+                  if (px < minX) minX = px;
+                  if (px > maxX) maxX = px;
+                  if (py < minY) minY = py;
+                  if (py > maxY) maxY = py;
+                  pts.push(cur);
+                  for (let ny = py - 1; ny <= py + 1; ny += 1) {
+                    if (ny < 1 || ny >= rh - 1) continue;
+                    const nRow = ny * rw;
+                    for (let nx = px - 1; nx <= px + 1; nx += 1) {
+                      if (nx < 1 || nx >= rw - 1) continue;
+                      const nb = nRow + nx;
+                      if (mask[nb] && !vis[nb]) {
+                        vis[nb] = 1;
+                        q[qT++] = nb;
+                      }
+                    }
+                  }
+                }
+                if (pts.length < minDustPx) continue;
+                const hx0 = cX / Math.max(1e-6, cW);
+                const hy0 = cY / Math.max(1e-6, cW);
+                let sxx = 0, syy = 0, sxy = 0;
+                for (let k = 0; k < pts.length; k += 1) {
+                  const ci = pts[k];
+                  const py = (ci / rw) | 0, px = ci - py * rw;
+                  const wt = wtArr[ci];
+                  const dx = px - hx0, dy = py - hy0;
+                  sxx += dx * dx * wt; syy += dy * dy * wt; sxy += dx * dy * wt;
+                }
+                sxx /= Math.max(1e-6, cW); syy /= Math.max(1e-6, cW); sxy /= Math.max(1e-6, cW);
+                const tr = sxx + syy;
+                const disc = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) * 0.25 + sxy * sxy));
+                const lam1 = Math.max(0.25, tr * 0.5 + disc);
+                const lam2 = Math.max(0.25, tr * 0.5 - disc);
+                const elongation = Math.sqrt(lam1 / lam2);
+
+                // Check if an oversized/oblong blob is actually 2 touching pellet holes (figure-8)
+                const expSingleArea = Math.PI * Math.pow(1.95 * pxPerMm, 2);
+                const spanPx = Math.hypot(maxX - minX + 1, maxY - minY + 1);
+                let didSplit = false;
+                let overlapSuspect = false;
+                let secondLobe = null;
+
+                if (pts.length > expSingleArea * 1.18 && spanPx > 4.2 * pxPerMm) {
+                  const radDens = Math.max(2, Math.round(1.35 * pxPerMm));
+                  const radDens2 = radDens * radDens;
+                  const stepS = Math.max(1, Math.floor(pts.length / 110));
+                  const samples = [];
+                  for (let k = 0; k < pts.length; k += stepS) {
+                    const ci = pts[k];
+                    const sy0 = (ci / rw) | 0, sx0 = ci - sy0 * rw;
+                    let dSum = 0;
+                    for (let dy2 = -radDens; dy2 <= radDens; dy2 += 1) {
+                      const yy = sy0 + dy2;
+                      if (yy < minY || yy > maxY) continue;
+                      for (let dx2 = -radDens; dx2 <= radDens; dx2 += 1) {
+                        if (dx2 * dx2 + dy2 * dy2 > radDens2) continue;
+                        const xx = sx0 + dx2;
+                        if (xx >= minX && xx <= maxX) dSum += wtArr[yy * rw + xx];
+                      }
+                    }
+                    samples.push({ x: sx0, y: sy0, d: dSum });
+                  }
+                  samples.sort((a, b) => b.d - a.d);
+                  const pkA = samples[0];
+                  let pkB = null;
+                  const minLobeSepPx = 2.35 * pxPerMm;
+                  for (let sIdx = 1; sIdx < samples.length; sIdx += 1) {
+                    if (Math.hypot(samples[sIdx].x - pkA.x, samples[sIdx].y - pkA.y) >= minLobeSepPx) {
+                      pkB = samples[sIdx];
+                      break;
+                    }
+                  }
+                  if (pkB && pkB.d >= pkA.d * 0.34) {
+                    const sepMm = Math.hypot(pkB.x - pkA.x, pkB.y - pkA.y) / pxPerMm;
+                    const mx = Math.round((pkA.x + pkB.x) * 0.5), my = Math.round((pkA.y + pkB.y) * 0.5);
+                    let midDens = 0;
+                    for (let dy2 = -radDens; dy2 <= radDens; dy2 += 1) {
+                      const yy = my + dy2;
+                      if (yy < 0 || yy >= rh) continue;
+                      for (let dx2 = -radDens; dx2 <= radDens; dx2 += 1) {
+                        if (dx2 * dx2 + dy2 * dy2 > radDens2) continue;
+                        const xx = mx + dx2;
+                        if (xx >= 0 && xx < rw) midDens += wtArr[yy * rw + xx];
+                      }
+                    }
+                    const neckRatio = midDens / Math.max(1e-6, Math.min(pkA.d, pkB.d));
+                    if (sepMm >= 4.05 && neckRatio < 0.76) {
+                      let wA = 0, xA = 0, yA = 0, cntA = 0, minLA = 255;
+                      let wB = 0, xB = 0, yB = 0, cntB = 0, minLB = 255;
+                      for (let k = 0; k < pts.length; k += 1) {
+                        const ci = pts[k];
+                        const py = (ci / rw) | 0, px = ci - py * rw;
+                        const wt = wtArr[ci], pl = lumArr[ci];
+                        const dA = (px - pkA.x) * (px - pkA.x) + (py - pkA.y) * (py - pkA.y);
+                        const dB = (px - pkB.x) * (px - pkB.x) + (py - pkB.y) * (py - pkB.y);
+                        if (dA <= dB) { wA += wt; xA += px * wt; yA += py * wt; cntA += 1; if (pl < minLA) minLA = pl; }
+                        else { wB += wt; xB += px * wt; yB += py * wt; cntB += 1; if (pl < minLB) minLB = pl; }
+                      }
+                      if (cntA >= minHoleFloorPx && cntB >= minHoleFloorPx) {
+                        comps.push({ pxCount: cntA, hx: xA / wA, hy: yA / wA, coreW: wA, minLum: minLA, elongation: 1.0, overlapSuspect: false, secondLobe: null });
+                        comps.push({ pxCount: cntB, hx: xB / wB, hy: yB / wB, coreW: wB, minLum: minLB, elongation: 1.0, overlapSuspect: false, secondLobe: null });
+                        didSplit = true;
+                      }
+                    } else if (sepMm >= 2.35 && neckRatio < 0.92) {
+                      overlapSuspect = true;
+                      secondLobe = { hx: pkB.x, hy: pkB.y };
+                    }
+                  }
+                }
+
+                if (!didSplit) {
+                  comps.push({
+                    pxCount: pts.length,
+                    hx: hx0,
+                    hy: hy0,
+                    coreW: cW,
+                    minLum: minL,
+                    elongation,
+                    overlapSuspect,
+                    secondLobe
+                  });
+                }
+              }
+            }
+          }
+
+          comps.sort((a, b) => b.coreW - a.coreW);
+          rawBullAnalyses.push({ t: i + 1, rx, ry, rw, rh, cx, cy, sub, totalDarkPx, allCoreX, allCoreY, allCoreW, comps });
+        }
+
+        // Pass 2: Calibrate against sheet's own median single-hole area so Single-Shot scores remain 100% identical!
+        const primaryAreas = rawBullAnalyses
+          .map((rb) => (rb.comps[0] && rb.comps[0].pxCount >= minHoleFloorPx ? rb.comps[0].pxCount : 0))
+          .filter((a) => a > 0)
+          .sort((a, b) => a - b);
+        const defaultHoleArea = Math.PI * Math.pow(2.05 * pxPerMm, 2);
+        const medHoleArea = primaryAreas.length >= 6
+          ? primaryAreas[Math.floor(primaryAreas.length * 0.5)]
+          : defaultHoleArea;
+
+        const bulls = [];
+        for (let i = 0; i < 25; i += 1) {
+          const rb = rawBullAnalyses[i];
+          const { t, rx, ry, rw, rh, cx, cy, sub, totalDarkPx, allCoreX, allCoreY, allCoreW, comps } = rb;
+          const clearMinPx = Math.max(minHoleFloorPx, Math.round(medHoleArea * 0.38));
+          const minorMinPx = Math.max(minDustPx * 2, Math.round(medHoleArea * 0.18));
+
+          const clearComps = [];
+          const minorComps = [];
+          for (let k = 0; k < comps.length; k += 1) {
+            const c = comps[k];
+            const tooClose = clearComps.some((prev) => Math.hypot(c.hx - prev.hx, c.hy - prev.hy) < 3.4 * pxPerMm);
+            if (tooClose) continue;
+            if (c.pxCount >= clearMinPx && c.minLum < 58 && c.elongation < 2.95) {
+              clearComps.push(c);
+            } else if (c.pxCount >= minorMinPx && c.minLum < 64) {
+              minorComps.push(c);
+            }
+          }
+
+          if (clearComps.length === 0) {
+            if (totalDarkPx >= 12 && comps.length === 1 && comps[0].pxCount >= 12 && primaryAreas.length < 6) {
+              // Sparse/synthetic low-px sheet fallback
+              const hx = allCoreX / Math.max(1, allCoreW);
+              const hy = allCoreY / Math.max(1, allCoreW);
+              const distMm = Math.hypot(hx - cx, hy - cy) / pxPerMm;
+              const b10Vis = countVisible10RingSpokes(sub, rw, rh, cx, cy, pxPerMm, is50m, hx, hy);
+              const sc = scoreDistanceWith22Plug(distMm, is50m, b10Vis);
+              bulls.push({
+                t, rx, ry, rw, rh, cx, cy, hx, hy,
+                shotFound: true, noShotConfirmed: false, multiWarn: false,
+                shotStatus: 'SINGLE', shotCount: 1, penalty: 0,
+                rawSingleScore: sc.s, rawSingleX: sc.x, extraHits: [],
+                s: sc.s, x: sc.x
+              });
+            } else {
+              const hasFaintMark = minorComps.length > 0;
+              bulls.push({
+                t, rx, ry, rw, rh, cx, cy,
+                hx: hasFaintMark ? minorComps[0].hx : cx,
+                hy: hasFaintMark ? minorComps[0].hy : cy,
+                shotFound: false,
+                noShotConfirmed: false,
+                multiWarn: hasFaintMark,
+                shotStatus: 'NO_SHOT',
+                shotCount: 0,
+                penalty: 0,
+                rawSingleScore: 0,
+                rawSingleX: false,
+                extraHits: [],
+                statusReason: hasFaintMark ? 'Faint mark detected — confirm No Shot (0) or drag plug if grazed' : 'No shot detected on target (scored 0)',
+                s: 0,
+                x: false
+              });
+            }
+          } else if (clearComps.length === 1) {
+            // Preserve exact original core-weighted centroid when clean single component
+            const c0 = clearComps[0];
+            const hx = comps.length === 1 ? (allCoreX / Math.max(1, allCoreW)) : c0.hx;
+            const hy = comps.length === 1 ? (allCoreY / Math.max(1, allCoreW)) : c0.hy;
             const distMm = Math.hypot(hx - cx, hy - cy) / pxPerMm;
             const b10Vis = countVisible10RingSpokes(sub, rw, rh, cx, cy, pxPerMm, is50m);
             const sc = scoreDistanceWith22Plug(distMm, is50m, b10Vis);
-            const expectedHoleArea = Math.PI * Math.pow(2.25 * pxPerMm, 2);
+
+            const isKeyholeDouble =
+              c0.overlapSuspect ||
+              (c0.pxCount > medHoleArea * 1.68 && c0.elongation >= 1.44) ||
+              c0.pxCount > medHoleArea * 2.15;
+            const hasSecondSuspect = minorComps.length > 0;
+            const uncertain = isKeyholeDouble || hasSecondSuspect;
+
+            let secondCand = null;
+            if (hasSecondSuspect) {
+              const mc = minorComps[0];
+              const mDist = Math.hypot(mc.hx - cx, mc.hy - cy) / pxPerMm;
+              const mVis = countVisible10RingSpokes(sub, rw, rh, cx, cy, pxPerMm, is50m, mc.hx, mc.hy);
+              const mSc = scoreDistanceWith22Plug(mDist, is50m, mVis);
+              secondCand = { hx: mc.hx, hy: mc.hy, s: mSc.s, x: mSc.x };
+            } else if (c0.secondLobe) {
+              const lDist = Math.hypot(c0.secondLobe.hx - cx, c0.secondLobe.hy - cy) / pxPerMm;
+              const lVis = countVisible10RingSpokes(sub, rw, rh, cx, cy, pxPerMm, is50m, c0.secondLobe.hx, c0.secondLobe.hy);
+              const lSc = scoreDistanceWith22Plug(lDist, is50m, lVis);
+              secondCand = { hx: c0.secondLobe.hx, hy: c0.secondLobe.hy, s: lSc.s, x: lSc.x };
+            }
+
             bulls.push({
-              t: i + 1,
-              rx, ry, rw, rh,
-              cx, cy, hx, hy,
+              t, rx, ry, rw, rh, cx, cy, hx, hy,
               shotFound: true,
-              multiWarn: hCnt > expectedHoleArea * 2.35,
+              noShotConfirmed: false,
+              multiWarn: uncertain,
+              shotStatus: uncertain ? 'UNCERTAIN_MULTI' : 'SINGLE',
+              shotCount: 1,
+              penalty: 0,
+              rawSingleScore: sc.s,
+              rawSingleX: sc.x,
+              secondCandidate: secondCand,
+              extraHits: [],
+              statusReason: isKeyholeDouble
+                ? 'Enlarged / elongated hole — possible 2 overlapping shots. Please decide.'
+                : hasSecondSuspect
+                  ? 'Secondary mark near bull — please confirm 1 shot or apply 2-shot penalty.'
+                  : '',
               s: sc.s,
               x: sc.x
+            });
+          } else {
+            // 2+ Clear Separated Shots -> Lowest Score minus 1 per extra shot!
+            const scoredHits = clearComps.map((c) => {
+              const dMm = Math.hypot(c.hx - cx, c.hy - cy) / pxPerMm;
+              const vis = countVisible10RingSpokes(sub, rw, rh, cx, cy, pxPerMm, is50m, c.hx, c.hy);
+              const hSc = scoreDistanceWith22Plug(dMm, is50m, vis);
+              return { hx: c.hx, hy: c.hy, distMm: dMm, s: hSc.s, x: hSc.x };
+            });
+            scoredHits.sort((a, b) => a.s - b.s || Number(a.x) - Number(b.x) || b.distMm - a.distMm);
+            const lowestHit = scoredHits[0];
+            const extraShots = scoredHits.length - 1;
+            const penalisedScore = Math.max(0, lowestHit.s - extraShots);
+            const hitLabels = scoredHits.slice().reverse().map((h) => h.s + (h.x ? 'X' : '')).join(' & ');
+
+            bulls.push({
+              t, rx, ry, rw, rh, cx, cy,
+              hx: lowestHit.hx,
+              hy: lowestHit.hy,
+              shotFound: true,
+              noShotConfirmed: false,
+              multiWarn: false,
+              shotStatus: 'CLEAR_MULTI',
+              shotCount: scoredHits.length,
+              penalty: extraShots,
+              rawSingleScore: lowestHit.s,
+              rawSingleX: lowestHit.x,
+              extraHits: scoredHits.slice(1),
+              statusReason: scoredHits.length + ' clear shots (' + hitLabels + ') -> lowest ' + lowestHit.s + ' minus ' + extraShots + ' = ' + penalisedScore,
+              s: penalisedScore,
+              x: false
             });
           }
         }
@@ -2838,7 +3190,9 @@
         list.innerHTML = batch2550
           .map((c, idx) => {
             const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(c.shooterNumber));
-            const warnCnt = c.bulls.filter((b) => !b.shotFound || b.multiWarn).length;
+            const warnCnt = c.bulls.filter((b) => b.multiWarn || (!b.shotFound && !b.noShotConfirmed)).length;
+            const multiCnt = c.bulls.filter((b) => (b.shotCount || 1) >= 2).length;
+            const missCnt = c.bulls.filter((b) => !b.shotFound).length;
             return (
               '<div class="grp-card-btn' +
               (idx === selectedCardIdx2550 ? ' is-selected' : '') +
@@ -2857,7 +3211,9 @@
               '" style="min-height:26px;padding:2px 7px;font-size:0.66rem;">50&times;50</button></span></div><div style="font-size:0.74rem;color:var(--engraved-slate);margin-top:3px;">' +
               escapeHtml(c.stageKey + ' \u2022 ' + c.fileName) +
               (c._fromSavedCardKey ? ' \u2022 <span style="color:var(--highveld-cyan);">Query Edit</span>' : '') +
-              (warnCnt ? ' \u2022 <span style="color:var(--caution-gold);">' + warnCnt + ' bull(s) to check</span>' : '') +
+              (multiCnt ? ' \u2022 <span style="color:var(--highveld-cyan);font-weight:700;">' + multiCnt + ' multi-shot (-1)</span>' : '') +
+              (missCnt ? ' \u2022 <span style="color:#fca5a5;font-weight:700;">' + missCnt + ' missed (0)</span>' : '') +
+              (warnCnt ? ' \u2022 <span style="color:var(--caution-gold);font-weight:700;">' + warnCnt + ' bull(s) to check</span>' : '') +
               '</div></div>'
             );
           })
@@ -3046,9 +3402,22 @@
         reconstructed.is50m = is50m;
         for (let i = 0; i < 25; i += 1) {
           if (parsedBulls[i]) {
-            reconstructed.bulls[i].s = Number(parsedBulls[i].s ?? reconstructed.bulls[i].s);
-            reconstructed.bulls[i].x = Boolean(parsedBulls[i].x);
+            const pb = parsedBulls[i];
+            reconstructed.bulls[i].s = Number(pb.s ?? reconstructed.bulls[i].s);
+            reconstructed.bulls[i].x = Boolean(pb.x);
             reconstructed.bulls[i].multiWarn = false;
+            if (pb.st === 'NO_SHOT' || (Number(pb.s) === 0 && pb.sc === 0)) {
+              reconstructed.bulls[i].shotFound = false;
+              reconstructed.bulls[i].noShotConfirmed = true;
+              reconstructed.bulls[i].shotStatus = 'NO_SHOT';
+              reconstructed.bulls[i].shotCount = 0;
+              reconstructed.bulls[i].penalty = 0;
+            } else if (Number(pb.sc) >= 2 || pb.st === 'CLEAR_MULTI') {
+              reconstructed.bulls[i].shotFound = true;
+              reconstructed.bulls[i].shotCount = Math.max(2, Number(pb.sc || 2));
+              reconstructed.bulls[i].penalty = Number(pb.pen ?? (reconstructed.bulls[i].shotCount - 1));
+              reconstructed.bulls[i].shotStatus = 'CLEAR_MULTI';
+            }
           }
         }
         recalcCard2550(reconstructed);
@@ -3107,10 +3476,12 @@
         const card = batch2550[selectedCardIdx2550];
         const zCanvas = document.getElementById('bullZoomCanvas');
         const zCtx = zCanvas.getContext('2d');
+        const decBar = document.getElementById('bullDecisionBar2550');
         if (!card) {
           zCtx.fillStyle = '#0e1014';
           zCtx.fillRect(0, 0, zCanvas.width, zCanvas.height);
           document.getElementById('bull25Grid').innerHTML = '';
+          if (decBar) { decBar.className = 'bull-decision-bar'; decBar.innerHTML = ''; }
           return;
         }
 
@@ -3119,7 +3490,69 @@
         document.getElementById('cardTotalBadge2550').textContent = card.totalScore + ' / 250 (' + card.xCount + 'X \u2022 FM T' + card.firstMiss + ')';
 
         const b = card.bulls[selectedBullIdx2550];
-        document.getElementById('inspectorTitle2550').textContent = 'Bull T' + b.t + ' Inspector (.22 Plug)';
+        const scCount = b.shotFound ? Math.max(1, Number(b.shotCount || 1)) : 0;
+        const titleSuffix = !b.shotFound
+          ? ' \u2014 No Shot (0)'
+          : scCount >= 2
+            ? ' \u2014 ' + scCount + ' Shots (' + b.s + ', -' + (b.penalty || (scCount - 1)) + ' pen)'
+            : b.multiWarn
+              ? ' \u2014 Check 2nd Shot?'
+              : ' \u2014 Scored ' + b.s + (b.x ? 'X' : '');
+        document.getElementById('inspectorTitle2550').textContent = 'Bull T' + b.t + titleSuffix;
+
+        const btn2Shot = document.getElementById('btnAdminToggle2Shot');
+        if (btn2Shot) {
+          const isPen = b.shotFound && scCount >= 2;
+          btn2Shot.textContent = isPen ? '2-Shot Active (-' + (b.penalty || 1) + ')' : '2-Shot (-1)';
+          btn2Shot.classList.toggle('adm-btn-primary', isPen);
+        }
+
+        // Populate Admin Decision Bar when Multi-Shot, Uncertain Double-Shot, or Missed Bull
+        if (decBar) {
+          if (!b.shotFound) {
+            decBar.className = 'bull-decision-bar is-visible ' + (b.multiWarn || !b.noShotConfirmed ? 'is-miss' : 'is-miss');
+            decBar.innerHTML =
+              '<div style="font-weight:800;">Bull T' + b.t + ': No Shot Detected &mdash; Scored 0 (Missed Target)</div>' +
+              '<div style="margin-top:2px;opacity:0.92;">' + escapeHtml(b.statusReason || 'No pellet hole found inside this bull. Drag zoomed bull or click Place Plug if grazed.') + '</div>' +
+              '<div class="bull-decision-actions">' +
+              (b.noShotConfirmed && !b.multiWarn
+                ? '<span style="font-size:0.72rem;font-weight:800;color:var(--range-emerald);padding:6px 2px;">Confirmed Missed Target (0)</span>'
+                : '<button type="button" class="adm-btn adm-btn-primary adm-btn-sm" data-bdecide="confirm_miss">Confirm No Shot (0)</button>') +
+              '<button type="button" class="adm-btn adm-btn-sm" data-bdecide="place_shot">Place Plug &amp; Score Shot</button>' +
+              '</div>';
+          } else if (b.multiWarn) {
+            const baseLbl = (b.rawSingleScore ?? b.s) + ((b.rawSingleX ?? b.x) ? 'X' : '');
+            const candMin = b.secondCandidate ? Math.min(b.rawSingleScore ?? b.s, b.secondCandidate.s) : (b.rawSingleScore ?? b.s);
+            const penResult = Math.max(0, candMin - 1);
+            decBar.className = 'bull-decision-bar is-visible is-warn';
+            decBar.innerHTML =
+              '<div style="font-weight:800;">Bull T' + b.t + ' Flagged for Admin Decision &mdash; Possible Multiple Shots</div>' +
+              '<div style="margin-top:2px;opacity:0.94;">' + escapeHtml(b.statusReason || 'Hole shape or secondary mark is uncertain. Choose whether 1 or 2 shots hit this target:') + '</div>' +
+              '<div class="bull-decision-actions">' +
+              '<button type="button" class="adm-btn adm-btn-primary adm-btn-sm" data-bdecide="confirm_single">Confirm 1 Shot (Keep ' + baseLbl + ')</button>' +
+              '<button type="button" class="adm-btn adm-btn-sm" data-bdecide="apply_2shot">Confirm 2 Shots (' + candMin + ' &minus; 1 = ' + penResult + ')</button>' +
+              '<button type="button" class="adm-btn adm-btn-sm" data-bdecide="mark_miss">No Shot (0)</button>' +
+              '</div>';
+          } else if (scCount >= 2) {
+            const bestExtra = (b.extraHits && b.extraHits.length)
+              ? b.extraHits.slice().sort((a, c) => c.s - a.s || Number(c.x) - Number(a.x))[0]
+              : null;
+            const bestLbl = bestExtra ? (bestExtra.s + (bestExtra.x ? 'X' : '')) : ((b.rawSingleScore ?? b.s) + ((b.rawSingleX ?? false) ? 'X' : ''));
+            decBar.className = 'bull-decision-bar is-visible is-multi';
+            decBar.innerHTML =
+              '<div style="font-weight:800;">Bull T' + b.t + ': ' + scCount + ' Clear Shots &mdash; Lowest Minus ' + (b.penalty || (scCount - 1)) + ' Applied (Scored ' + b.s + ')</div>' +
+              '<div style="margin-top:2px;opacity:0.92;">' + escapeHtml(b.statusReason || ('Lowest shot (' + (b.rawSingleScore ?? (b.s + 1)) + ') minus ' + (b.penalty || 1) + ' penalty = ' + b.s + '.')) + '</div>' +
+              '<div class="bull-decision-actions">' +
+              (bestExtra
+                ? '<button type="button" class="adm-btn adm-btn-sm" data-bdecide="override_best1">Override: Only 1 Shot (Keep ' + bestLbl + ')</button>'
+                : '') +
+              '<button type="button" class="adm-btn adm-btn-sm" data-bdecide="confirm_single">Override: 1 Shot Here (' + (b.rawSingleScore ?? Math.min(10, b.s + 1)) + ')</button>' +
+              '</div>';
+          } else {
+            decBar.className = 'bull-decision-bar';
+            decBar.innerHTML = '';
+          }
+        }
 
         // Fixed-Plug Vernier Inspector: center view on (hx, hy) so .22 plug stays fixed at (mid, mid) while bull slides underneath!
         const halfWinPx = (adminBullCloseup ? 9.5 : 17.5) * card.pxPerMm;
@@ -3154,8 +3587,49 @@
         zCtx.moveTo(bullSx, bullSy - 10); zCtx.lineTo(bullSx, bullSy + 10);
         zCtx.stroke();
 
-        // Fixed .22 Plug overlay (2.75mm radius) at dead center
         const plugR = PLUG_RADIUS_MM * card.pxPerMm * sc;
+
+        // Draw any secondary clear shots (extraHits) or uncertain candidate plug on the zoomed bull
+        if (b.shotFound && Array.isArray(b.extraHits) && b.extraHits.length) {
+          zCtx.save();
+          zCtx.setLineDash([5, 4]);
+          zCtx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          b.extraHits.forEach((eh) => {
+            const ex = mid + (eh.hx - vLocalX) * sc;
+            const ey = mid + (eh.hy - vLocalY) * sc;
+            zCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+            zCtx.strokeStyle = '#38bdf8';
+            zCtx.lineWidth = 2.2;
+            zCtx.beginPath();
+            zCtx.arc(ex, ey, plugR, 0, Math.PI * 2);
+            zCtx.fill();
+            zCtx.stroke();
+            const lbl = 'Shot: ' + eh.s + (eh.x ? 'X' : '');
+            const tw = zCtx.measureText(lbl).width + 10;
+            zCtx.setLineDash([]);
+            zCtx.fillStyle = 'rgba(14, 16, 20, 0.88)';
+            zCtx.fillRect(ex - tw * 0.5, ey - plugR - 20, tw, 16);
+            zCtx.fillStyle = '#38bdf8';
+            zCtx.textAlign = 'center';
+            zCtx.textBaseline = 'middle';
+            zCtx.fillText(lbl, ex, ey - plugR - 12);
+            zCtx.setLineDash([5, 4]);
+          });
+          zCtx.restore();
+        } else if (b.multiWarn && b.secondCandidate) {
+          zCtx.save();
+          const sx2 = mid + (b.secondCandidate.hx - vLocalX) * sc;
+          const sy2 = mid + (b.secondCandidate.hy - vLocalY) * sc;
+          zCtx.setLineDash([4, 4]);
+          zCtx.strokeStyle = '#fbbf24';
+          zCtx.lineWidth = 2.0;
+          zCtx.beginPath();
+          zCtx.arc(sx2, sy2, plugR, 0, Math.PI * 2);
+          zCtx.stroke();
+          zCtx.restore();
+        }
+
+        // Fixed .22 Plug overlay (2.75mm radius) at dead center
         zCtx.save();
         if (b.shotFound) {
           zCtx.fillStyle = 'rgba(240, 125, 38, 0.24)';
@@ -3167,14 +3641,14 @@
           zCtx.stroke();
         } else {
           zCtx.setLineDash([6, 5]);
-          zCtx.strokeStyle = 'rgba(240, 125, 38, 0.72)';
+          zCtx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
           zCtx.lineWidth = 2.0;
           zCtx.beginPath();
           zCtx.arc(mid, mid, plugR, 0, Math.PI * 2);
           zCtx.stroke();
         }
         zCtx.setLineDash([]);
-        zCtx.strokeStyle = '#f07d26';
+        zCtx.strokeStyle = b.shotFound ? '#f07d26' : '#f87171';
         zCtx.lineWidth = 1.4;
         zCtx.beginPath();
         zCtx.moveTo(mid - 12, mid); zCtx.lineTo(mid - 5, mid);
@@ -3185,22 +3659,37 @@
         zCtx.restore();
 
         document.getElementById('bull25Grid').innerHTML = card.bulls
-          .map(
-            (item, idx) =>
-              '<div class="bull-cell' +
+          .map((item, idx) => {
+            const isMulti = item.shotFound && (item.shotCount || 1) >= 2;
+            const isMiss = !item.shotFound;
+            const isWarn = item.multiWarn || (isMiss && !item.noShotConfirmed);
+            const cellCls =
               (idx === selectedBullIdx2550 ? ' is-selected' : '') +
-              (!item.shotFound || item.multiWarn ? ' is-warn' : '') +
+              (isWarn ? ' is-warn' : isMulti ? ' is-multi' : isMiss ? ' is-miss' : '');
+            const subTag = item.multiWarn
+              ? '<span class="bull-subtag is-warn">2X?</span>'
+              : isMulti
+                ? '<span class="bull-subtag is-multi">' + item.shotCount + 'X -' + (item.penalty || 1) + '</span>'
+                : isMiss
+                  ? '<span class="bull-subtag is-miss">MISS</span>'
+                  : '';
+            return (
+              '<div class="bull-cell' +
+              cellCls +
               '" data-bidx="' +
               idx +
-              '"><div class="bull-tnum">T' +
+              '"><div class="bull-tnum"><span>T' +
               item.t +
+              '</span>' +
+              subTag +
               '</div><div class="bull-score' +
               (item.x ? ' is-x' : '') +
               '">' +
               item.s +
               (item.x ? 'X' : '') +
               '</div></div>'
-          )
+            );
+          })
           .join('');
       }
 
@@ -3217,13 +3706,134 @@
         const subData = subCtx.getImageData(b.rx, b.ry, b.rw, b.rh).data;
         const b10VisOut = countVisible10RingSpokes(subData, b.rw, b.rh, b.cx, b.cy, card.pxPerMm, card.is50m, b.hx, b.hy);
         const sc = scoreDistanceWith22Plug(distMm, card.is50m, b10VisOut);
-        b.s = sc.s;
-        b.x = sc.x;
+        b.rawSingleScore = sc.s;
+        b.rawSingleX = sc.x;
+        if ((b.shotCount || 1) >= 2) {
+          let minRaw = sc.s;
+          if (Array.isArray(b.extraHits)) {
+            b.extraHits.forEach((eh) => { if (eh.s < minRaw) minRaw = eh.s; });
+          }
+          const pen = b.penalty || (b.shotCount - 1);
+          b.s = Math.max(0, minRaw - pen);
+          b.x = false;
+          b.shotStatus = 'CLEAR_MULTI';
+        } else {
+          b.s = sc.s;
+          b.x = sc.x;
+          b.shotStatus = 'SINGLE';
+        }
         recalcCard2550(card);
         renderBatchList2550();
         renderInspector2550();
         renderRunningLeaderboard();
       }
+
+      document.getElementById('bullDecisionBar2550').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-bdecide]');
+        const card = batch2550[selectedCardIdx2550];
+        if (!btn || !card) return;
+        const act = btn.getAttribute('data-bdecide');
+        const b = card.bulls[selectedBullIdx2550];
+        if (act === 'confirm_miss' || act === 'mark_miss') {
+          b.shotFound = false;
+          b.noShotConfirmed = true;
+          b.multiWarn = false;
+          b.shotStatus = 'NO_SHOT';
+          b.shotCount = 0;
+          b.penalty = 0;
+          b.s = 0;
+          b.x = false;
+        } else if (act === 'place_shot') {
+          b.shotFound = true;
+          b.noShotConfirmed = false;
+          b.multiWarn = false;
+          b.shotCount = 1;
+          b.penalty = 0;
+          if (!Number.isFinite(b.hx)) { b.hx = b.cx; b.hy = b.cy; }
+          recomputeAdminBullScore(card, b);
+          return;
+        } else if (act === 'confirm_single') {
+          b.shotFound = true;
+          b.multiWarn = false;
+          b.shotCount = 1;
+          b.penalty = 0;
+          b.extraHits = [];
+          b.shotStatus = 'SINGLE';
+          recomputeAdminBullScore(card, b);
+          return;
+        } else if (act === 'override_best1' && Array.isArray(b.extraHits) && b.extraHits.length) {
+          const bestHit = b.extraHits.slice().sort((a, c) => c.s - a.s || Number(c.x) - Number(a.x))[0];
+          b.hx = bestHit.hx;
+          b.hy = bestHit.hy;
+          b.shotFound = true;
+          b.multiWarn = false;
+          b.shotCount = 1;
+          b.penalty = 0;
+          b.extraHits = [];
+          b.shotStatus = 'SINGLE';
+          recomputeAdminBullScore(card, b);
+          return;
+        } else if (act === 'apply_2shot') {
+          b.shotFound = true;
+          b.multiWarn = false;
+          const curRaw = b.rawSingleScore ?? b.s;
+          const curX = b.rawSingleX ?? b.x;
+          if (b.secondCandidate && b.secondCandidate.s < curRaw) {
+            b.extraHits = [{ hx: b.hx, hy: b.hy, s: curRaw, x: curX }];
+            b.hx = b.secondCandidate.hx;
+            b.hy = b.secondCandidate.hy;
+            b.rawSingleScore = b.secondCandidate.s;
+            b.rawSingleX = b.secondCandidate.x;
+          } else if (b.secondCandidate) {
+            b.extraHits = [b.secondCandidate];
+          } else {
+            b.extraHits = [];
+          }
+          b.shotCount = 2;
+          b.penalty = 1;
+          b.shotStatus = 'CLEAR_MULTI';
+          const minRaw = b.secondCandidate ? Math.min(curRaw, b.secondCandidate.s) : curRaw;
+          b.s = Math.max(0, minRaw - 1);
+          b.x = false;
+          b.statusReason = 'Admin confirmed 2 shots on target -> lowest (' + minRaw + ') minus 1 = ' + b.s;
+        }
+        recalcCard2550(card);
+        renderBatchList2550();
+        renderInspector2550();
+        renderRunningLeaderboard();
+      });
+
+      document.getElementById('btnAdminToggle2Shot').addEventListener('click', () => {
+        const card = batch2550[selectedCardIdx2550];
+        if (!card) return;
+        const b = card.bulls[selectedBullIdx2550];
+        if (!b.shotFound) {
+          showToast('This bull is marked No Shot (0). Place a shot first before applying a 2-shot penalty.', 'warn');
+          return;
+        }
+        b.multiWarn = false;
+        if ((b.shotCount || 1) >= 2) {
+          b.shotCount = 1;
+          b.penalty = 0;
+          b.extraHits = [];
+          b.shotStatus = 'SINGLE';
+          recomputeAdminBullScore(card, b);
+          showToast('Restored Bull T' + b.t + ' to single-shot score (' + b.s + (b.x ? 'X' : '') + ').');
+        } else {
+          const curRaw = b.rawSingleScore ?? b.s;
+          b.shotCount = 2;
+          b.penalty = 1;
+          b.shotStatus = 'CLEAR_MULTI';
+          b.s = Math.max(0, curRaw - 1);
+          b.x = false;
+          b.statusReason = '2-shot penalty applied -> lowest (' + curRaw + ') minus 1 = ' + b.s;
+          recalcCard2550(card);
+          renderBatchList2550();
+          renderInspector2550();
+          renderRunningLeaderboard();
+          showToast('Applied 2-shot penalty (-1) on Bull T' + b.t + ': ' + curRaw + ' -> ' + b.s + '.');
+        }
+      });
 
       function adminZoomPt(zCanvas, e) {
         const rect = zCanvas.getBoundingClientRect();
@@ -3288,9 +3898,24 @@
         const card = batch2550[selectedCardIdx2550];
         if (!btn || !card) return;
         const b = card.bulls[selectedBullIdx2550];
-        b.s = Number(btn.getAttribute('data-setpts'));
+        const pts = Number(btn.getAttribute('data-setpts'));
+        const isMissBtn = btn.getAttribute('data-setmiss') === '1' || pts === 0;
+        b.s = pts;
         b.x = btn.getAttribute('data-setx') === '1';
         b.multiWarn = false;
+        if (isMissBtn) {
+          b.shotFound = false;
+          b.noShotConfirmed = true;
+          b.shotStatus = 'NO_SHOT';
+          b.shotCount = 0;
+          b.penalty = 0;
+          b.extraHits = [];
+        } else {
+          if (!b.shotFound) { b.shotFound = true; b.hx = b.cx; b.hy = b.cy; }
+          b.rawSingleScore = pts;
+          b.rawSingleX = b.x;
+          if ((b.shotCount || 1) < 2) b.shotStatus = 'SINGLE';
+        }
         recalcCard2550(card);
         renderBatchList2550();
         renderInspector2550();
@@ -3358,7 +3983,14 @@
             totalScore: c.totalScore,
             xCount: c.xCount,
             firstMiss: c.firstMiss,
-            bullScores: c.bulls.map((b) => ({ t: b.t, s: b.s, x: b.x })),
+            bullScores: c.bulls.map((b) => ({
+              t: b.t,
+              s: b.s,
+              x: b.x,
+              sc: b.shotFound ? Math.max(1, Number(b.shotCount || 1)) : 0,
+              pen: Number(b.penalty || 0),
+              st: b.shotStatus || (b.shotFound ? 'SINGLE' : 'NO_SHOT')
+            })),
             cardImageUrl: isLiveWix ? imageUrl : ''
           });
         }

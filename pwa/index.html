@@ -356,16 +356,44 @@
     .bull-btn.is-low {
       border-color: rgba(251, 191, 36, 0.45);
     }
+    .bull-btn.is-multi {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.11);
+    }
+    .bull-btn.is-warn {
+      border-color: var(--caution-gold);
+      background: rgba(251, 191, 36, 0.14);
+    }
+    .bull-btn.is-miss {
+      border-color: rgba(248, 113, 113, 0.6);
+      background: rgba(248, 113, 113, 0.10);
+    }
 
     .bull-btn .b-idx {
-      display: block;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
       font-size: 0.66rem;
       color: var(--engraved-slate);
       font-weight: 700;
     }
+    .bull-btn .b-tag {
+      display: inline-block;
+      padding: 0 3px;
+      border-radius: 4px;
+      font-size: 0.54rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+    .bull-btn .b-tag.is-multi { background: rgba(56, 189, 248, 0.22); color: var(--highveld-cyan); }
+    .bull-btn .b-tag.is-warn { background: rgba(251, 191, 36, 0.24); color: var(--caution-gold); }
+    .bull-btn .b-tag.is-miss { background: rgba(248, 113, 113, 0.22); color: #fca5a5; }
     .bull-btn .b-sc {
       display: block;
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 0.94rem;
       font-weight: 800;
       margin-top: 2px;
@@ -373,6 +401,21 @@
     .bull-btn.is-x .b-sc { color: var(--badger-ember); }
     .bull-btn.is-ten .b-sc { color: var(--range-emerald); }
     .bull-btn.is-low .b-sc { color: var(--caution-gold); }
+    .bull-btn.is-multi .b-sc { color: var(--highveld-cyan); }
+    .bull-btn.is-miss .b-sc { color: #fca5a5; }
+
+    .br-multi-banner {
+      display: none;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      margin-bottom: 10px;
+      border: 1px solid var(--hairline-slate);
+      background: var(--bore-black);
+    }
+    .br-multi-banner.is-warn { display: block; border-color: rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.11); color: #fde68a; }
+    .br-multi-banner.is-multi { display: block; border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.10); color: #bae6fd; }
+    .br-multi-banner.is-miss { display: block; border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.10); color: #fecaca; }
 
     .loupe-wrap {
       display: flex;
@@ -879,6 +922,7 @@
             </div>
 
             <div id="grpShortWarn" style="display:none;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.45);color:var(--caution-gold);border-radius:8px;padding:9px 11px;font-size:0.79rem;font-weight:700;margin-bottom:10px;"></div>
+            <div id="brMultiWarn" class="br-multi-banner"></div>
 
             <div class="loupe-wrap">
               <canvas id="loupeCanvas" width="440" height="440" title="Drag anywhere to slide the target bull underneath the fixed .22 plug"></canvas>
@@ -895,7 +939,8 @@
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;" id="brLoupeActions">
                   <button type="button" class="btn btn-sm" id="btnLoupeZoom">2x Ring Zoom</button>
-                  <button type="button" class="btn btn-sm" id="btnMarkMiss">0 / Miss</button>
+                  <button type="button" class="btn btn-sm" id="btnToggle2Shot">2-Shot (-1)</button>
+                  <button type="button" class="btn btn-sm" id="btnMarkMiss">No Shot (0)</button>
                   <button type="button" class="btn btn-sm" id="btnJumpToSave1">Attach &amp; Save &rarr;</button>
                 </div>
                 <div style="display:none;flex-wrap:wrap;gap:6px;" id="grpLoupeActions">
@@ -1100,7 +1145,7 @@
   <div id="printTargetArea"></div>
 
   <script src="./crest-data.js" defer></script>
-  <script src="./target-engine.js?v=9" defer></script>
+  <script src="./target-engine.js?v=10" defer></script>
   <script defer>
     window.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -1279,7 +1324,7 @@
 
         if (authed) {
           document.getElementById('syncStatusLbl').textContent =
-            'Member #' + syncedShooter.shooterNumber + ' · ' + (syncedShooter.fullName || 'Verified') + ' · v9';
+            'Member #' + syncedShooter.shooterNumber + ' · ' + (syncedShooter.fullName || 'Verified') + ' · v10';
           document.getElementById('syncShooterNum').value = syncedShooter.shooterNumber || '';
           document.getElementById('syncEmail').value = syncedShooter.email || '';
           if (isVeloConnected) document.getElementById('pwaAccountBox').style.display = 'none';
@@ -2046,10 +2091,29 @@
 
         const mat = document.getElementById('bullMatrix');
         mat.innerHTML = scoredBulls.map(function (b, idx) {
-          const cls = (idx === selectedBullIdx ? ' is-selected' : '') +
-            (b.isX ? ' is-x' : (b.score === 10 ? ' is-ten' : ' is-low'));
-          return '<button type="button" class="bull-btn' + cls + '" data-bidx="' + idx + '">' +
-            '<span class="b-idx">T' + b.bull + '</span>' +
+          const isMulti = b.hasShot && (b.shotCount || 1) >= 2;
+          const isMiss = !b.hasShot;
+          const isWarn = Boolean(b.multiWarn);
+          const stateCls = isWarn
+            ? ' is-warn'
+            : isMulti
+              ? ' is-multi'
+              : isMiss
+                ? ' is-miss'
+                : b.isX
+                  ? ' is-x'
+                  : b.score === 10
+                    ? ' is-ten'
+                    : ' is-low';
+          const subTag = isWarn
+            ? '<span class="b-tag is-warn">2X?</span>'
+            : isMulti
+              ? '<span class="b-tag is-multi">' + b.shotCount + 'X -' + (b.penalty || 1) + '</span>'
+              : isMiss
+                ? '<span class="b-tag is-miss">MISS</span>'
+                : '';
+          return '<button type="button" class="bull-btn' + (idx === selectedBullIdx ? ' is-selected' : '') + stateCls + '" data-bidx="' + idx + '">' +
+            '<span class="b-idx"><span>T' + b.bull + '</span>' + subTag + '</span>' +
             '<span class="b-sc">' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0') + '</span></button>';
         }).join('');
         mat.querySelectorAll('.bull-btn').forEach(function (btn) {
@@ -2063,14 +2127,68 @@
       }
 
       function renderLoupe() {
-        if (scanMode === 'GROUPING') { renderGroupingUI(); return; }
+        if (scanMode === 'GROUPING') {
+          const mw0 = document.getElementById('brMultiWarn');
+          if (mw0) { mw0.className = 'br-multi-banner'; mw0.innerHTML = ''; }
+          renderGroupingUI();
+          return;
+        }
         const lc = document.getElementById('loupeCanvas');
         const lctx = lc.getContext('2d');
+        const mw = document.getElementById('brMultiWarn');
         lctx.fillStyle = '#0e1014';
         lctx.fillRect(0, 0, lc.width, lc.height);
-        if (!warpedCanvas || !scoredBulls[selectedBullIdx]) return;
+        if (!warpedCanvas || !scoredBulls[selectedBullIdx]) {
+          if (mw) { mw.className = 'br-multi-banner'; mw.innerHTML = ''; }
+          return;
+        }
 
         const b = scoredBulls[selectedBullIdx];
+        const scCount = b.hasShot ? Math.max(1, Number(b.shotCount || 1)) : 0;
+        const btn2 = document.getElementById('btnToggle2Shot');
+        if (btn2) {
+          const isPen = b.hasShot && scCount >= 2;
+          btn2.textContent = isPen ? '2-Shot (-' + (b.penalty || 1) + ')' : '2-Shot (-1)';
+          btn2.classList.toggle('btn-primary', isPen);
+        }
+
+        if (mw) {
+          if (!b.hasShot) {
+            mw.className = 'br-multi-banner is-miss';
+            mw.innerHTML =
+              '<strong>Bull #' + b.bull + ': No Shot Detected &mdash; Scored 0</strong>' +
+              '<div style="margin-top:2px;opacity:0.92;">Missed target scores 0. Drag the bull or tap Place Shot if grazed:</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">' +
+              '<button type="button" class="btn btn-sm" data-bract="place">Place Shot</button></div>';
+          } else if (b.multiWarn) {
+            const rawLbl = (b.rawSingleScore ?? b.score) + ((b.rawSingleIsX ?? b.isX) ? 'X' : '');
+            const candMin = b.secondCandidate ? Math.min(b.rawSingleScore ?? b.score, b.secondCandidate.score) : (b.rawSingleScore ?? b.score);
+            const penVal = Math.max(0, candMin - 1);
+            mw.className = 'br-multi-banner is-warn';
+            mw.innerHTML =
+              '<strong>Bull #' + b.bull + ': Uncertain Double-Shot &mdash; Please Confirm</strong>' +
+              '<div style="margin-top:2px;opacity:0.92;">' + esc(b.statusReason || 'Possible 2 overlapping shots detected.') + '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">' +
+              '<button type="button" class="btn btn-primary btn-sm" data-bract="single">Confirm 1 Shot (' + rawLbl + ')</button>' +
+              '<button type="button" class="btn btn-sm" data-bract="multi2">Apply 2-Shot (' + candMin + ' &minus; 1 = ' + penVal + ')</button>' +
+              '<button type="button" class="btn btn-sm" data-bract="miss">No Shot (0)</button></div>';
+          } else if (scCount >= 2) {
+            const bestExtra = (b.extraHits && b.extraHits.length)
+              ? b.extraHits.slice().sort(function (a, c) { return c.score - a.score || Number(c.isX) - Number(a.isX); })[0]
+              : null;
+            mw.className = 'br-multi-banner is-multi';
+            mw.innerHTML =
+              '<strong>Bull #' + b.bull + ': ' + scCount + ' Shots &mdash; Lowest Minus ' + (b.penalty || 1) + ' = ' + b.score + '</strong>' +
+              '<div style="margin-top:2px;opacity:0.92;">' + esc(b.statusReason || '') + '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">' +
+              (bestExtra ? '<button type="button" class="btn btn-sm" data-bract="best1">Only 1 Shot (Keep ' + bestExtra.score + (bestExtra.isX ? 'X' : '') + ')</button>' : '') +
+              '<button type="button" class="btn btn-sm" data-bract="single">Keep Current as 1 Shot</button></div>';
+          } else {
+            mw.className = 'br-multi-banner';
+            mw.innerHTML = '';
+          }
+        }
+
         const halfWinMm = loupeCloseup ? 9.5 : 17.5;
         const halfWin = halfWinMm * b.pxPerMm;
         const viewCx = b.hasShot ? b.hitX : b.cxPx;
@@ -2100,8 +2218,42 @@
         lctx.moveTo(bullSx, bullSy - 10); lctx.lineTo(bullSx, bullSy + 10);
         lctx.stroke();
 
-        // Constant Fixed Center .22 Plug Gauge (Target moves underneath!)
         const pr = currentPlugRadius() * b.pxPerMm * scaleToLoupe;
+        if (b.hasShot && Array.isArray(b.extraHits) && b.extraHits.length) {
+          lctx.save();
+          lctx.setLineDash([5, 4]);
+          lctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          b.extraHits.forEach(function (eh) {
+            const ex = mid + (eh.hitX - viewCx) * scaleToLoupe;
+            const ey = mid + (eh.hitY - viewCy) * scaleToLoupe;
+            lctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+            lctx.strokeStyle = '#38bdf8';
+            lctx.lineWidth = 2.2;
+            lctx.beginPath(); lctx.arc(ex, ey, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
+            const lbl = eh.score + (eh.isX ? 'X' : '');
+            const tw = lctx.measureText(lbl).width + 10;
+            lctx.setLineDash([]);
+            lctx.fillStyle = 'rgba(14, 16, 20, 0.88)';
+            lctx.fillRect(ex - tw * 0.5, ey - pr - 18, tw, 15);
+            lctx.fillStyle = '#38bdf8';
+            lctx.textAlign = 'center';
+            lctx.textBaseline = 'middle';
+            lctx.fillText(lbl, ex, ey - pr - 10.5);
+            lctx.setLineDash([5, 4]);
+          });
+          lctx.restore();
+        } else if (b.multiWarn && b.secondCandidate) {
+          lctx.save();
+          const sx2 = mid + (b.secondCandidate.hitX - viewCx) * scaleToLoupe;
+          const sy2 = mid + (b.secondCandidate.hitY - viewCy) * scaleToLoupe;
+          lctx.setLineDash([4, 4]);
+          lctx.strokeStyle = '#fbbf24';
+          lctx.lineWidth = 2.0;
+          lctx.beginPath(); lctx.arc(sx2, sy2, pr, 0, Math.PI * 2); lctx.stroke();
+          lctx.restore();
+        }
+
+        // Constant Fixed Center .22 Plug Gauge (Target moves underneath!)
         lctx.save();
         if (b.hasShot) {
           lctx.fillStyle = 'rgba(240, 125, 38, 0.24)';
@@ -2110,12 +2262,12 @@
           lctx.beginPath(); lctx.arc(mid, mid, pr, 0, Math.PI * 2); lctx.fill(); lctx.stroke();
         } else {
           lctx.setLineDash([6, 5]);
-          lctx.strokeStyle = 'rgba(240, 125, 38, 0.72)';
+          lctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
           lctx.lineWidth = 2.2;
           lctx.beginPath(); lctx.arc(mid, mid, pr, 0, Math.PI * 2); lctx.stroke();
         }
         lctx.setLineDash([]);
-        lctx.strokeStyle = '#f07d26';
+        lctx.strokeStyle = b.hasShot ? '#f07d26' : '#f87171';
         lctx.lineWidth = 1.4;
         const gIn = 5, gOut = 12;
         lctx.beginPath();
@@ -2126,8 +2278,13 @@
         lctx.stroke();
         lctx.restore();
 
+        const titleScore = !b.hasShot
+          ? '0 (No Shot)'
+          : scCount >= 2
+            ? (b.score + ' (' + scCount + ' Shots, -' + (b.penalty || 1) + ')')
+            : (b.score + (b.isX ? 'X' : '') + (b.multiWarn ? ' (2X?)' : ''));
         document.getElementById('loupeTitle').textContent =
-          'Bull #' + b.bull + ' (' + (is50 ? '50m' : '25m') + ') — Scored ' + (b.hasShot ? (b.score + (b.isX ? 'X' : '')) : '0 (Miss)');
+          'Bull #' + b.bull + ' (' + (is50 ? '50m' : '25m') + ') — Scored ' + titleScore;
       }
 
       function recomputeAllBenchrestScores() {
@@ -2137,8 +2294,7 @@
         document.getElementById('scGaugeVal').textContent = (is50 ? '50m' : '25m') + ' · ' + pTag;
         if (scoredBulls.length === 25) {
           scoredBulls.forEach(function (b) {
-            const sc = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, pRad, b.visible10Spokes, b.centerWhiteFrac);
-            b.score = sc.score; b.isX = sc.isX;
+            Engine.recomputeBenchrestBull(b, is50, pRad);
           });
         }
         renderBullMatrixAndTotals();
@@ -2298,8 +2454,9 @@
 
       function applyBenchrestBullAdjustment(b) {
         const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
-        const res = Engine.evaluateBenchrestPlug(b.cxPx, b.cyPx, b.pxX || b.pxPerMm, b.pxY || b.pxPerMm, b.hitX, b.hitY, b.hasShot, is50, currentPlugRadius(), b.visible10Spokes, b.centerWhiteFrac);
-        b.score = res.score; b.isX = res.isX;
+        b.multiWarn = false;
+        if (!b.shotCount) b.shotCount = 1;
+        Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
         renderBullMatrixAndTotals(); renderLoupe();
       }
 
@@ -2376,9 +2533,71 @@
         renderLoupe();
       });
 
+      document.getElementById('btnToggle2Shot').addEventListener('click', function () {
+        if (!scoredBulls[selectedBullIdx]) return;
+        const b = scoredBulls[selectedBullIdx];
+        if (!b.hasShot) {
+          showToast('Bull is marked No Shot (0) — drag or place shot first.', true);
+          return;
+        }
+        b.multiWarn = false;
+        if ((b.shotCount || 1) >= 2) {
+          b.shotCount = 1;
+          b.penalty = 0;
+          b.extraHits = [];
+          b.shotStatus = 'SINGLE';
+        } else {
+          b.shotCount = 2;
+          b.penalty = 1;
+          b.shotStatus = 'CLEAR_MULTI';
+        }
+        const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
+        Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
+        renderBullMatrixAndTotals(); renderLoupe();
+      });
+
+      document.getElementById('brMultiWarn').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-bract]');
+        if (!btn || !scoredBulls[selectedBullIdx]) return;
+        const act = btn.getAttribute('data-bract');
+        const b = scoredBulls[selectedBullIdx];
+        const is50 = scanMode === 'BR50' || scanMode === 'BR50_OFF';
+        if (act === 'miss') {
+          b.hasShot = false; b.multiWarn = false; b.extraHits = [];
+          Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
+        } else if (act === 'place') {
+          b.hasShot = true; b.multiWarn = false; b.shotCount = 1; b.penalty = 0; b.hitX = b.cxPx; b.hitY = b.cyPx;
+          Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
+        } else if (act === 'single') {
+          b.hasShot = true; b.multiWarn = false; b.shotCount = 1; b.penalty = 0; b.extraHits = [];
+          Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
+        } else if (act === 'best1' && Array.isArray(b.extraHits) && b.extraHits.length) {
+          const bestHit = b.extraHits.slice().sort(function (a, c) { return c.score - a.score || Number(c.isX) - Number(a.isX); })[0];
+          b.hitX = bestHit.hitX; b.hitY = bestHit.hitY;
+          b.hasShot = true; b.multiWarn = false; b.shotCount = 1; b.penalty = 0; b.extraHits = [];
+          Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
+        } else if (act === 'multi2') {
+          b.hasShot = true; b.multiWarn = false;
+          const curRaw = b.rawSingleScore ?? b.score;
+          const curX = b.rawSingleIsX ?? b.isX;
+          if (b.secondCandidate && b.secondCandidate.score < curRaw) {
+            b.extraHits = [{ hitX: b.hitX, hitY: b.hitY, score: curRaw, isX: curX }];
+            b.hitX = b.secondCandidate.hitX; b.hitY = b.secondCandidate.hitY;
+          } else if (b.secondCandidate) {
+            b.extraHits = [b.secondCandidate];
+          } else {
+            b.extraHits = [];
+          }
+          b.shotCount = 2; b.penalty = 1;
+          Engine.recomputeBenchrestBull(b, is50, currentPlugRadius());
+        }
+        renderBullMatrixAndTotals(); renderLoupe();
+      });
+
       document.getElementById('btnMarkMiss').addEventListener('click', function () {
         if (!scoredBulls[selectedBullIdx]) return;
-        scoredBulls[selectedBullIdx].hasShot = false; scoredBulls[selectedBullIdx].score = 0; scoredBulls[selectedBullIdx].isX = false;
+        const b = scoredBulls[selectedBullIdx];
+        b.hasShot = false; b.multiWarn = false; b.shotCount = 0; b.penalty = 0; b.extraHits = []; b.score = 0; b.isX = false;
         renderBullMatrixAndTotals(); renderLoupe();
       });
 
