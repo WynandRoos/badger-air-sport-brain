@@ -497,6 +497,62 @@
       font-size: 0.9rem;
     }
 
+    .ts-live-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: rgba(52, 211, 153, 0.09);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .ts-live-banner.is-visible { display: flex; }
+
+    .ts-live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--range-emerald);
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    .ts-loyalty-val {
+      font-weight: 800;
+      color: var(--filament-gold);
+      white-space: nowrap;
+    }
+
+    .ts-query-bull-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .ts-query-bull-cell {
+      background: var(--bore-black);
+      border: 1px solid var(--hairline-slate);
+      border-radius: 6px;
+      padding: 5px 4px;
+      text-align: center;
+    }
+    .ts-query-bull-cell .tnum {
+      font-size: 0.63rem;
+      color: var(--engraved-slate);
+      font-weight: 700;
+    }
+    .ts-query-bull-cell .bval {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--chalk-white);
+    }
+    .ts-query-bull-cell .bval.is-x {
+      color: var(--badger-ember);
+    }
+
     @media (max-width: 820px) {
       .ts-kpi-bay { grid-template-columns: repeat(2, 1fr); }
       .ts-kpi-cell:nth-child(2) { border-right: none; }
@@ -532,6 +588,14 @@
         <a href="https://www.badgerairsport.co.za/shooter-profile" target="_top" class="ts-btn ts-btn-primary">My Shooter Profile &amp; Book Slot &rarr;</a>
       </div>
     </header>
+
+    <div class="ts-live-banner" id="liveShootBanner">
+      <div style="font-size:0.85rem;color:var(--chalk-white);">
+        <span class="ts-live-dot"></span><strong style="color:var(--range-emerald);">LIVE SHOOT IN PROGRESS:</strong>
+        <span id="liveShootBannerTitle">Club Shoot</span> &mdash; Provisional Running Leaderboard &amp; Cards Open for Query!
+      </div>
+      <button type="button" class="ts-btn ts-btn-primary" id="btnJumpLiveShoot" style="min-height:38px;padding:7px 14px;">View Live Standings &amp; Query Cards &rarr;</button>
+    </div>
 
     <!-- Primary View Mode & Championship Class Tabs -->
     <div class="ts-mode-bar">
@@ -668,20 +732,20 @@
           { shootSlug: '2026-08-sub12', title: 'August 2026 Sub-12 & Sub-20 Shoot', shootDate: '2026-08-08', matchType: 'SUB12_SUB20', weatherSummary: '15.0°C · Wind 5.3 km/h NNW (gusts 23.4 km/h) · 853.8 hPa · Air Density 1.028 kg/m³' }
         ],
         open: [
-          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', pelletSlug: 'JSB Exact Jumbo 18.13gr', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11792, seasonX: 438, avgMatchScore: 1471.4, personalBestMatch: 1478, personalBestCard: 250, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 746, x25: 32, score50: 731, x50: 27, totalScore: 1477, totalX: 59 }] },
-          { rank: 2, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Daystate Red Wolf .22', pelletSlug: 'JSB Monster Redesigned', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11748, seasonX: 412, avgMatchScore: 1466.1, personalBestMatch: 1474, personalBestCard: 249, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 743, x25: 29, score50: 730, x50: 25, totalScore: 1473, totalX: 54 }] },
-          { rank: 3, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', pelletSlug: 'JTS Dead Center 18.1gr', shootsAttended: 8, shootsCounted: 8, bestNTarget: 8, seasonScore: 11710, seasonX: 405, avgMatchScore: 1463.8, personalBestMatch: 1475, personalBestCard: 248, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 741, x25: 32, score50: 734, x50: 28, totalScore: 1475, totalX: 60 }] },
-          { rank: 4, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms XTi-50', pelletSlug: 'JSB Exact', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11620, seasonX: 389, avgMatchScore: 1451.0, personalBestMatch: 1462, personalBestCard: 249, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 733, x25: 25, score50: 720, x50: 20, totalScore: 1453, totalX: 45 }] }
+          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', pelletSlug: 'JSB Exact Jumbo 18.13gr', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11792, seasonX: 438, avgMatchScore: 1471.4, personalBestMatch: 1478, personalBestCard: 250, loyaltyPointsToDate: 685, loyaltyBalance: 485, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 746, x25: 32, score50: 731, x50: 27, totalScore: 1477, totalX: 59 }] },
+          { rank: 2, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Daystate Red Wolf .22', pelletSlug: 'JSB Monster Redesigned', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11748, seasonX: 412, avgMatchScore: 1466.1, personalBestMatch: 1474, personalBestCard: 249, loyaltyPointsToDate: 495, loyaltyBalance: 495, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 743, x25: 29, score50: 730, x50: 25, totalScore: 1473, totalX: 54 }] },
+          { rank: 3, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', pelletSlug: 'JTS Dead Center 18.1gr', shootsAttended: 8, shootsCounted: 8, bestNTarget: 8, seasonScore: 11710, seasonX: 405, avgMatchScore: 1463.8, personalBestMatch: 1475, personalBestCard: 248, loyaltyPointsToDate: 340, loyaltyBalance: 340, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 741, x25: 32, score50: 734, x50: 28, totalScore: 1475, totalX: 60 }] },
+          { rank: 4, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms XTi-50', pelletSlug: 'JSB Exact', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11620, seasonX: 389, avgMatchScore: 1451.0, personalBestMatch: 1462, personalBestCard: 249, loyaltyPointsToDate: 410, loyaltyBalance: 310, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 733, x25: 25, score50: 720, x50: 20, totalScore: 1453, totalX: 45 }] }
         ],
         sub12: [
-          { rank: 1, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms S400 .177', pelletSlug: 'JSB Exact 8.44gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 982, seasonX: 42, avgMatchScore: 491.0, personalBestMatch: 494, personalBestCard: 248, matches: [] }
+          { rank: 1, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms S400 .177', pelletSlug: 'JSB Exact 8.44gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 982, seasonX: 42, avgMatchScore: 491.0, personalBestMatch: 494, personalBestCard: 248, loyaltyPointsToDate: 410, loyaltyBalance: 310, matches: [] }
         ],
         sub20: [
-          { rank: 1, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Weihrauch HW100 .177', pelletSlug: 'JSB Heavy 10.34gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 988, seasonX: 47, avgMatchScore: 494.0, personalBestMatch: 496, personalBestCard: 249, matches: [] }
+          { rank: 1, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Weihrauch HW100 .177', pelletSlug: 'JSB Heavy 10.34gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 988, seasonX: 47, avgMatchScore: 494.0, personalBestMatch: 496, personalBestCard: 249, loyaltyPointsToDate: 495, loyaltyBalance: 495, matches: [] }
         ],
         grouping: [
-          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 6.45, smallestMm: 5.20, matches: [] },
-          { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 7.12, smallestMm: 5.85, matches: [] }
+          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 6.45, smallestMm: 5.20, loyaltyPointsToDate: 685, loyaltyBalance: 485, matches: [] },
+          { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 7.12, smallestMm: 5.85, loyaltyPointsToDate: 340, loyaltyBalance: 340, matches: [] }
         ],
         activeShootSlug: '2026-12-open',
         matchDetail: {
@@ -694,9 +758,9 @@
             weatherJson: JSON.stringify({ tempC: 22.9, tempMinC: 18.8, tempMaxC: 25.8, windKmh: 4.1, windGustKmh: 27, windDir: 'WNW', windRating: 'Calm', stationPressureHpa: 852.1, humidityPct: 56, airDensityKgM3: 0.996, relAirDensityPct: 81.3, densityAltitudeM: 2107, mirageRating: 'High Scope Mirage' })
           },
           open: [
-            { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', s25: 746, x25: 32, s50: 731, x50: 27, totalScore: 1477, totalX: 59, stages: { '25M_1': { totalScore: 249, xCount: 10 }, '25M_2': { totalScore: 250, xCount: 11 }, '25M_SNAP': { totalScore: 247, xCount: 11 }, '50M_1': { totalScore: 243, xCount: 13 }, '50M_2': { totalScore: 245, xCount: 9 }, '50M_SNAP': { totalScore: 243, xCount: 5 } } },
-            { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', s25: 741, x25: 32, s50: 734, x50: 28, totalScore: 1475, totalX: 60, stages: { '25M_1': { totalScore: 246, xCount: 7 }, '25M_2': { totalScore: 247, xCount: 14 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 11 }, '50M_2': { totalScore: 246, xCount: 8 }, '50M_SNAP': { totalScore: 242, xCount: 9 } } },
-            { rank: 3, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', s25: 743, x25: 29, s50: 730, x50: 25, totalScore: 1473, totalX: 54, stages: { '25M_1': { totalScore: 248, xCount: 9 }, '25M_2': { totalScore: 247, xCount: 9 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 9 }, '50M_2': { totalScore: 243, xCount: 10 }, '50M_SNAP': { totalScore: 241, xCount: 6 } } }
+            { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', s25: 746, x25: 32, s50: 731, x50: 27, totalScore: 1477, totalX: 59, matchLoyaltyPoints: 165, loyaltyPointsToDate: 685, loyaltyBalance: 485, stages: { '25M_1': { stageKey: '25M_1', totalScore: 249, xCount: 10, bullScores: Array.from({ length: 25 }, (_, i) => ({ t: i + 1, s: i === 11 ? 9 : 10, x: i < 10 })) }, '25M_2': { stageKey: '25M_2', totalScore: 250, xCount: 11, bullScores: Array.from({ length: 25 }, (_, i) => ({ t: i + 1, s: 10, x: i < 11 })) }, '25M_SNAP': { stageKey: '25M_SNAP', totalScore: 247, xCount: 11 }, '50M_1': { stageKey: '50M_1', totalScore: 243, xCount: 13 }, '50M_2': { stageKey: '50M_2', totalScore: 245, xCount: 9 }, '50M_SNAP': { stageKey: '50M_SNAP', totalScore: 243, xCount: 5 } } },
+            { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', s25: 741, x25: 32, s50: 734, x50: 28, totalScore: 1475, totalX: 60, matchLoyaltyPoints: 45, loyaltyPointsToDate: 340, loyaltyBalance: 340, stages: { '25M_1': { totalScore: 246, xCount: 7 }, '25M_2': { totalScore: 247, xCount: 14 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 11 }, '50M_2': { totalScore: 246, xCount: 8 }, '50M_SNAP': { totalScore: 242, xCount: 9 } } },
+            { rank: 3, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', s25: 743, x25: 29, s50: 730, x50: 25, totalScore: 1473, totalX: 54, matchLoyaltyPoints: 35, loyaltyPointsToDate: 495, loyaltyBalance: 495, stages: { '25M_1': { totalScore: 248, xCount: 9 }, '25M_2': { totalScore: 247, xCount: 9 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 9 }, '50M_2': { totalScore: 243, xCount: 10 }, '50M_SNAP': { totalScore: 241, xCount: 6 } } }
           ],
           sub12: [],
           sub20: [],
@@ -746,20 +810,59 @@
         }
       });
 
+      const RANK_CACHE_KEY = 'bas_ts_pub_rank_v1';
+      const PUBLIC_HTTP_RANKINGS_URL = 'https://www.badgerairsport.co.za/_functions/truescoreRankings';
+
+      function readCachedBundle() {
+        try {
+          const raw = localStorage.getItem(RANK_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data && Array.isArray(parsed.data.open)) return parsed.data;
+        } catch (_e) {}
+        return null;
+      }
+
+      function writeCachedBundle(bundle) {
+        try {
+          if (bundle && Array.isArray(bundle.open)) {
+            localStorage.setItem(RANK_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: bundle }));
+          }
+        } catch (_e) {}
+      }
+
+      async function fetchDirectHttpBundle(seasonYear, shootSlug) {
+        const qs = [];
+        if (seasonYear) qs.push('year=' + encodeURIComponent(seasonYear));
+        if (shootSlug) qs.push('shoot=' + encodeURIComponent(shootSlug));
+        const url = PUBLIC_HTTP_RANKINGS_URL + (qs.length ? '?' + qs.join('&') : '');
+        const r = await fetch(url, { method: 'GET' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const json = await r.json();
+        if (!json || !json.ok || !json.data) throw new Error('Invalid response');
+        return json.data;
+      }
+
       async function fetchBundle(seasonYear, shootSlug) {
-        if (!isLiveWix) {
-          currentBundle = FALLBACK_BUNDLE;
+        if (!isLiveWix && window.location.protocol === 'file:') {
+          currentBundle = readCachedBundle() || FALLBACK_BUNDLE;
           populateSelectors();
           renderView();
           return;
         }
         try {
-          const res = await callPublicRpc('getLeaderboards', { seasonYear, shootSlug });
+          const res = isLiveWix
+            ? await Promise.any([
+                callPublicRpc('getLeaderboards', { seasonYear, shootSlug }),
+                fetchDirectHttpBundle(seasonYear, shootSlug)
+              ])
+            : await fetchDirectHttpBundle(seasonYear, shootSlug);
           currentBundle = res;
+          if (!seasonYear && !shootSlug) writeCachedBundle(res);
           populateSelectors();
           renderView();
         } catch (_err) {
-          if (!currentBundle) currentBundle = FALLBACK_BUNDLE;
+          if (!currentBundle) currentBundle = readCachedBundle() || FALLBACK_BUNDLE;
           renderView();
         }
       }
@@ -776,20 +879,33 @@
         const shoots = currentBundle.shoots || [];
         mSel.innerHTML = shoots.length
           ? shoots
-              .map(
-                (s) =>
+              .map((s) => {
+                const isLive = String(s.status || '').toUpperCase() === 'SCORING';
+                return (
                   '<option value="' +
                   escapeHtml(s.shootSlug) +
                   '"' +
                   (s.shootSlug === currentBundle.activeShootSlug ? ' selected' : '') +
                   '>' +
+                  (isLive ? '[LIVE — OPEN FOR QUERY] ' : '') +
                   escapeHtml(s.title) +
                   ' (' +
                   escapeHtml(s.shootDate) +
                   ')</option>'
-              )
+                );
+              })
               .join('')
           : '<option value="">No shoots recorded in this season</option>';
+
+        const liveBanner = document.getElementById('liveShootBanner');
+        const liveSlug = currentBundle.liveShootSlug || '';
+        const liveShootObj = liveSlug ? shoots.find((s) => s.shootSlug === liveSlug) : null;
+        if (liveShootObj) {
+          document.getElementById('liveShootBannerTitle').textContent = liveShootObj.title + ' (' + liveShootObj.shootDate + ')';
+          liveBanner.classList.add('is-visible');
+        } else {
+          liveBanner.classList.remove('is-visible');
+        }
       }
 
       function filterRows(rows) {
@@ -825,6 +941,21 @@
           rig +
           '</div>'
         );
+      }
+
+      function getShooterLoyaltyPts(r) {
+        if (r && r.loyaltyPointsToDate !== undefined) return Number(r.loyaltyPointsToDate || 0);
+        const map = currentBundle?.loyaltyByShooter || {};
+        const rec = map[r?.shooterNumber];
+        return rec ? Number(rec.earnedToDate || 0) : 0;
+      }
+
+      function loyaltyCellHtml(r, matchPts) {
+        const tot = getShooterLoyaltyPts(r);
+        if (matchPts !== undefined && matchPts > 0) {
+          return '<span class="ts-loyalty-val">+' + matchPts + '</span> <small style="color:var(--engraved-slate);">(' + tot + ' tot)</small>';
+        }
+        return '<span class="ts-loyalty-val">' + tot + ' pts</span>';
       }
 
       function renderView() {
@@ -881,10 +1012,10 @@
           document.getElementById('kpi4Sub').textContent = topCard === 250 ? '250 Club Achieved' : 'Out of 250 max';
 
           thead.innerHTML =
-            '<tr><th style="width:62px;">Rank</th><th>Shooter &amp; Rig</th><th class="num">Shoots (Counted)</th><th class="num">Season Score</th><th class="num">Match Avg</th><th class="num">Best Shoot</th><th class="num">Best Card</th></tr>';
+            '<tr><th style="width:62px;">Rank</th><th>Shooter &amp; Rig</th><th class="num">Shoots (Counted)</th><th class="num">Season Score</th><th class="num">Match Avg</th><th class="num">Best Shoot</th><th class="num">Best Card</th><th class="num">Loyalty Pts</th></tr>';
 
           if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="7" class="ts-empty">No shoots scored yet for the ' + yr + ' Season &mdash; rankings build automatically from Shoot #1! (Switch the Season dropdown above to view previous years.)</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="ts-empty">No shoots scored yet for the ' + yr + ' Season &mdash; rankings build automatically from Shoot #1! (Switch the Season dropdown above to view previous years.)</td></tr>';
           } else {
             tbody.innerHTML = rows
               .map(
@@ -911,6 +1042,8 @@
                   r.personalBestMatch +
                   '</td><td class="num">' +
                   r.personalBestCard +
+                  '</td><td class="num">' +
+                  loyaltyCellHtml(r) +
                   '</td></tr>'
               )
               .join('');
@@ -938,10 +1071,10 @@
           document.getElementById('kpi4Sub').textContent = 'Full qualification threshold';
 
           thead.innerHTML =
-            '<tr><th style="width:62px;">Rank</th><th>Shooter &amp; Rig</th><th class="num">Groups Shot</th><th class="num">Avg Best CTC (mm)</th><th class="num">Smallest 5-Shot (mm)</th><th class="num">Status</th></tr>';
+            '<tr><th style="width:62px;">Rank</th><th>Shooter &amp; Rig</th><th class="num">Groups Shot</th><th class="num">Avg Best CTC (mm)</th><th class="num">Smallest 5-Shot (mm)</th><th class="num">Status</th><th class="num">Loyalty Pts</th></tr>';
 
           if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="6" class="ts-empty">No 5-shot grouping sheets scored yet for the ' + yr + ' Season &mdash; standings build automatically from Shoot #1!</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="ts-empty">No 5-shot grouping sheets scored yet for the ' + yr + ' Season &mdash; standings build automatically from Shoot #1!</td></tr>';
           } else {
             tbody.innerHTML = rows
               .map(
@@ -962,6 +1095,8 @@
                   (r.qualified
                     ? '<span class="ts-tag ts-tag-ncc">Qualified</span>'
                     : '<span class="ts-tag">Provisional</span>') +
+                  '</td><td class="num">' +
+                  loyaltyCellHtml(r) +
                   '</td></tr>'
               )
               .join('');
@@ -1002,11 +1137,14 @@
           wxBar.classList.remove('is-visible');
         }
 
+        const isProv = Boolean(md.isProvisional || (md.shoot.status && String(md.shoot.status).toUpperCase() !== 'PUBLISHED'));
+        const statusPrefix = isProv ? 'PROVISIONAL (Open for Query) \u2022 ' : '';
+
         if (currentMatchSub === 'GROUPING') {
           const gRows = filterRows(md.grouping || []);
-          document.getElementById('ruleBadge').textContent = '5-Shot Grouping \u2022 Outer Span Minus Calibre';
+          document.getElementById('ruleBadge').textContent = statusPrefix + '5-Shot Grouping \u2022 Outer Span Minus Calibre';
           thead.innerHTML =
-            '<tr><th style="width:62px;">Rank</th><th>Shooter</th><th class="num">Selected Bull</th><th class="num">Exact CTC (mm)</th><th class="num">MOA</th></tr>';
+            '<tr><th style="width:62px;">Rank</th><th>Shooter</th><th class="num">Selected Bull</th><th class="num">Exact CTC (mm)</th><th class="num">MOA</th><th class="num">Loyalty Pts</th></tr>';
           tbody.innerHTML = gRows.length
             ? gRows
                 .map(
@@ -1023,18 +1161,20 @@
                     r.groupMm.toFixed(2) +
                     ' mm</span></td><td class="num">' +
                     (r.groupMoa ? r.groupMoa.toFixed(2) + ' MOA' : '--') +
+                    '</td><td class="num">' +
+                    loyaltyCellHtml(r, r.matchLoyaltyPoints) +
                     '</td></tr>'
                 )
                 .join('')
-            : '<tr><td colspan="5" class="ts-empty">No 5-shot grouping cards recorded for this shoot.</td></tr>';
+            : '<tr><td colspan="6" class="ts-empty">No 5-shot grouping cards recorded for this shoot.</td></tr>';
           return;
         }
 
         if (md.open && md.open.length > 0) {
           const rows = filterRows(md.open);
-          document.getElementById('ruleBadge').textContent = '25m (/750) + 50m (/750) = /1500 Grand Aggregate';
+          document.getElementById('ruleBadge').textContent = statusPrefix + '25m (/750) + 50m (/750) = /1500 Grand Aggregate';
           const top = md.open[0];
-          document.getElementById('kpi1Label').textContent = 'Match Winner';
+          document.getElementById('kpi1Label').textContent = isProv ? 'Running Leader' : 'Match Winner';
           document.getElementById('kpi1Val').textContent = top.shooterName;
           document.getElementById('kpi1Sub').textContent = top.totalScore + ' (' + top.totalX + 'X)';
           document.getElementById('kpi2Label').textContent = '25m High';
@@ -1043,11 +1183,12 @@
           document.getElementById('kpi3Label').textContent = '50m High';
           const top50 = Math.max(...md.open.map((r) => r.s50 || 0));
           document.getElementById('kpi3Val').textContent = top50 ? top50 + ' / 750' : '--';
-          document.getElementById('kpi4Label').textContent = 'Entries';
-          document.getElementById('kpi4Val').textContent = String(md.open.length);
+          document.getElementById('kpi4Label').textContent = isProv ? 'Shoot Status' : 'Entries';
+          document.getElementById('kpi4Val').textContent = isProv ? 'Open Query' : String(md.open.length);
+          document.getElementById('kpi4Sub').textContent = isProv ? 'Tap row to inspect 25 bulls' : 'Official .22 Plug';
 
           thead.innerHTML =
-            '<tr><th style="width:56px;">Pos</th><th>Shooter</th><th class="num">25m (C1 / C2 / Snap)</th><th class="num">25m Tot</th><th class="num">50m (C1 / C2 / Snap)</th><th class="num">50m Tot</th><th class="num">Grand Total</th></tr>';
+            '<tr><th style="width:56px;">Pos</th><th>Shooter</th><th class="num">25m (C1 / C2 / Snap)</th><th class="num">25m Tot</th><th class="num">50m (C1 / C2 / Snap)</th><th class="num">50m Tot</th><th class="num">Grand Total</th><th class="num">Loyalty Pts</th></tr>';
           tbody.innerHTML = rows
             .map((r) => {
               const st = r.stages || {};
@@ -1074,7 +1215,9 @@
                 r.totalScore +
                 '</span><span class="ts-x-pill">' +
                 r.totalX +
-                'X</span></td></tr>'
+                'X</span></td><td class="num">' +
+                loyaltyCellHtml(r, r.matchLoyaltyPoints) +
+                '</td></tr>'
               );
             })
             .join('');
@@ -1085,9 +1228,9 @@
             ...(md.sub20 || []).map((x) => ({ ...x, divClass: 'Sub-20 FPE' }))
           ];
           const rows = filterRows(combined);
-          document.getElementById('ruleBadge').textContent = '25m Card 1 + Card 2 (/500) \u2022 .22 Plug';
+          document.getElementById('ruleBadge').textContent = statusPrefix + '25m Card 1 + Card 2 (/500) \u2022 .22 Plug';
           thead.innerHTML =
-            '<tr><th style="width:56px;">Pos</th><th>Class</th><th>Shooter</th><th class="num">Card 1</th><th class="num">Card 2</th><th class="num">Total (/500)</th></tr>';
+            '<tr><th style="width:56px;">Pos</th><th>Class</th><th>Shooter</th><th class="num">Card 1</th><th class="num">Card 2</th><th class="num">Total (/500)</th><th class="num">Loyalty Pts</th></tr>';
           tbody.innerHTML = rows.length
             ? rows
                 .map(
@@ -1112,10 +1255,12 @@
                     r.totalScore +
                     '</span><span class="ts-x-pill">' +
                     r.totalX +
-                    'X</span></td></tr>'
+                    'X</span></td><td class="num">' +
+                    loyaltyCellHtml(r, r.matchLoyaltyPoints) +
+                    '</td></tr>'
                 )
                 .join('')
-            : '<tr><td colspan="6" class="ts-empty">No Sub-12 / Sub-20 cards scored yet.</td></tr>';
+            : '<tr><td colspan="7" class="ts-empty">No Sub-12 / Sub-20 cards scored yet.</td></tr>';
 
           if (md.guests && md.guests.length > 0) {
             guestSec.style.display = 'block';
@@ -1171,11 +1316,27 @@
       document.getElementById('clubFilter').addEventListener('change', renderView);
       document.getElementById('shooterSearch').addEventListener('input', renderView);
 
+      document.getElementById('btnJumpLiveShoot').addEventListener('click', () => {
+        const liveSlug = currentBundle?.liveShootSlug;
+        if (!liveSlug) return;
+        currentTab = 'MATCH';
+        document.querySelectorAll('#classTabs .ts-tab').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-tab') === 'MATCH'));
+        fetchBundle(Number(document.getElementById('seasonYearSelect').value), liveSlug);
+      });
+
       document.getElementById('standingsBody').addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-snum]');
         if (!tr || !currentBundle) return;
         const sNum = Number(tr.getAttribute('data-snum'));
-        const pool =
+
+        let matchRow = null;
+        if (currentTab === 'MATCH' && currentBundle.matchDetail) {
+          const md = currentBundle.matchDetail;
+          const allMatchRows = [...(md.open || []), ...(md.sub12 || []), ...(md.sub20 || []), ...(md.grouping || []), ...(md.guests || [])];
+          matchRow = allMatchRows.find((x) => Number(x.shooterNumber) === sNum) || null;
+        }
+
+        const seasonPool =
           currentTab === 'SUB12'
             ? currentBundle.sub12
             : currentTab === 'SUB20'
@@ -1183,7 +1344,7 @@
               : currentTab === 'GROUPING'
                 ? currentBundle.grouping
                 : currentBundle.open;
-        const shooter = (pool || []).find((x) => Number(x.shooterNumber) === sNum);
+        const shooter = matchRow || (seasonPool || []).find((x) => Number(x.shooterNumber) === sNum) || (currentBundle.open || []).find((x) => Number(x.shooterNumber) === sNum);
         if (!shooter) return;
 
         document.getElementById('modalShooterCode').textContent = 'Shooter #' + shooter.shooterNumber + ' \u2022 ' + (shooter.club || 'Visitor');
@@ -1192,12 +1353,81 @@
           ? 'Rig: ' + shooter.rifleModel + (shooter.pelletSlug ? ' \u2022 ' + shooter.pelletSlug : '')
           : 'Northcliff Registered Competitor';
 
-        const matches = shooter.matches || [];
+        const totLoy = getShooterLoyaltyPts(shooter);
+        const balLoy = Number(shooter.loyaltyBalance ?? currentBundle?.loyaltyByShooter?.[sNum]?.balance ?? totLoy);
+        const loyStripHtml =
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--bore-black);border:1px solid var(--hairline-slate);border-radius:10px;padding:10px 14px;margin-bottom:14px;">' +
+          '<div><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">Badger Marksman Rewards Earned To Date</div>' +
+          '<div style="font-size:1.15rem;font-weight:800;color:var(--filament-gold);">' + totLoy + ' pts' +
+          (balLoy !== totLoy ? ' <span style="font-size:0.78rem;color:var(--engraved-slate);">(' + balLoy + ' pts redeemable balance)</span>' : '') +
+          '</div></div>' +
+          (matchRow && matchRow.matchLoyaltyPoints ? '<div style="text-align:right;"><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">This Shoot</div><div style="font-size:1.05rem;font-weight:800;color:var(--badger-ember);">+' + matchRow.matchLoyaltyPoints + ' pts</div></div>' : '') +
+          '</div>';
+
+        if (currentTab === 'MATCH' && matchRow && matchRow.stages) {
+          const md = currentBundle.matchDetail;
+          const isProv = Boolean(md?.isProvisional || (md?.shoot?.status && String(md.shoot.status).toUpperCase() !== 'PUBLISHED'));
+          const stageEntries = Object.values(matchRow.stages);
+          const cardsHtml = stageEntries
+            .map((st) => {
+              if (st.stageKey === 'GROUPING') {
+                return (
+                  '<div style="background:var(--recessed-bay);border:1px solid var(--hairline-slate);border-radius:10px;padding:12px;margin-bottom:10px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<strong>5-Shot Grouping (' + escapeHtml(st.selectedBull || 'TL') + ')</strong>' +
+                  '<span style="font-weight:800;color:var(--range-emerald);">' + Number(st.groupMm || 0).toFixed(2) + ' mm CTC</span></div>' +
+                  (st.cardImageUrl ? '<div style="margin-top:8px;"><a href="' + escapeHtml(st.cardImageUrl) + '" target="_blank" rel="noopener" class="ts-btn ts-btn-secondary" style="min-height:34px;padding:5px 11px;">View Scanned Target Sheet &rarr;</a></div>' : '') +
+                  '</div>'
+                );
+              }
+              const bulls = Array.isArray(st.bullScores) ? st.bullScores : [];
+              const gridHtml = bulls.length
+                ? '<div class="ts-query-bull-grid">' +
+                  bulls
+                    .map(
+                      (b, idx) =>
+                        '<div class="ts-query-bull-cell"><div class="tnum">T' +
+                        (b.t || idx + 1) +
+                        '</div><div class="bval' +
+                        (b.x ? ' is-x' : '') +
+                        '">' +
+                        b.s +
+                        (b.x ? 'X' : '') +
+                        '</div></div>'
+                    )
+                    .join('') +
+                  '</div>'
+                : '<div style="font-size:0.78rem;color:var(--engraved-slate);margin-top:6px;">25-bull card total verified (' + st.totalScore + ' / 250).</div>';
+              return (
+                '<div style="background:var(--recessed-bay);border:1px solid var(--hairline-slate);border-radius:10px;padding:12px;margin-bottom:10px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<strong>' + escapeHtml(String(st.stageKey || '').replace('_', ' ')) + '</strong>' +
+                '<span><strong style="color:var(--chalk-white);font-size:1rem;">' + st.totalScore + ' / 250</strong> <span class="ts-x-pill">' + st.xCount + 'X</span></span></div>' +
+                gridHtml +
+                (st.cardImageUrl ? '<div style="margin-top:8px;"><a href="' + escapeHtml(st.cardImageUrl) + '" target="_blank" rel="noopener" class="ts-btn ts-btn-secondary" style="min-height:34px;padding:5px 11px;">Inspect Full Target Scan &rarr;</a></div>' : '') +
+                '</div>'
+              );
+            })
+            .join('');
+
+          const queryNote = isProv
+            ? '<div style="margin-bottom:10px;font-size:0.8rem;color:var(--range-emerald);font-weight:700;">Shoot Open for Query &mdash; Verify bulls T1&ndash;T25 below before the Range Officer closes the shoot.</div>'
+            : '<div style="margin-bottom:10px;font-size:0.78rem;color:var(--engraved-slate);">Official Closed Shoot Record</div>';
+
+          document.getElementById('modalBody').innerHTML = loyStripHtml + queryNote + cardsHtml;
+          document.getElementById('shooterModal').classList.add('is-open');
+          return;
+        }
+
+        const seasonShooter = (seasonPool || []).find((x) => Number(x.shooterNumber) === sNum) || shooter;
+        const matches = seasonShooter.matches || [];
         if (!matches.length) {
           document.getElementById('modalBody').innerHTML =
+            loyStripHtml +
             '<p style="color:var(--engraved-slate);font-size:0.86rem;">Select the Season Championship tab to view full match-by-match history for this shooter.</p>';
         } else if (currentTab === 'GROUPING') {
           document.getElementById('modalBody').innerHTML =
+            loyStripHtml +
             '<table class="ts-table" style="min-width:100%;"><thead><tr><th>Shoot Date</th><th>Bull</th><th class="num">Exact CTC (mm)</th></tr></thead><tbody>' +
             matches
               .map(
@@ -1214,6 +1444,7 @@
             '</tbody></table>';
         } else {
           document.getElementById('modalBody').innerHTML =
+            loyStripHtml +
             '<table class="ts-table" style="min-width:100%;"><thead><tr><th>Shoot Date</th><th class="num">25m</th><th class="num">50m</th><th class="num">Total Score</th></tr></thead><tbody>' +
             matches
               .map(
@@ -1247,11 +1478,26 @@
         }
       });
 
-      // Boot initial state & actively probe Wix Velo parent (immune to $w.onReady race)
-      currentBundle = FALLBACK_BUNDLE;
+      // Boot initial state from instant localStorage cache (or fallback) & race HTTP edge API + Velo bridge
+      let liveLoadedOnce = false;
+      currentBundle = readCachedBundle() || FALLBACK_BUNDLE;
       populateSelectors();
       renderView();
       window.addEventListener('resize', notifyResize);
+
+      if (window.location.protocol !== 'file:') {
+        fetchDirectHttpBundle(0, '')
+          .then((res) => {
+            if (res && !liveLoadedOnce) {
+              liveLoadedOnce = true;
+              currentBundle = res;
+              writeCachedBundle(res);
+              populateSelectors();
+              renderView();
+            }
+          })
+          .catch(() => {});
+      }
 
       function probePublicVelo() {
         if (isLiveWix || window.parent === window) return;
@@ -1260,7 +1506,9 @@
           .then((res) => {
             if (res) {
               isLiveWix = true;
+              liveLoadedOnce = true;
               currentBundle = res;
+              writeCachedBundle(res);
               populateSelectors();
               renderView();
             }
@@ -1269,6 +1517,24 @@
       }
       probePublicVelo();
       setTimeout(probePublicVelo, 800);
+
+      // Quiet 25s live-refresh while an active shoot is in SCORING status
+      setInterval(() => {
+        if (document.hidden || window.location.protocol === 'file:') return;
+        if (currentBundle && currentBundle.liveShootSlug) {
+          const yr = Number(document.getElementById('seasonYearSelect').value) || 0;
+          const slug = currentTab === 'MATCH' ? (document.getElementById('matchSelect').value || currentBundle.liveShootSlug) : '';
+          fetchDirectHttpBundle(yr, slug)
+            .then((res) => {
+              if (res) {
+                currentBundle = res;
+                populateSelectors();
+                renderView();
+              }
+            })
+            .catch(() => {});
+        }
+      }, 25000);
     })();
   </script>
 </body>

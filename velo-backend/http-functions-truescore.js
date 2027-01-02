@@ -40,7 +40,13 @@ export async function get_truescoreRankings(request) {
     const seasonYear = Number(request.query?.year || 0);
     const shootSlug = String(request.query?.shoot || '');
     const data = await getPublicLeaderboardBundle({ seasonYear, shootSlug });
-    return ok({ headers: ALLOWED_CORS_HEADERS, body: JSON.stringify({ ok: true, data }) });
+    return ok({
+      headers: {
+        ...ALLOWED_CORS_HEADERS,
+        'Cache-Control': 'public, max-age=120, stale-while-revalidate=600'
+      },
+      body: JSON.stringify({ ok: true, data })
+    });
   } catch (err) {
     return serverError({
       headers: ALLOWED_CORS_HEADERS,

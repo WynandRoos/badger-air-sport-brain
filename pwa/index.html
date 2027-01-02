@@ -1099,10 +1099,10 @@
   <!-- Dedicated 1:1 A4 Portrait Print Container -->
   <div id="printTargetArea"></div>
 
-  <script src="./crest-data.js"></script>
-  <script src="./target-engine.js?v=9"></script>
-  <script>
-    (function () {
+  <script src="./crest-data.js" defer></script>
+  <script src="./target-engine.js?v=9" defer></script>
+  <script defer>
+    window.addEventListener('DOMContentLoaded', function () {
       'use strict';
 
       const WIX_API_BASE = 'https://www.badgerairsport.co.za/_functions';
@@ -1293,6 +1293,9 @@
             '</strong> &middot; Email: <strong>' + esc(syncedShooter.email || 'Registered Badger Email') + '</strong>';
           populateRigSelector();
           renderPracticeLogs();
+          if (!defaultSheetSeeded && !userLoadedCustomPhoto) {
+            scheduleSeedDefaultScannerSheet();
+          }
         } else {
           document.getElementById('syncStatusLbl').textContent = 'Sign In Required';
         }
@@ -1579,12 +1582,38 @@
         if (autoScoreNow) runScoringNow(false);
       }
 
+      let defaultSheetSeeded = false;
+      let defaultSeedTimer = 0;
+
       function seedDefaultScannerSheet() {
         const initSheet = document.createElement('canvas');
-        if (scanMode === 'GROUPING') Engine.renderGroupingPortraitA4(initSheet, 3.2, false);
-        else if (scanMode === 'BR50_OFF') Engine.renderOfficialClub50mA4(initSheet, 3.2, false);
-        else Engine.renderOfficialClub25mA4(initSheet, 3.2, false);
-        setSourceCanvas(initSheet, false);
+        if (scanMode === 'GROUPING') Engine.renderGroupingPortraitA4(initSheet, 2.6, false);
+        else if (scanMode === 'BR50_OFF') Engine.renderOfficialClub50mA4(initSheet, 2.6, false);
+        else Engine.renderOfficialClub25mA4(initSheet, 2.6, false);
+        // Fast lightweight seed without running full CV blob/homography detection on an unshot blank template
+        stopLiveCamera();
+        sourceImgCanvas = initSheet;
+        pendingBurstStack = null;
+        autoGridDet = null;
+        document.getElementById('stageTransformBar').style.display = 'grid';
+        document.getElementById('btnAutoCorners').textContent = 'Auto-Lock 25 Bulls';
+        updateStageGeometry();
+        viewState = Engine.autoFitTransform(initSheet, frameRect, scanMode);
+        baseAutoScale = viewState.scale || 1.0;
+        syncSlidersFromView();
+        drawQuadOverlay();
+        defaultSheetSeeded = true;
+      }
+
+      function scheduleSeedDefaultScannerSheet() {
+        if (userLoadedCustomPhoto) return;
+        const authed = Boolean(syncedShooter && syncedShooter.shooterNumber);
+        if (!authed) return;
+        if (defaultSeedTimer) clearTimeout(defaultSeedTimer);
+        defaultSeedTimer = setTimeout(function () {
+          defaultSeedTimer = 0;
+          if (!userLoadedCustomPhoto) seedDefaultScannerSheet();
+        }, 60);
       }
 
       function canvasCoordsFromEvent(canvas, e) {
@@ -2360,7 +2389,9 @@
         else Engine.renderBenchrestOriginalA4(targetCv, pxMm, false);
       }
 
-      function refreshPrintPreview() {
+      let lastRenderedPrintKey = '';
+
+      function refreshPrintPreview(forceRender) {
         const pv = document.getElementById('a4PreviewCanvas');
         if (!pv) return;
         const isOrigPdf = printTargetType === 'BENCHREST';
@@ -2374,7 +2405,14 @@
         const lbl = lblMap[printTargetType] || 'A4 Target';
         document.getElementById('btnPrintA4Sheet').textContent = 'Print ' + lbl + ' (Set Scale = 100%)';
         document.getElementById('btnDownloadA4Png').textContent = 'Download 300 DPI ' + lbl + ' (.png)';
-        renderChosenPrintCanvas(pv, 4.0);
+        const printPane = document.getElementById('panePrint');
+        if (!forceRender && printPane && !printPane.classList.contains('is-active')) {
+          return;
+        }
+        const renderKey = printTargetType + '_crest';
+        if (!forceRender && lastRenderedPrintKey === renderKey) return;
+        lastRenderedPrintKey = renderKey;
+        renderChosenPrintCanvas(pv, 3.2);
       }
 
       document.getElementById('printTypeBar').addEventListener('click', function (e) {
@@ -2384,7 +2422,7 @@
         document.querySelectorAll('#printTypeBar .mode-pill').forEach(function (b) {
           b.classList.toggle('is-active', b.getAttribute('data-ptype') === printTargetType);
         });
-        refreshPrintPreview();
+        refreshPrintPreview(true);
       });
 
       document.getElementById('btnDemoTarget').addEventListener('click', function () {
@@ -2673,7 +2711,7 @@
           refreshSessionSummary();
         } catch (_e) {}
       }
-      fetchNorthcliffLiveWeather();
+      setTimeout(fetchNorthcliffLiveWeather, 1200);
 
       function populateRigSelector() {
         const sel = document.getElementById('logRigSelect');
@@ -2852,15 +2890,14 @@
         notifyParentHeight();
       }
 
+      syncScannerModeUI();
       applyAuthUIState();
       Engine.onCrestReady(function () {
-        refreshPrintPreview();
-        if (!userLoadedCustomPhoto) seedDefaultScannerSheet();
+        lastRenderedPrintKey = '';
+        refreshPrintPreview(false);
+        if (!userLoadedCustomPhoto) scheduleSeedDefaultScannerSheet();
       });
-      refreshPrintPreview();
-      seedDefaultScannerSheet();
-      syncScannerModeUI();
-    })();
+    });
   </script>
 </body>
 </html>
