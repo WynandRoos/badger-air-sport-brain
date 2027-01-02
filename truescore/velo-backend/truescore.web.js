@@ -282,8 +282,12 @@ async function queryAllItems(collectionId, buildQueryFn) {
   return all;
 }
 
+function defaultSeasonYear() {
+  return Math.max(2027, new Date().getFullYear());
+}
+
 async function getSeasonConfig(seasonYear) {
-  const yr = Number(seasonYear) || new Date().getFullYear();
+  const yr = Number(seasonYear) || defaultSeasonYear();
   const res = await wixData
     .query(COL_CONFIG)
     .eq('seasonYear', yr)
@@ -400,7 +404,8 @@ async function loadAllWixLoyaltyAccountsSafe() {
   }
 }
 
-function buildLoyaltyTotalsMap({ shooters, shoots, cards, seasonConfig, wixLoyaltyAccounts }) {
+function buildLoyaltyTotalsMap({ shooters, shoots, cards, seasonConfig, seasonYear, wixLoyaltyAccounts }) {
+  const targetYr = Number(seasonYear) || defaultSeasonYear();
   const cfg = seasonConfig || {};
   const ptsComplete = Number(cfg.ptsShootComplete || 15);
   const pts1 = Number(cfg.ptsPodium1 || 50);
@@ -434,7 +439,7 @@ function buildLoyaltyTotalsMap({ shooters, shoots, cards, seasonConfig, wixLoyal
   };
 
   const officialShoots = (shoots || [])
-    .filter((s) => !isSandboxShoot(s))
+    .filter((s) => !isSandboxShoot(s) && Number(s.seasonYear) === targetYr)
     .slice()
     .sort((a, b) => String(a.shootDate || '').localeCompare(String(b.shootDate || '')));
   const cardsByShoot = new Map();
@@ -495,27 +500,18 @@ function buildLoyaltyTotalsMap({ shooters, shoots, cards, seasonConfig, wixLoyal
     const em = String(sh?.email || '').trim().toLowerCase();
     const wixInfo = (cid && byContact.get(cid)) || (mid && byMember.get(mid)) || (em && byEmail.get(em)) || null;
     const shootPts = Number(shootPointsByShooter.get(sNum) || 0);
-    if (wixInfo) {
-      out.set(sNum, {
-        earnedToDate: Math.max(wixInfo.wixEarned, shootPts),
-        balance: wixInfo.balance,
-        shootPoints: shootPts,
-        source: 'WIX_LOYALTY'
-      });
-    } else {
-      out.set(sNum, {
-        earnedToDate: shootPts,
-        balance: shootPts,
-        shootPoints: shootPts,
-        source: 'SHOOT_POINTS'
-      });
-    }
+    out.set(sNum, {
+      earnedToDate: shootPts,
+      balance: wixInfo ? wixInfo.balance : shootPts,
+      shootPoints: shootPts,
+      source: wixInfo ? 'WIX_LOYALTY' : 'SHOOT_POINTS'
+    });
   }
   return out;
 }
 
 function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig, seasonYear, loyaltyByShooter = null }) {
-  const yr = Number(seasonYear) || new Date().getFullYear();
+  const yr = Number(seasonYear) || defaultSeasonYear();
   const sandboxSlugs = new Set((shoots || []).filter(isSandboxShoot).map((s) => s.shootSlug));
   const officialShoots = (shoots || []).filter((s) => !isSandboxShoot(s));
   const yearCards = cards.filter(
@@ -1066,7 +1062,7 @@ async function autoSyncUpcomingWixEvents({ force = false } = {}) {
 export const getPublicLeaderboardBundle = webMethod(Permissions.Anyone, async (payload = {}) => {
   // Never block public mobile visitors on Wix Events + Open-Meteo sync; run in background!
   triggerBackgroundEventSync();
-  const currentYear = new Date().getFullYear();
+  const currentYear = defaultSeasonYear();
   const seasonYear = Number(payload.seasonYear) || currentYear;
   const requestedShootSlug = String(payload.shootSlug || '').trim();
 
@@ -1093,6 +1089,7 @@ export const getPublicLeaderboardBundle = webMethod(Permissions.Anyone, async (p
       cards,
       shootersByNumber,
       seasonConfig,
+      seasonYear,
       wixLoyaltyAccounts
     });
 
@@ -1764,7 +1761,7 @@ export const deleteMyPracticeLog = webMethod(Permissions.SiteMember, async (logI
 // ============================================================================
 
 async function _adminLoadConsoleData(payload = {}) {
-  const seasonYear = Number(payload.seasonYear) || new Date().getFullYear();
+  const seasonYear = Number(payload.seasonYear) || defaultSeasonYear();
   const wixEvents = await autoSyncUpcomingWixEvents({ force: true });
 
   const [seasonConfig, shoots, shooters] = await Promise.all([

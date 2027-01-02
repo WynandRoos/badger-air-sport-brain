@@ -1038,7 +1038,11 @@
             <button type="button" class="adm-btn adm-btn-sm" data-arank="GROUPING">Season Grouping</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select id="adminRankYearSelect" class="adm-select" style="width:auto;min-height:36px;padding:6px 10px;font-size:0.8rem;" aria-label="Season Year"></select>
+            <select id="adminRankYearSelect" class="adm-select" style="width:auto;min-height:36px;padding:6px 10px;font-size:0.8rem;" aria-label="Season Year">
+              <option value="2027" selected>2027 Season</option>
+              <option value="2026">2026 Season</option>
+              <option value="2025">2025 Season</option>
+            </select>
             <button type="button" class="adm-btn adm-btn-sm" id="btnRefreshAdminRankings">Refresh Standings &amp; Loyalty</button>
           </div>
         </div>
@@ -1119,37 +1123,40 @@
         return shoots[0].shootSlug;
       }
 
+      const DEFAULT_SEASON_YEAR = Math.max(2027, new Date().getFullYear());
+      let adminRankYearUserSelected = false;
+
       // State
       let consoleData = {
         shoots: [
           {
-            _id: 'demo-dec',
-            shootSlug: '2026-12-open',
-            title: 'December 2026 Club Shoot',
-            shootDate: '2026-12-16',
-            seasonYear: 2026,
+            _id: 'demo-jan-2027',
+            shootSlug: '2027-01-open',
+            title: 'Monthly Club Shoot - January',
+            shootDate: '2027-01-30',
+            seasonYear: 2027,
             matchType: 'OPEN',
             activeLanes: 11,
             leftHandLanesJson: '[1,11]',
-            weatherSummary: '22.9°C (18.8-25.8°C) · Wind 4.1 km/h WNW (gusts 27 km/h) · 852.1 hPa · Air Density 0.996 kg/m³ (81.3%)',
+            weatherSummary: '23.4°C · Wind 6.2 km/h NNW (gusts 18 km/h) · 851.4 hPa · Air Density 0.994 kg/m³ (81.1%)',
             weatherJson: JSON.stringify({
-              source: 'OPEN_METEO_ARCHIVE',
+              source: 'OPEN_METEO_FORECAST',
               window: '08:00-13:00 SAST',
-              tempC: 22.9,
-              tempMinC: 18.8,
-              tempMaxC: 25.8,
-              humidityPct: 56,
-              stationPressureHpa: 852.1,
-              windKmh: 4.1,
-              windGustKmh: 27,
-              windDir: 'WNW',
+              tempC: 23.4,
+              tempMinC: 19.2,
+              tempMaxC: 26.1,
+              humidityPct: 54,
+              stationPressureHpa: 851.4,
+              windKmh: 6.2,
+              windGustKmh: 18,
+              windDir: 'NNW',
               windRating: 'Calm',
-              airDensityKgM3: 0.996,
-              relAirDensityPct: 81.3,
-              densityAltitudeM: 2107,
-              mirageRating: 'High Scope Mirage'
+              airDensityKgM3: 0.994,
+              relAirDensityPct: 81.1,
+              densityAltitudeM: 2120,
+              mirageRating: 'Moderate Mirage'
             }),
-            status: 'PUBLISHED'
+            status: 'REGISTRATION'
           }
         ],
         shooters: [
@@ -1165,65 +1172,7 @@
 
       let activeShoot = consoleData.shoots[0];
       let activeRegistrations = [];
-      let activeCards = [
-        {
-          cardKey: '2026-12-open__1008__25M_1',
-          shootSlug: '2026-12-open',
-          shooterNumber: 1008,
-          shooterName: 'Bertie Rietveld',
-          club: 'NCC',
-          stageKey: '25M_1',
-          countsForRanking: true,
-          totalScore: 249,
-          xCount: 14,
-          firstMiss: 12,
-          bullScoresJson: JSON.stringify([
-            { t: 1, s: 10, x: true }, { t: 2, s: 10, x: true }, { t: 3, s: 10, x: false }, { t: 4, s: 10, x: true }, { t: 5, s: 10, x: false },
-            { t: 6, s: 10, x: true }, { t: 7, s: 10, x: true }, { t: 8, s: 10, x: false }, { t: 9, s: 10, x: true }, { t: 10, s: 10, x: true },
-            { t: 11, s: 10, x: false }, { t: 12, s: 9, x: false }, { t: 13, s: 10, x: true }, { t: 14, s: 10, x: true }, { t: 15, s: 10, x: false },
-            { t: 16, s: 10, x: true }, { t: 17, s: 10, x: false }, { t: 18, s: 10, x: true }, { t: 19, s: 10, x: false }, { t: 20, s: 10, x: true },
-            { t: 21, s: 10, x: false }, { t: 22, s: 10, x: true }, { t: 23, s: 10, x: false }, { t: 24, s: 10, x: true }, { t: 25, s: 10, x: false }
-          ])
-        },
-        {
-          cardKey: '2026-12-open__1030__25M_1',
-          shootSlug: '2026-12-open',
-          shooterNumber: 1030,
-          shooterName: 'Hendrik Viljoen',
-          club: 'NCC',
-          stageKey: '25M_1',
-          countsForRanking: true,
-          totalScore: 248,
-          xCount: 11,
-          firstMiss: 8,
-          bullScoresJson: JSON.stringify(
-            Array.from({ length: 25 }, (_, i) => ({
-              t: i + 1,
-              s: i === 7 || i === 18 ? 9 : 10,
-              x: i % 2 === 0 && i !== 18
-            }))
-          )
-        },
-        {
-          cardKey: '2026-12-open__1001__25M_1',
-          shootSlug: '2026-12-open',
-          shooterNumber: 1001,
-          shooterName: 'Alan Vaudrey',
-          club: 'NCC',
-          stageKey: '25M_1',
-          countsForRanking: true,
-          totalScore: 246,
-          xCount: 9,
-          firstMiss: 5,
-          bullScoresJson: JSON.stringify(
-            Array.from({ length: 25 }, (_, i) => ({
-              t: i + 1,
-              s: i === 4 || i === 11 || i === 19 || i === 23 ? 9 : 10,
-              x: i % 3 === 0
-            }))
-          )
-        }
-      ];
+      let activeCards = [];
       let activeStageKey = '25M_1';
       let cardUidSeq = 1;
       let adminRankBundle = null;
@@ -1442,13 +1391,15 @@
         document.getElementById('cardShooterOverride2550').innerHTML = overrideOpts;
         document.getElementById('grpShooterSelect').innerHTML = overrideOpts;
 
-        const yrSet = new Set([new Date().getFullYear()]);
+        const yrSet = new Set([DEFAULT_SEASON_YEAR, 2026, 2025]);
         (consoleData.shoots || []).forEach((s) => {
           if (!isSandboxShootObj(s) && Number(s.seasonYear)) yrSet.add(Number(s.seasonYear));
         });
         const yrSel = document.getElementById('adminRankYearSelect');
         if (yrSel) {
-          const curYr = Number(yrSel.value) || Number(activeShoot?.seasonYear) || new Date().getFullYear();
+          const curYr = adminRankYearUserSelected
+            ? (Number(yrSel.value) || DEFAULT_SEASON_YEAR)
+            : DEFAULT_SEASON_YEAR;
           yrSel.innerHTML = Array.from(yrSet)
             .sort((a, b) => b - a)
             .map((y) => '<option value="' + y + '"' + (y === curYr ? ' selected' : '') + '>' + y + ' Season</option>')
@@ -4168,10 +4119,11 @@
 
       function buildLiveShootTableHtml(liveObj) {
         const { stageOrder, rows } = liveObj;
+        const yrLbl = Number(document.getElementById('adminRankYearSelect')?.value) || DEFAULT_SEASON_YEAR;
         const head =
           '<tr><th style="width:52px;">Pos</th><th>Shooter</th>' +
           stageOrder.map((k) => '<th style="text-align:right;">' + escapeHtml(k.replace('_', ' ')) + '</th>').join('') +
-          '<th style="text-align:right;">Running Total</th><th style="text-align:right;">5-Shot Group</th><th style="text-align:right;">Shoot Loyalty</th><th style="text-align:right;">Loyalty To Date</th></tr>';
+          '<th style="text-align:right;">Running Total</th><th style="text-align:right;">5-Shot Group</th><th style="text-align:right;">Shoot Loyalty</th><th style="text-align:right;">' + yrLbl + ' Season Loyalty</th></tr>';
         if (!rows.length) {
           const colSpan = stageOrder.length + 6;
           return {
@@ -4255,7 +4207,7 @@
           renderAdminRankingsPane();
           return;
         }
-        const yr = Number(document.getElementById('adminRankYearSelect')?.value) || Number(activeShoot?.seasonYear) || new Date().getFullYear();
+        const yr = Number(document.getElementById('adminRankYearSelect')?.value) || DEFAULT_SEASON_YEAR;
         if (isLiveWix) {
           try {
             adminRankBundle = await callAdminRpc('getLeaderboards', { seasonYear: yr, shootSlug: activeShoot?.shootSlug || '' });
@@ -4283,21 +4235,21 @@
         }
 
         const b = adminRankBundle;
-        const yr = Number(document.getElementById('adminRankYearSelect')?.value) || new Date().getFullYear();
+        const yr = Number(document.getElementById('adminRankYearSelect')?.value) || DEFAULT_SEASON_YEAR;
         pillEl.textContent = yr + ' Season Standings';
         pillEl.className = 'status-pill is-open';
 
         if (!b) {
           titleEl.textContent = yr + ' Season Standings & Loyalty Points';
-          headEl.innerHTML = '<tr><th>Rank</th><th>Shooter</th><th style="text-align:right;">Season Score</th><th style="text-align:right;">Loyalty Pts To Date</th></tr>';
-          bodyEl.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--engraved-slate);padding:20px;">Connect live to load full ' + yr + ' Season Rankings &amp; Badger Marksman Rewards balances.</td></tr>';
+          headEl.innerHTML = '<tr><th>Rank</th><th>Shooter</th><th style="text-align:right;">Season Score</th><th style="text-align:right;">' + yr + ' Season Loyalty</th></tr>';
+          bodyEl.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--engraved-slate);padding:20px;">Connect live to load ' + yr + ' Season Rankings &amp; Loyalty Points.</td></tr>';
           return;
         }
 
         if (currentAdminRankSub === 'GROUPING') {
           titleEl.textContent = yr + ' Season 5-Shot Grouping & Loyalty Points';
           const rows = b.grouping || [];
-          headEl.innerHTML = '<tr><th style="width:52px;">Rank</th><th>Shooter</th><th style="text-align:right;">Groups</th><th style="text-align:right;">Avg Best CTC</th><th style="text-align:right;">Smallest 5-Shot</th><th style="text-align:right;">Loyalty Pts To Date</th></tr>';
+          headEl.innerHTML = '<tr><th style="width:52px;">Rank</th><th>Shooter</th><th style="text-align:right;">Groups</th><th style="text-align:right;">Avg Best CTC</th><th style="text-align:right;">Smallest 5-Shot</th><th style="text-align:right;">' + yr + ' Season Loyalty</th></tr>';
           bodyEl.innerHTML = rows.length
             ? rows.map((r) => '<tr><td>' + rankChipHtml(r.rank) + '</td><td><strong>#' + r.shooterNumber + ' ' + escapeHtml(r.shooterName) + '</strong> <span style="font-size:0.72rem;color:var(--engraved-slate);">(' + escapeHtml(r.club || '') + ')</span></td><td style="text-align:right;">' + r.shootsAttended + '</td><td style="text-align:right;font-weight:800;">' + Number(r.avgBestMm).toFixed(2) + ' mm</td><td style="text-align:right;color:var(--range-emerald);font-weight:700;">' + Number(r.smallestMm).toFixed(2) + ' mm</td><td style="text-align:right;color:var(--filament-gold);font-weight:800;">' + Number(r.loyaltyPointsToDate || 0) + ' pts</td></tr>').join('')
             : '<tr><td colspan="6" style="text-align:center;color:var(--engraved-slate);padding:20px;">No grouping sheets scored in ' + yr + ' yet.</td></tr>';
@@ -4307,7 +4259,7 @@
         const mapLabel = { OPEN: 'Open Championship', SUB12: 'Sub-12 FPE', SUB20: 'Sub-20 FPE' };
         titleEl.textContent = yr + ' ' + (mapLabel[currentAdminRankSub] || 'Season') + ' & Loyalty Points';
         const rows = currentAdminRankSub === 'SUB12' ? (b.sub12 || []) : currentAdminRankSub === 'SUB20' ? (b.sub20 || []) : (b.open || []);
-        headEl.innerHTML = '<tr><th style="width:52px;">Rank</th><th>Shooter</th><th style="text-align:right;">Shoots (Counted)</th><th style="text-align:right;">Season Score</th><th style="text-align:right;">Match Avg</th><th style="text-align:right;">Best Card</th><th style="text-align:right;">Loyalty Pts To Date</th></tr>';
+        headEl.innerHTML = '<tr><th style="width:52px;">Rank</th><th>Shooter</th><th style="text-align:right;">Shoots (Counted)</th><th style="text-align:right;">Season Score</th><th style="text-align:right;">Match Avg</th><th style="text-align:right;">Best Card</th><th style="text-align:right;">' + yr + ' Season Loyalty</th></tr>';
         bodyEl.innerHTML = rows.length
           ? rows.map((r) => '<tr><td>' + rankChipHtml(r.rank) + '</td><td><strong>#' + r.shooterNumber + ' ' + escapeHtml(r.shooterName) + '</strong> <span style="font-size:0.72rem;color:var(--engraved-slate);">(' + escapeHtml(r.club || '') + ')</span></td><td style="text-align:right;">' + r.shootsAttended + ' (' + r.shootsCounted + '/' + r.bestNTarget + ')</td><td style="text-align:right;font-weight:800;color:var(--chalk-white);">' + r.seasonScore + ' <span style="color:var(--badger-ember);font-size:0.78rem;">(' + r.seasonX + 'X)</span></td><td style="text-align:right;">' + Number(r.avgMatchScore || 0).toFixed(1) + '</td><td style="text-align:right;">' + (r.personalBestCard || 0) + '</td><td style="text-align:right;color:var(--filament-gold);font-weight:800;">' + Number(r.loyaltyPointsToDate || 0) + ' pts</td></tr>').join('')
           : '<tr><td colspan="7" style="text-align:center;color:var(--engraved-slate);padding:20px;">No shoots scored for this class in ' + yr + ' yet.</td></tr>';
@@ -4322,6 +4274,7 @@
       });
 
       document.getElementById('adminRankYearSelect').addEventListener('change', () => {
+        adminRankYearUserSelected = true;
         adminRankBundle = null;
         loadAdminSeasonRankings(true);
       });
