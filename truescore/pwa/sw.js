@@ -1,6 +1,6 @@
 // Badger TrueScore PWA — Fast Mobile Service Worker (Stale-While-Revalidate Assets + Fast Network Shell)
 // Delivers sub-200ms repeat loads on mobile 4G while auto-updating cleanly on every git push!
-const CACHE_NAME = 'badger-truescore-pwa-v11';
+const CACHE_NAME = 'badger-truescore-pwa-v12';
 const CORE_ASSETS = [
   './',
   './index.html',

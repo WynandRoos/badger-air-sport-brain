@@ -1853,9 +1853,9 @@
                 '<div class="field">' +
                   '<label>Barrel Calibre (Used for 5-Shot CTC Deduction)</label>' +
                   '<select name="calibreMm" class="select">' +
-                    '<option value="4.5" ' + (calVal === '4.5' ? 'selected' : '') + '>4.5mm (.177) — Licence-Exempt</option>' +
-                    '<option value="5.0" ' + (calVal === '5.0' ? 'selected' : '') + '>5.0mm (.20) — Licence-Exempt</option>' +
-                    '<option value="5.5" ' + (calVal === '5.5' ? 'selected' : '') + '>5.5mm (.22) — Licence Required &gt; 8J (5.90 FPE)</option>' +
+                    '<option value="4.5" ' + (calVal === '4.5' ? 'selected' : '') + '>4.5mm (.177) — Licence-Exempt (&lt;5.6mm)</option>' +
+                    '<option value="5.0" ' + (calVal === '5.0' ? 'selected' : '') + '>5.0mm (.20) — Licence-Exempt (&lt;5.6mm)</option>' +
+                    '<option value="5.5" ' + (calVal === '5.5' ? 'selected' : '') + '>5.5mm (.22) — Licence-Exempt (&lt;5.6mm)</option>' +
                   '</select>' +
                 '</div>' +
                 '<div class="field is-full">' +
@@ -2689,9 +2689,10 @@
             '<div class="field">' +
               '<label for="labChCal">Barrel Calibre (SA Act 60 Check)</label>' +
               '<select id="labChCal" class="select">' +
-                '<option value="4.5">4.5mm (.177) — Licence-Exempt</option>' +
-                '<option value="5.0">5.0mm (.20) — Licence-Exempt</option>' +
-                '<option value="5.5" selected>5.5mm (.22) — &gt;8J SAPS Licence</option>' +
+                '<option value="4.5">4.5mm (.177) — Licence-Exempt (&lt;5.6mm)</option>' +
+                '<option value="5.0">5.0mm (.20) — Licence-Exempt (&lt;5.6mm)</option>' +
+                '<option value="5.5" selected>5.5mm (.22) — Licence-Exempt (&lt;5.6mm)</option>' +
+                '<option value="6.35">6.35mm (.25) / &ge;5.6mm — &gt;8J SAPS Licence</option>' +
               '</select>' +
             '</div>' +
             '<div class="field is-full">' +
@@ -3583,8 +3584,8 @@
           else if (labChrony.fpe <= 20.0) badges += '<span class="chip chip-emerald">Sub-20 FPE Legal (&le; 20.0 FPE)</span>';
           else badges += '<span class="chip">Open / Unlimited Class (&gt; 20.0 FPE)</span>';
 
-          if (Number(calibreMm) >= 5.5 && labChrony.joules > 8.0) badges += '<span class="chip chip-caution">5.5mm &gt; 8 Joules (SAPS Licence Threshold)</span>';
-          else badges += '<span class="chip chip-emerald">SA Act 60 Licence-Exempt</span>';
+          if (Number(calibreMm) >= 5.6 && labChrony.joules > 8.0) badges += '<span class="chip chip-caution">&ge;5.6mm &amp; &gt;8 Joules (SAPS Licence Threshold)</span>';
+          else badges += '<span class="chip chip-emerald">SA Act 60 Licence-Exempt (&lt;5.6mm or &le;8J)</span>';
 
           if (labChrony.sdFps <= 3.5) badges += '<span class="chip chip-emerald">Match-Grade Tune (SD &le; 3.5 fps)</span>';
           document.getElementById('labChBadges').innerHTML = badges;
