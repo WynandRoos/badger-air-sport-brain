@@ -3790,10 +3790,29 @@
         refreshHub();
       });
 
+      const HUB_CACHE_KEY = 'bas_ts_member_hub_v1';
+      function readHubCache() {
+        try {
+          const raw = localStorage.getItem(HUB_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data && parsed.data.signedIn) return parsed.data;
+        } catch (_e) {}
+        return null;
+      }
+      function writeHubCache(state) {
+        try {
+          if (state && state.signedIn) {
+            localStorage.setItem(HUB_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: state }));
+          }
+        } catch (_e) {}
+      }
+
       async function refreshHub() {
         try {
           draftRifles = null;
           hubState = await callMemberRpc('loadHub', {});
+          writeHubCache(hubState);
           render();
         } catch (err) {
           showToast(err.message || 'Failed to load Shooter Hub.', true);
@@ -3815,6 +3834,14 @@
           window.location.hostname === 'localhost' ||
           window.location.hostname === '127.0.0.1');
 
+      if (isEmbeddedOnWix) {
+        const cachedHub = readHubCache();
+        if (cachedHub) {
+          hubState = cachedHub;
+          render();
+        }
+      }
+
       function probeLiveVelo() {
         if (isLiveWix || window.parent === window) return;
         try {
@@ -3830,6 +3857,7 @@
               document.getElementById('demoBar').classList.remove('is-visible');
               draftRifles = null;
               hubState = res;
+              writeHubCache(res);
               render();
             },
             reject: function () {},

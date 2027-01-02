@@ -757,7 +757,16 @@ export async function get_truescoreRankings(request) {
     const seasonYear = Number(request?.query?.year || 0);
     const shootSlug = String(request?.query?.shoot || '');
     const data = await getPublicLeaderboardBundle({ seasonYear, shootSlug });
-    return ok({ headers: TRUESCORE_CORS_HEADERS, body: JSON.stringify({ ok: true, data }) });
+    const cacheCtrl = data?.liveShootSlug
+      ? 'public, max-age=15, stale-while-revalidate=30'
+      : 'public, max-age=120, stale-while-revalidate=600';
+    return ok({
+      headers: {
+        ...TRUESCORE_CORS_HEADERS,
+        'Cache-Control': cacheCtrl
+      },
+      body: JSON.stringify({ ok: true, data })
+    });
   } catch (err) {
     return serverError({
       headers: TRUESCORE_CORS_HEADERS,

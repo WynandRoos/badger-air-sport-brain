@@ -164,13 +164,13 @@
       min-height: 42px;
       border: none;
       border-radius: 7px;
-      padding: 8px 14px;
+      padding: 8px 12px;
       background: transparent;
       color: var(--machined-silver);
       font-family: var(--font);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       cursor: pointer;
     }
 
@@ -443,20 +443,144 @@
       background: var(--bore-black);
     }
 
-    /* Print Bench Sheet Only */
+    /* Shooter Typeahead Autocomplete */
+    .typeahead-wrap {
+      position: relative;
+    }
+    .typeahead-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 260px;
+      overflow-y: auto;
+      background: var(--bore-black);
+      border: 1px solid var(--badger-ember);
+      border-radius: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      padding: 4px;
+    }
+    .typeahead-menu.is-open { display: block; }
+    .typeahead-opt {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--chalk-white);
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font);
+      font-size: 0.84rem;
+    }
+    .typeahead-opt:hover,
+    .typeahead-opt.is-highlighted {
+      background: rgba(240, 125, 38, 0.16);
+    }
+    .typeahead-matched-pill {
+      display: none;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--range-emerald);
+      font-size: 0.77rem;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .typeahead-matched-pill.is-visible { display: flex; }
+
+    .rank-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--elevated-slate);
+      border: 1px solid var(--hairline-slate);
+      color: var(--machined-silver);
+    }
+    .rank-chip.is-1 { background: var(--badger-ember); border-color: var(--badger-ember); color: var(--bore-black); }
+    .rank-chip.is-2 { background: rgba(213, 219, 230, 0.2); border-color: var(--machined-silver); color: var(--chalk-white); }
+    .rank-chip.is-3 { background: rgba(192, 104, 48, 0.24); border-color: var(--copper-bevel); color: var(--filament-gold); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .status-pill.is-open {
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: var(--range-emerald);
+    }
+    .status-pill.is-closed {
+      background: rgba(252, 216, 120, 0.12);
+      border: 1px solid rgba(252, 216, 120, 0.38);
+      color: var(--filament-gold);
+    }
+
+    /* Print Bench Sheet & NIIMBOT 50x50mm Stickers */
     #printableBenchSheet { display: none; }
+    .niimbot-50x50-page {
+      width: 50mm;
+      height: 50mm;
+      padding: 1.8mm 2mm;
+      box-sizing: border-box;
+      background: #ffffff;
+      color: #000000;
+      page-break-after: always;
+      break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: Arial, Helvetica, sans-serif;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .niimbot-50x50-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
     @media print {
-      body * { visibility: hidden; }
-      #printableBenchSheet, #printableBenchSheet * { visibility: visible; }
+      html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      body > *:not(#printableBenchSheet) { display: none !important; }
       #printableBenchSheet {
-        display: block;
-        position: absolute;
-        left: 0;
-        top: 0;
+        display: block !important;
+        position: static !important;
         width: 100%;
         color: #000;
         background: #fff;
-        padding: 16px;
+        margin: 0;
+        padding: 12px;
+      }
+      #printableBenchSheet.is-sticker-50x50 {
+        padding: 0 !important;
+        width: 50mm !important;
       }
     }
 
@@ -498,10 +622,11 @@
 
     <nav class="adm-nav" id="adminTabs" aria-label="Admin Console Sections">
       <button type="button" class="adm-tab is-active" data-pane="paneShoot">1. Shoot &amp; Wix Events</button>
-      <button type="button" class="adm-tab" data-pane="paneBenches">2. Roster, 11-Bench &amp; NIIMBOT</button>
-      <button type="button" class="adm-tab" data-pane="paneScan2550">3. Scan 25m / 50m (.22 Plug)</button>
-      <button type="button" class="adm-tab" data-pane="paneGrouping">4. Scan 5-Shot Grouping</button>
-      <button type="button" class="adm-tab" data-pane="panePublish">5. Claims, Loyalty &amp; Publish</button>
+      <button type="button" class="adm-tab" data-pane="paneBenches">2. Roster &amp; NIIMBOT</button>
+      <button type="button" class="adm-tab" data-pane="paneScan2550">3. Scan 25m / 50m (.22)</button>
+      <button type="button" class="adm-tab" data-pane="paneGrouping">4. Scan Grouping</button>
+      <button type="button" class="adm-tab" data-pane="paneRankings">5. Rankings &amp; Loyalty</button>
+      <button type="button" class="adm-tab" data-pane="panePublish">6. Close Shoot &amp; Rewards</button>
     </nav>
 
     <div id="sandboxBanner" class="adm-toast is-warn" style="margin-top:12px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
@@ -624,39 +749,39 @@
       <div class="adm-grid-2">
         <div class="adm-bay">
           <h3>Register Shooter / Add Walk-In</h3>
-          <div class="adm-field">
-            <label class="adm-label" for="regExistingSelect">Pick Existing Shooter (1001+) or Leave Blank for New Walk-In</label>
-            <select id="regExistingSelect" class="adm-select"></select>
-          </div>
-          <div class="adm-row-2">
-            <div class="adm-field">
-              <label class="adm-label" for="regFullName">Full Name (Required if New)</label>
-              <input type="text" id="regFullName" class="adm-input" placeholder="e.g. Pieter Botha" />
+          <input type="hidden" id="regExistingSelect" value="" />
+          <div class="adm-field typeahead-wrap" id="regTypeaheadWrap">
+            <label class="adm-label" for="regFullName">Shooter Name or #10xx ID (Type to Match Existing Shooter or Add Walk-In)</label>
+            <input type="text" id="regFullName" class="adm-input" autocomplete="off" placeholder="Start typing name or #1008..." />
+            <div class="typeahead-menu" id="regTypeaheadMenu" role="listbox" aria-label="Matching Shooters"></div>
+            <div class="typeahead-matched-pill" id="regMatchedPill">
+              <span id="regMatchedLabel">Matched #1008</span>
+              <button type="button" class="adm-btn adm-btn-sm" id="btnClearMatchedShooter" style="min-height:26px;padding:2px 8px;">New Walk-In</button>
             </div>
+          </div>
+          <div class="adm-row-3">
             <div class="adm-field">
-              <label class="adm-label" for="regClub">Club / Affiliation</label>
+              <label class="adm-label" for="regClub">Club</label>
               <select id="regClub" class="adm-select">
-                <option value="NCC">NCC (Northcliff Member)</option>
+                <option value="NCC">NCC Member</option>
                 <option value="Visitor">Visitor</option>
               </select>
             </div>
-          </div>
-          <div class="adm-row-2">
             <div class="adm-field">
               <label class="adm-label" for="regHanded">Handedness</label>
               <select id="regHanded" class="adm-select">
                 <option value="RIGHT">Right-Handed</option>
-                <option value="LEFT">Left-Handed (Priority Lane 1 / 11)</option>
+                <option value="LEFT">Lefty (Lane 1/11)</option>
               </select>
             </div>
             <div class="adm-field">
-              <label class="adm-label" for="regClass">Entry Class (Single Relay)</label>
+              <label class="adm-label" for="regClass">Entry Class</label>
               <select id="regClass" class="adm-select">
-                <option value="OPEN">Open Competition</option>
+                <option value="OPEN">Open</option>
                 <option value="SUB12">Sub-12 FPE</option>
                 <option value="SUB20">Sub-20 FPE</option>
-                <option value="SUB12_BOTH">Both Sub-12 &amp; Sub-20</option>
-                <option value="GUEST">Non-Competing Guest (Score Only)</option>
+                <option value="SUB12_BOTH">Sub-12 &amp; 20</option>
+                <option value="GUEST">Guest</option>
               </select>
             </div>
           </div>
@@ -730,10 +855,14 @@
       <div class="adm-bay" style="margin-bottom:16px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
           <div>
-            <div class="adm-label">Select Stage Stack Before Dropping 300 DPI Brother Scans</div>
+            <div class="adm-label" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span>Select Stage Stack Before Dropping 300 DPI Brother Scans</span>
+              <span class="status-pill is-open" id="shootQueryStatus2550">Open for Query</span>
+            </div>
             <div id="stagePills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="adm-btn" id="btnPrintStageStickers2550">Print All Stage 50&times;50 Stickers</button>
             <button type="button" class="adm-btn adm-btn-primary" id="btnSaveBatch2550">Save Stage Scores &amp; Upload Card Images</button>
           </div>
         </div>
@@ -745,19 +874,33 @@
           <div class="scan-drop" id="drop2550" tabindex="0">
             <input type="file" id="fileInput2550" accept="image/*" multiple hidden />
             <div style="font-weight:800;color:var(--chalk-white);font-size:0.95rem;">Click or Drag-and-Drop Scanned 25-Bull Target Stack</div>
-            <div style="font-size:0.8rem;color:var(--engraved-slate);margin-top:4px;">Reads Code-39 (*1001*) sticker automatically &bull; Universal .22 (5.5mm) Plug Gauge</div>
+            <div style="font-size:0.8rem;color:var(--engraved-slate);margin-top:4px;">Reads Code-39 (*1001*) sticker automatically &bull; Ranked Best to Last</div>
           </div>
 
           <div style="margin-top:14px;">
-            <div class="adm-label">Scanned Cards in Current Stage Batch (<span id="batchCount2550">0</span>)</div>
-            <div id="scannedList2550" style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+            <div class="adm-label">Unsaved Stage Batch &mdash; Ranked Best to Last (<span id="batchCount2550">0</span>)</div>
+            <div id="scannedList2550" style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--subtle-seam);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <span class="adm-label" style="margin:0;">Saved Cards on Shoot &mdash; Ranked Best to Last (<span id="savedStageCount2550">0</span>)</span>
+              <select id="savedStageFilter2550" class="adm-select" style="width:auto;min-height:32px;padding:4px 8px;font-size:0.75rem;" aria-label="Filter saved stage cards">
+                <option value="STAGE">Active Stage Only</option>
+                <option value="ALL">All Stages on Shoot</option>
+              </select>
+            </div>
+            <div id="savedStageList2550" style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
           </div>
         </div>
 
         <div class="adm-bay">
           <h3>
             <span id="inspectorTitle2550">2. Interactive 25-Bull .22 Plug Inspector</span>
-            <span id="cardTotalBadge2550" style="color:var(--badger-ember);font-size:1.08rem;">-- / 250</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="adm-btn adm-btn-sm" id="btnPrintCurrentSticker2550">Print 50&times;50 Sticker</button>
+              <span id="cardTotalBadge2550" style="color:var(--badger-ember);font-size:1.08rem;">-- / 250</span>
+            </span>
           </h3>
 
           <div class="adm-row-2" style="margin-bottom:10px;">
@@ -802,6 +945,20 @@
           <div class="bull25-grid" id="bull25Grid"></div>
         </div>
       </div>
+
+      <!-- Live Running Leaderboard right inside Tab 3 while scoring -->
+      <div class="adm-bay" style="margin-top:16px;">
+        <h3>
+          <span>3. Live Running Shoot Leaderboard &mdash; Ranked Best to Last</span>
+          <span class="status-pill is-open" id="runningLbStatusPill">Live Provisional &middot; Open for Query</span>
+        </h3>
+        <div class="adm-table-wrap">
+          <table class="adm-table">
+            <thead id="runningLbHead2550"></thead>
+            <tbody id="runningLbBody2550"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
@@ -814,14 +971,19 @@
           <div class="scan-drop" id="dropGrouping" tabindex="0">
             <input type="file" id="fileInputGrouping" accept="image/*" multiple hidden />
             <div style="font-weight:800;color:var(--chalk-white);font-size:0.95rem;">Click or Drop A4 5-Bull Grouping Sheet(s)</div>
-            <div style="font-size:0.8rem;color:var(--engraved-slate);margin-top:4px;">Auto-selects smallest valid 5-shot corner bull &amp; flags suspected &lt; 5 shot bulls</div>
+            <div style="font-size:0.8rem;color:var(--engraved-slate);margin-top:4px;">Auto-selects smallest valid 5-shot corner bull &amp; ranks Best to Last</div>
           </div>
 
-          <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
-            <span class="adm-label" style="margin:0;">Scanned Grouping Sheets (<span id="grpBatchCount">0</span>)</span>
+          <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="adm-label" style="margin:0;">Unsaved Grouping Batch &mdash; Best to Last (<span id="grpBatchCount">0</span>)</span>
             <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" id="btnSaveGroupingBatch">Save Grouping Batch &amp; Upload Cards</button>
           </div>
-          <div id="grpList" style="margin-top:8px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+          <div id="grpList" style="margin-top:8px;max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--subtle-seam);">
+            <span class="adm-label">Saved Grouping Cards on Shoot &mdash; Ranked Best to Last (<span id="savedGrpCount">0</span>)</span>
+            <div id="savedGrpList" style="margin-top:6px;max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
         </div>
 
         <div class="adm-bay">
@@ -863,7 +1025,44 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- PANE 5: CLAIMS, LOYALTY PREVIEW & OFFICIAL PUBLISH                  -->
+    <!-- PANE 5: LIVE SHOOT & SEASON RANKINGS + LOYALTY POINTS               -->
+    <!-- =================================================================== -->
+    <section class="adm-pane" id="paneRankings">
+      <div class="adm-bay" style="margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="adminRankSubTabs">
+            <button type="button" class="adm-btn adm-btn-sm adm-btn-primary" data-arank="LIVE_SHOOT">Active Shoot Leaderboard</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-arank="OPEN">Season Open</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-arank="SUB12">Season Sub-12</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-arank="SUB20">Season Sub-20</button>
+            <button type="button" class="adm-btn adm-btn-sm" data-arank="GROUPING">Season Grouping</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="adminRankYearSelect" class="adm-select" style="width:auto;min-height:36px;padding:6px 10px;font-size:0.8rem;" aria-label="Season Year"></select>
+            <button type="button" class="adm-btn adm-btn-sm" id="btnRefreshAdminRankings">Refresh Standings &amp; Loyalty</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-bay">
+        <h3>
+          <span id="adminRankHeading">Active Shoot Running Standings &amp; Loyalty Points</span>
+          <span class="status-pill is-open" id="adminRankStatusPill">Best to Last</span>
+        </h3>
+        <p style="margin:0 0 12px;font-size:0.8rem;color:var(--engraved-slate);">
+          Click any stage score pill on an open shoot to jump straight into the .22 Plug / Grouping Inspector for shooter queries, or print any card's 50&times;50mm NIIMBOT score sticker.
+        </p>
+        <div class="adm-table-wrap">
+          <table class="adm-table">
+            <thead id="adminRankHead"></thead>
+            <tbody id="adminRankBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANE 6: CLAIMS, LOYALTY PREVIEW & CLOSE / PUBLISH SHOOT             -->
     <!-- =================================================================== -->
     <section class="adm-pane" id="panePublish">
       <div class="adm-grid-2">
@@ -873,13 +1072,17 @@
         </div>
 
         <div class="adm-bay">
-          <h3>Publish Official Shoot &amp; Award Badger Marksman Rewards</h3>
+          <h3>
+            <span>Close Official Shoot &amp; Award Badger Marksman Rewards</span>
+            <span class="status-pill is-open" id="publishShootStatusPill">Open for Query</span>
+          </h3>
           <p style="font-size:0.83rem;color:var(--engraved-slate);margin-top:0;">
-            Preview bonus loyalty points calibrated to your live economy (+15 Shoot Complete, +50/+30/+20 Class Podiums, +20 Personal Best, +100 Perfect 250 Card) before publishing.
+            While a shoot is open, cards remain open for shooter query on both this console and <code>/rankings</code>. Closing the shoot locks all cards as Final and dispatches Marksman Rewards (+15 Shoot Complete, +50/+30/+20 Class Podiums, +20 Personal Best, +100 Perfect 250 Card).
           </p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <button type="button" class="adm-btn" id="btnPreviewLoyalty">Calculate Loyalty Points Preview</button>
-            <button type="button" class="adm-btn adm-btn-primary" id="btnPublishShootNow">Publish Official Results &amp; Dispatch Points</button>
+            <button type="button" class="adm-btn adm-btn-primary" id="btnPublishShootNow">Close Shoot &amp; Dispatch Rewards</button>
+            <button type="button" class="adm-btn" id="btnReopenShootQuery" style="display:none;border-color:var(--caution-gold);color:var(--caution-gold);">Re-Open Shoot for Query</button>
           </div>
           <div id="loyaltyPreviewBox"></div>
         </div>
@@ -887,6 +1090,7 @@
     </section>
   </div>
 
+  <style id="dynamicPrintPageStyle"></style>
   <!-- Hidden Printable Range Officer Sheet -->
   <div id="printableBenchSheet"></div>
 
@@ -961,11 +1165,74 @@
 
       let activeShoot = consoleData.shoots[0];
       let activeRegistrations = [];
+      let activeCards = [
+        {
+          cardKey: '2026-12-open__1008__25M_1',
+          shootSlug: '2026-12-open',
+          shooterNumber: 1008,
+          shooterName: 'Bertie Rietveld',
+          club: 'NCC',
+          stageKey: '25M_1',
+          countsForRanking: true,
+          totalScore: 249,
+          xCount: 14,
+          firstMiss: 12,
+          bullScoresJson: JSON.stringify([
+            { t: 1, s: 10, x: true }, { t: 2, s: 10, x: true }, { t: 3, s: 10, x: false }, { t: 4, s: 10, x: true }, { t: 5, s: 10, x: false },
+            { t: 6, s: 10, x: true }, { t: 7, s: 10, x: true }, { t: 8, s: 10, x: false }, { t: 9, s: 10, x: true }, { t: 10, s: 10, x: true },
+            { t: 11, s: 10, x: false }, { t: 12, s: 9, x: false }, { t: 13, s: 10, x: true }, { t: 14, s: 10, x: true }, { t: 15, s: 10, x: false },
+            { t: 16, s: 10, x: true }, { t: 17, s: 10, x: false }, { t: 18, s: 10, x: true }, { t: 19, s: 10, x: false }, { t: 20, s: 10, x: true },
+            { t: 21, s: 10, x: false }, { t: 22, s: 10, x: true }, { t: 23, s: 10, x: false }, { t: 24, s: 10, x: true }, { t: 25, s: 10, x: false }
+          ])
+        },
+        {
+          cardKey: '2026-12-open__1030__25M_1',
+          shootSlug: '2026-12-open',
+          shooterNumber: 1030,
+          shooterName: 'Hendrik Viljoen',
+          club: 'NCC',
+          stageKey: '25M_1',
+          countsForRanking: true,
+          totalScore: 248,
+          xCount: 11,
+          firstMiss: 8,
+          bullScoresJson: JSON.stringify(
+            Array.from({ length: 25 }, (_, i) => ({
+              t: i + 1,
+              s: i === 7 || i === 18 ? 9 : 10,
+              x: i % 2 === 0 && i !== 18
+            }))
+          )
+        },
+        {
+          cardKey: '2026-12-open__1001__25M_1',
+          shootSlug: '2026-12-open',
+          shooterNumber: 1001,
+          shooterName: 'Alan Vaudrey',
+          club: 'NCC',
+          stageKey: '25M_1',
+          countsForRanking: true,
+          totalScore: 246,
+          xCount: 9,
+          firstMiss: 5,
+          bullScoresJson: JSON.stringify(
+            Array.from({ length: 25 }, (_, i) => ({
+              t: i + 1,
+              s: i === 4 || i === 11 || i === 19 || i === 23 ? 9 : 10,
+              x: i % 3 === 0
+            }))
+          )
+        }
+      ];
       let activeStageKey = '25M_1';
+      let cardUidSeq = 1;
+      let adminRankBundle = null;
+      let currentAdminRankSub = 'LIVE_SHOOT';
 
       // Batch scanned 25m/50m cards in memory
       let batch2550 = [];
       let selectedCardIdx2550 = -1;
+      let selectedCardUid2550 = '';
       let selectedBullIdx2550 = 0;
       let adminBullCloseup = false;
       let adminBullPanDrag = null;
@@ -973,7 +1240,12 @@
       // Batch scanned Grouping sheets in memory
       let batchGrouping = [];
       let selectedGrpIdx = -1;
+      let selectedGrpUid = '';
       let draggingGrpHandle = null;
+
+      function isShootClosed(s) {
+        return Boolean(s && String(s.status || '').toUpperCase() === 'PUBLISHED');
+      }
 
       // Exact 300 DPI 25-Bull Clip Coordinates from C:\TrueScore\config\EST_25_300\Brother\brtargets.txt
       const BR_CLIP_RECTS_300 = [
@@ -1162,13 +1434,6 @@
             .map((e) => '<option value="' + escapeHtml(e.id) + '">' + escapeHtml(e.title) + ' [' + escapeHtml(e.status) + ']</option>')
             .join('');
 
-        const shooterOpts =
-          '<option value="">-- New Walk-In Shooter (Auto-Assign Next 10xx ID) --</option>' +
-          consoleData.shooters
-            .map((s) => '<option value="' + s.shooterNumber + '">#' + s.shooterNumber + ' &mdash; ' + escapeHtml(s.fullName) + ' (' + escapeHtml(s.club || 'Visitor') + ')</option>')
-            .join('');
-        document.getElementById('regExistingSelect').innerHTML = shooterOpts;
-
         const overrideOpts =
           '<option value="0">-- Select Shooter --</option>' +
           consoleData.shooters
@@ -1177,8 +1442,35 @@
         document.getElementById('cardShooterOverride2550').innerHTML = overrideOpts;
         document.getElementById('grpShooterSelect').innerHTML = overrideOpts;
 
+        const yrSet = new Set([new Date().getFullYear()]);
+        (consoleData.shoots || []).forEach((s) => {
+          if (!isSandboxShootObj(s) && Number(s.seasonYear)) yrSet.add(Number(s.seasonYear));
+        });
+        const yrSel = document.getElementById('adminRankYearSelect');
+        if (yrSel) {
+          const curYr = Number(yrSel.value) || Number(activeShoot?.seasonYear) || new Date().getFullYear();
+          yrSel.innerHTML = Array.from(yrSet)
+            .sort((a, b) => b - a)
+            .map((y) => '<option value="' + y + '"' + (y === curYr ? ' selected' : '') + '>' + y + ' Season</option>')
+            .join('');
+        }
+
         renderClaimsBox();
         if (activeShoot) populateShootForm(activeShoot);
+      }
+
+      function updateShootStatusBadges() {
+        const closed = isShootClosed(activeShoot);
+        const sb = isSandboxShootObj(activeShoot);
+        const label = sb ? 'Testing Sandbox' : closed ? 'Shoot Closed (Final)' : 'Open for Query';
+        ['shootQueryStatus2550', 'runningLbStatusPill', 'publishShootStatusPill'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = label;
+          el.className = 'status-pill ' + (closed ? 'is-closed' : 'is-open');
+        });
+        const reopenBtn = document.getElementById('btnReopenShootQuery');
+        if (reopenBtn) reopenBtn.style.display = closed && !sb ? 'inline-flex' : 'none';
       }
 
       async function selectShoot(shootSlug) {
@@ -1190,10 +1482,16 @@
           const ws = await callAdminRpc('loadShootWorkspace', { shootSlug });
           activeShoot = ws.shoot;
           activeRegistrations = ws.registrations || [];
+          activeCards = ws.cards || [];
         }
         populateShootForm(activeShoot);
+        updateShootStatusBadges();
         renderStagePills();
         renderBenchBoard();
+        renderSavedStageCards2550();
+        renderSavedGrpCards();
+        renderRunningLeaderboard();
+        renderAdminRankingsPane();
         notifyResize();
       }
 
@@ -1338,10 +1636,14 @@
       document.getElementById('adminTabs').addEventListener('click', (e) => {
         const btn = e.target.closest('.adm-tab');
         if (!btn) return;
+        const paneId = btn.getAttribute('data-pane');
         document.querySelectorAll('#adminTabs .adm-tab').forEach((b) => b.classList.remove('is-active'));
         document.querySelectorAll('.adm-pane').forEach((p) => p.classList.remove('is-active'));
         btn.classList.add('is-active');
-        document.getElementById(btn.getAttribute('data-pane')).classList.add('is-active');
+        document.getElementById(paneId).classList.add('is-active');
+        if (paneId === 'paneRankings') {
+          loadAdminSeasonRankings(false);
+        }
         notifyResize();
       });
 
@@ -1563,17 +1865,156 @@
         }
       }
 
-      document.getElementById('regExistingSelect').addEventListener('change', (e) => {
-        const sNum = Number(e.target.value);
-        const s = consoleData.shooters.find((x) => Number(x.shooterNumber) === sNum);
+      // Instant Typeahead Shooter Autocomplete (Tab 2)
+      let typeaheadMatches = [];
+      let typeaheadIdx = -1;
+
+      function applyMatchedShooter(s) {
+        const hid = document.getElementById('regExistingSelect');
+        const pill = document.getElementById('regMatchedPill');
+        const pillLbl = document.getElementById('regMatchedLabel');
         if (s) {
+          hid.value = String(s.shooterNumber);
           document.getElementById('regFullName').value = s.fullName || '';
           document.getElementById('regClub').value = s.club === 'NCC' ? 'NCC' : 'Visitor';
           document.getElementById('regHanded').value = s.isLeftHanded ? 'LEFT' : 'RIGHT';
+          pillLbl.textContent = 'Matched Existing #' + s.shooterNumber + ' \u2014 ' + s.fullName;
+          pill.classList.add('is-visible');
           syncShooterRifleFromLocker();
         } else {
+          hid.value = '';
+          pill.classList.remove('is-visible');
           document.getElementById('regLockerWrap').style.display = 'none';
         }
+      }
+
+      function renderShooterTypeahead(rawQ) {
+        const menu = document.getElementById('regTypeaheadMenu');
+        const q = String(rawQ || '').trim().toLowerCase().replace(/^#/, '');
+        const list = consoleData.shooters || [];
+        if (!q) {
+          typeaheadMatches = list.slice(0, 10);
+        } else {
+          const starts = [];
+          const contains = [];
+          list.forEach((s) => {
+            const numStr = String(s.shooterNumber || '');
+            const nameLow = String(s.fullName || '').toLowerCase();
+            const hay = (numStr + ' ' + nameLow + ' ' + String(s.club || '') + ' ' + String(s.defaultRifle || '')).toLowerCase();
+            if (numStr.startsWith(q) || nameLow.startsWith(q)) starts.push(s);
+            else if (hay.includes(q)) contains.push(s);
+          });
+          typeaheadMatches = [...starts, ...contains].slice(0, 12);
+        }
+        typeaheadIdx = typeaheadMatches.length > 0 ? 0 : -1;
+
+        let html = typeaheadMatches
+          .map(
+            (s, idx) =>
+              '<button type="button" class="typeahead-opt' +
+              (idx === typeaheadIdx ? ' is-highlighted' : '') +
+              '" data-tnum="' +
+              s.shooterNumber +
+              '">' +
+              '<span><strong>#' +
+              s.shooterNumber +
+              '</strong> &mdash; ' +
+              escapeHtml(s.fullName) +
+              (s.isLeftHanded ? ' <span class="lh-badge">LEFTY</span>' : '') +
+              '</span>' +
+              '<span style="font-size:0.74rem;color:var(--engraved-slate);">' +
+              escapeHtml((s.club || 'Visitor') + (s.defaultRifle ? ' · ' + s.defaultRifle : '')) +
+              '</span></button>'
+          )
+          .join('');
+
+        const typedTrim = String(rawQ || '').trim();
+        if (typedTrim && !/^\#?\d+$/.test(typedTrim)) {
+          html +=
+            '<button type="button" class="typeahead-opt" data-tnew="1" style="border-top:1px solid var(--subtle-seam);color:var(--filament-gold);">' +
+            '<span>+ Register &ldquo;' +
+            escapeHtml(typedTrim) +
+            '&rdquo; as New Walk-In</span>' +
+            '<span style="font-size:0.73rem;color:var(--engraved-slate);">Auto #10xx</span></button>';
+        }
+
+        if (!html) {
+          menu.classList.remove('is-open');
+          menu.innerHTML = '';
+          return;
+        }
+        menu.innerHTML = html;
+        menu.classList.add('is-open');
+      }
+
+      const regNameInput = document.getElementById('regFullName');
+      regNameInput.addEventListener('focus', () => {
+        if (!document.getElementById('regExistingSelect').value) {
+          renderShooterTypeahead(regNameInput.value);
+        }
+      });
+      regNameInput.addEventListener('input', () => {
+        const curId = Number(document.getElementById('regExistingSelect').value || 0);
+        if (curId) {
+          const curSh = (consoleData.shooters || []).find((x) => Number(x.shooterNumber) === curId);
+          if (!curSh || curSh.fullName.toLowerCase() !== regNameInput.value.trim().toLowerCase()) {
+            applyMatchedShooter(null);
+          }
+        }
+        renderShooterTypeahead(regNameInput.value);
+      });
+      regNameInput.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('regTypeaheadMenu');
+        if (!menu.classList.contains('is-open')) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (typeaheadMatches.length) {
+            typeaheadIdx = (typeaheadIdx + 1) % typeaheadMatches.length;
+            menu.querySelectorAll('[data-tnum]').forEach((el, i) => el.classList.toggle('is-highlighted', i === typeaheadIdx));
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (typeaheadMatches.length) {
+            typeaheadIdx = (typeaheadIdx - 1 + typeaheadMatches.length) % typeaheadMatches.length;
+            menu.querySelectorAll('[data-tnum]').forEach((el, i) => el.classList.toggle('is-highlighted', i === typeaheadIdx));
+          }
+        } else if (e.key === 'Enter') {
+          if (typeaheadIdx >= 0 && typeaheadMatches[typeaheadIdx]) {
+            e.preventDefault();
+            applyMatchedShooter(typeaheadMatches[typeaheadIdx]);
+            menu.classList.remove('is-open');
+          }
+        } else if (e.key === 'Escape') {
+          menu.classList.remove('is-open');
+        }
+      });
+
+      document.getElementById('regTypeaheadMenu').addEventListener('mousedown', (e) => {
+        const btnNum = e.target.closest('[data-tnum]');
+        const btnNew = e.target.closest('[data-tnew]');
+        if (btnNum) {
+          e.preventDefault();
+          const sNum = Number(btnNum.getAttribute('data-tnum'));
+          const s = (consoleData.shooters || []).find((x) => Number(x.shooterNumber) === sNum);
+          if (s) applyMatchedShooter(s);
+          document.getElementById('regTypeaheadMenu').classList.remove('is-open');
+        } else if (btnNew) {
+          e.preventDefault();
+          applyMatchedShooter(null);
+          document.getElementById('regTypeaheadMenu').classList.remove('is-open');
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#regTypeaheadWrap')) {
+          document.getElementById('regTypeaheadMenu').classList.remove('is-open');
+        }
+      });
+
+      document.getElementById('btnClearMatchedShooter').addEventListener('click', () => {
+        applyMatchedShooter(null);
+        regNameInput.value = '';
+        regNameInput.focus();
       });
 
       document.getElementById('regClass').addEventListener('change', syncShooterRifleFromLocker);
@@ -1618,6 +2059,8 @@
           consoleData = await callAdminRpc('loadConsole', {});
           populateConsoleUI();
           await selectShoot(activeShoot.shootSlug);
+          applyMatchedShooter(null);
+          document.getElementById('regFullName').value = '';
           showToast('Registered #' + res.shooter.shooterNumber + ' ' + res.shooter.fullName);
         } else {
           let sNum = existingNum;
@@ -1631,6 +2074,8 @@
           const rec = { ...payload, shooterNumber: sNum, shooterName, entryClassesJson: JSON.stringify(entryClasses), benchNumber: 0 };
           if (idx >= 0) activeRegistrations[idx] = rec;
           else activeRegistrations.push(rec);
+          applyMatchedShooter(null);
+          document.getElementById('regFullName').value = '';
           renderBenchBoard();
           showToast('Added #' + sNum + ' ' + shooterName + ' to shoot roster.');
         }
@@ -1947,7 +2392,70 @@
         showToast('Downloaded NIIMBOT S3 Excel (' + expanded.length + ' label row(s) with Shooter Number + Shooter Name).');
       });
 
+      function setPrintPageCss(ruleCss, is50x50) {
+        const st = document.getElementById('dynamicPrintPageStyle');
+        if (st) st.textContent = ruleCss || '';
+        const p = document.getElementById('printableBenchSheet');
+        if (p) p.classList.toggle('is-sticker-50x50', Boolean(is50x50));
+      }
+
+      // NIIMBOT B3S 50x50mm Target Score Sticker (25 Blocks + #ShooterID + Total & Xs on Top)
+      function printNiimbot50x50Stickers(cardsToPrint) {
+        const list = (cardsToPrint || []).filter(Boolean);
+        if (!list.length) {
+          showToast('No scored target card(s) to print yet.', 'warn');
+          return;
+        }
+        setPrintPageCss('@page { size: 50mm 50mm; margin: 0; }', true);
+        const p = document.getElementById('printableBenchSheet');
+        p.innerHTML = list
+          .map((c) => {
+            let rawBulls = Array.isArray(c.bulls) ? c.bulls : [];
+            if (!rawBulls.length && c.bullScoresJson) {
+              try { rawBulls = JSON.parse(c.bullScoresJson) || []; } catch (_e) { rawBulls = []; }
+            }
+            const cells = [];
+            for (let i = 0; i < 25; i += 1) {
+              const b = rawBulls[i] || { t: i + 1, s: 0, x: false };
+              const tNum = b.t || (i + 1);
+              const cellBorder = b.x ? '2px solid #000' : '1px solid #222';
+              const valHtml = b.x
+                ? '<span style="font-size:8.6pt;font-weight:900;color:#000;text-decoration:underline;line-height:1.05;">' + b.s + 'X</span>'
+                : '<span style="font-size:8.8pt;font-weight:800;color:#000;line-height:1.05;">' + b.s + '</span>';
+              cells.push(
+                '<div style="border:' + cellBorder + ';border-radius:1.5px;background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.2mm;">' +
+                '<span style="font-size:5.3pt;font-weight:700;color:#000;line-height:1;">T' + tNum + '</span>' +
+                valHtml +
+                '</div>'
+              );
+            }
+            const stgShort = String(c.stageKey || '').replace('_', ' ');
+            const sIdLabel = c.shooterNumber ? '#' + c.shooterNumber : '#----';
+            return (
+              '<div class="niimbot-50x50-page">' +
+              '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.4px solid #000;padding-bottom:0.7mm;margin-bottom:0.9mm;">' +
+              '<span style="font-size:10.5pt;font-weight:900;letter-spacing:-0.02em;">' +
+              escapeHtml(sIdLabel) +
+              (stgShort ? ' <span style="font-size:6.4pt;font-weight:700;">' + escapeHtml(stgShort) + '</span>' : '') +
+              '</span>' +
+              '<span style="font-size:10.5pt;font-weight:900;">' +
+              Number(c.totalScore || 0) +
+              ' &middot; ' +
+              Number(c.xCount || 0) +
+              'X</span>' +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:0.65mm;flex:1;">' +
+              cells.join('') +
+              '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+        window.print();
+      }
+
       document.getElementById('btnPrintLabelsDirect').addEventListener('click', () => {
+        setPrintPageCss('@page { margin: 4mm; }', false);
         const { expanded } = buildExpandedLabelRows();
         const p = document.getElementById('printableBenchSheet');
         p.innerHTML =
@@ -1978,6 +2486,7 @@
       });
 
       document.getElementById('btnPrintBenches').addEventListener('click', () => {
+        setPrintPageCss('@page { size: A4 portrait; margin: 10mm; }', false);
         const p = document.getElementById('printableBenchSheet');
         const wxLine = activeShoot?.weatherSummary ? '<p style="font-family:sans-serif;font-size:12px;margin:4px 0 10px;"><strong>Conditions:</strong> ' + escapeHtml(activeShoot.weatherSummary) + '</p>' : '';
         p.innerHTML =
@@ -2036,6 +2545,11 @@
         if (!btn) return;
         activeStageKey = btn.getAttribute('data-stkey');
         renderStagePills();
+        renderSavedStageCards2550();
+      });
+
+      document.getElementById('savedStageFilter2550').addEventListener('change', () => {
+        renderSavedStageCards2550();
       });
 
       const PRINTED_LINE_OUTER_MM = 0.14; // Outer ink edge of printed scoring line ("solid touch on the line")
@@ -2238,6 +2752,7 @@
         }
 
         const cardObj = {
+          _uid: 'c_' + (cardUidSeq++),
           fileName,
           stageKey,
           is50m,
@@ -2252,6 +2767,24 @@
         };
         recalcCard2550(cardObj);
         return cardObj;
+      }
+
+      function sortBatch2550BestToLast() {
+        batch2550.sort(
+          (a, b) =>
+            Number(b.totalScore || 0) - Number(a.totalScore || 0) ||
+            Number(b.xCount || 0) - Number(a.xCount || 0) ||
+            Number(b.firstMiss || 0) - Number(a.firstMiss || 0)
+        );
+        if (selectedCardUid2550) {
+          const foundIdx = batch2550.findIndex((c) => c._uid === selectedCardUid2550);
+          selectedCardIdx2550 = foundIdx >= 0 ? foundIdx : (batch2550.length ? 0 : -1);
+        } else if (selectedCardIdx2550 >= batch2550.length) {
+          selectedCardIdx2550 = batch2550.length - 1;
+        }
+        if (batch2550[selectedCardIdx2550]) {
+          selectedCardUid2550 = batch2550[selectedCardIdx2550]._uid;
+        }
       }
 
       function recalcCard2550(card) {
@@ -2315,24 +2848,42 @@
       fileInput2550.addEventListener('change', (e) => handleFiles2550(e.target.files));
 
       async function handleFiles2550(fileList) {
+        if (isShootClosed(activeShoot)) {
+          showToast('This shoot is closed & finalised. Click "Re-Open Shoot for Query" on Tab 6 before scanning new cards.', 'warn');
+          return;
+        }
         const arr = Array.from(fileList || []);
         if (!arr.length) return;
         showToast('Scoring ' + arr.length + ' scanned target sheet(s) for ' + activeStageKey + '...');
+        let lastUid = '';
         for (const f of arr) {
           const canvas = await loadImageToPortraitCanvas(f);
           const scored = analyse25BullSheet(canvas, activeStageKey, f.name);
           batch2550.push(scored);
+          lastUid = scored._uid;
         }
-        selectedCardIdx2550 = batch2550.length - 1;
+        selectedCardUid2550 = lastUid;
+        sortBatch2550BestToLast();
         selectedBullIdx2550 = 0;
         renderBatchList2550();
         renderInspector2550();
-        showToast('Scored ' + arr.length + ' sheet(s). Click any card or bull to review .22 plug placement.');
+        renderRunningLeaderboard();
+        showToast('Scored & ranked ' + arr.length + ' sheet(s) Best to Last. Click any card or bull to inspect or print 50x50 stickers.');
+      }
+
+      function rankChipHtml(rank) {
+        const cls = rank === 1 ? ' is-1' : rank === 2 ? ' is-2' : rank === 3 ? ' is-3' : '';
+        return '<span class="rank-chip' + cls + '">#' + rank + '</span>';
       }
 
       function renderBatchList2550() {
+        sortBatch2550BestToLast();
         document.getElementById('batchCount2550').textContent = String(batch2550.length);
         const list = document.getElementById('scannedList2550');
+        if (!batch2550.length) {
+          list.innerHTML = '<div style="font-size:0.78rem;color:var(--engraved-slate);padding:6px 2px;">No unsaved cards in batch. Drop scans above, or click any Saved Card below to query/inspect.</div>';
+          return;
+        }
         list.innerHTML = batch2550
           .map((c, idx) => {
             const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(c.shooterNumber));
@@ -2342,14 +2893,19 @@
               (idx === selectedCardIdx2550 ? ' is-selected' : '') +
               '" data-cidx="' +
               idx +
-              '"><div style="display:flex;justify-content:space-between;font-weight:800;"><span>' +
+              '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800;"><span style="display:inline-flex;align-items:center;gap:6px;">' +
+              rankChipHtml(idx + 1) +
+              '<span>' +
               (sh ? '#' + sh.shooterNumber + ' ' + escapeHtml(sh.fullName) : c.shooterNumber ? '#' + c.shooterNumber : 'Unassigned Barcode') +
-              '</span><span style="color:var(--badger-ember);">' +
+              '</span></span><span style="display:inline-flex;align-items:center;gap:6px;"><span style="color:var(--badger-ember);">' +
               c.totalScore +
               ' (' +
               c.xCount +
-              'X)</span></div><div style="font-size:0.74rem;color:var(--engraved-slate);">' +
+              'X)</span><button type="button" class="adm-btn adm-btn-sm" data-printbatch="' +
+              idx +
+              '" style="min-height:26px;padding:2px 7px;font-size:0.66rem;">50&times;50</button></span></div><div style="font-size:0.74rem;color:var(--engraved-slate);margin-top:3px;">' +
               escapeHtml(c.stageKey + ' \u2022 ' + c.fileName) +
+              (c._fromSavedCardKey ? ' \u2022 <span style="color:var(--highveld-cyan);">Query Edit</span>' : '') +
               (warnCnt ? ' \u2022 <span style="color:var(--caution-gold);">' + warnCnt + ' bull(s) to check</span>' : '') +
               '</div></div>'
             );
@@ -2358,12 +2914,242 @@
       }
 
       document.getElementById('scannedList2550').addEventListener('click', (e) => {
+        const prtBtn = e.target.closest('[data-printbatch]');
+        if (prtBtn) {
+          e.stopPropagation();
+          const c = batch2550[Number(prtBtn.getAttribute('data-printbatch'))];
+          if (c) printNiimbot50x50Stickers([c]);
+          return;
+        }
         const cardEl = e.target.closest('[data-cidx]');
         if (!cardEl) return;
         selectedCardIdx2550 = Number(cardEl.getAttribute('data-cidx'));
+        selectedCardUid2550 = batch2550[selectedCardIdx2550]?._uid || '';
         selectedBullIdx2550 = 0;
         renderBatchList2550();
         renderInspector2550();
+      });
+
+      function getSaved2550CardsSorted(filterMode) {
+        const mode = filterMode || (document.getElementById('savedStageFilter2550')?.value || 'STAGE');
+        return (activeCards || [])
+          .filter((c) => c.stageKey !== 'GROUPING' && (mode === 'ALL' || c.stageKey === activeStageKey))
+          .slice()
+          .sort(
+            (a, b) =>
+              Number(b.totalScore || 0) - Number(a.totalScore || 0) ||
+              Number(b.xCount || 0) - Number(a.xCount || 0) ||
+              Number(b.firstMiss || 0) - Number(a.firstMiss || 0)
+          );
+      }
+
+      function renderSavedStageCards2550() {
+        const sorted = getSaved2550CardsSorted();
+        const cntEl = document.getElementById('savedStageCount2550');
+        const listEl = document.getElementById('savedStageList2550');
+        if (!cntEl || !listEl) return;
+        cntEl.textContent = String(sorted.length);
+        if (!sorted.length) {
+          listEl.innerHTML = '<div style="font-size:0.78rem;color:var(--engraved-slate);padding:6px 2px;">No saved cards for this stage yet.</div>';
+          return;
+        }
+        const closed = isShootClosed(activeShoot);
+        listEl.innerHTML = sorted
+          .map((c, idx) => {
+            const cKey = c.cardKey || (c.shootSlug + '__' + c.shooterNumber + '__' + c.stageKey);
+            return (
+              '<div class="grp-card-btn" data-savedkey="' +
+              escapeHtml(cKey) +
+              '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800;">' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;">' +
+              rankChipHtml(idx + 1) +
+              '<span>#' +
+              c.shooterNumber +
+              ' ' +
+              escapeHtml(c.shooterName || '') +
+              '</span></span>' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;">' +
+              '<span style="color:var(--badger-ember);">' +
+              c.totalScore +
+              ' (' +
+              c.xCount +
+              'X)</span>' +
+              '<button type="button" class="adm-btn adm-btn-sm" data-printsaved="' +
+              escapeHtml(cKey) +
+              '" style="min-height:26px;padding:2px 7px;font-size:0.66rem;">50&times;50</button>' +
+              '</span></div>' +
+              '<div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--engraved-slate);margin-top:3px;">' +
+              '<span>' +
+              escapeHtml(c.stageKey) +
+              ' &bull; FM T' +
+              (c.firstMiss || 25) +
+              '</span>' +
+              '<span style="color:' +
+              (closed ? 'var(--filament-gold)' : 'var(--range-emerald)') +
+              ';font-weight:700;">' +
+              (closed ? 'View Card (Closed)' : 'Click to Query / Edit &rarr;') +
+              '</span></div></div>'
+            );
+          })
+          .join('');
+      }
+
+      function buildSyntheticSheetCanvas(savedCard, parsedBulls) {
+        const cv = document.createElement('canvas');
+        cv.width = 1160;
+        cv.height = 1653;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        const sx = cv.width / REF_SHEET_W_300;
+        const sy = cv.height / REF_SHEET_H_300;
+        const ppm = (300 / 25.4) * ((sx + sy) * 0.5);
+        const is50 = String(savedCard.stageKey || '').startsWith('50M');
+        for (let i = 0; i < 25; i += 1) {
+          const [rx3, ry3, rw3, rh3] = BR_CLIP_RECTS_300[i];
+          const rx = rx3 * sx, ry = ry3 * sy, rw = rw3 * sx, rh = rh3 * sy;
+          const cx = rx + rw * 0.5, cy = ry + rh * 0.5;
+          ctx.strokeStyle = '#94a3b8';
+          ctx.strokeRect(rx, ry, rw, rh);
+          const ringsMm = is50 ? [19.05, 15.875, 12.7, 9.525, 6.35, 3.175] : [19.5, 15.0, 11.0, 7.0, 4.0, 1.0];
+          ringsMm.forEach((rm, rIdx) => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, rm * ppm, 0, Math.PI * 2);
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = rIdx === 2 ? 3.5 : 1.2;
+            ctx.stroke();
+          });
+          const b = parsedBulls[i] || { s: 10, x: false };
+          if (b.s > 0) {
+            const distMm = b.x ? 0.4 : b.s === 10 ? 2.8 : (10 - b.s) * 3.3 + 3.2;
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.arc(cx + distMm * ppm, cy, 2.25 * ppm, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        return cv;
+      }
+
+      async function openSavedCardForQuery2550(cardKey) {
+        const saved = (activeCards || []).find(
+          (c) => (c.cardKey || (c.shootSlug + '__' + c.shooterNumber + '__' + c.stageKey)) === cardKey
+        );
+        if (!saved) return;
+
+        // Switch to Tab 3 if triggered from Rankings tab
+        document.querySelectorAll('#adminTabs .adm-tab').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-pane') === 'paneScan2550'));
+        document.querySelectorAll('.adm-pane').forEach((p) => p.classList.toggle('is-active', p.id === 'paneScan2550'));
+        activeStageKey = saved.stageKey;
+        renderStagePills();
+
+        const existingInBatch = batch2550.findIndex((c) => c._fromSavedCardKey === cardKey);
+        if (existingInBatch >= 0) {
+          selectedCardIdx2550 = existingInBatch;
+          selectedCardUid2550 = batch2550[existingInBatch]._uid;
+          selectedBullIdx2550 = 0;
+          renderBatchList2550();
+          renderInspector2550();
+          return;
+        }
+
+        let parsedBulls = [];
+        try { parsedBulls = JSON.parse(saved.bullScoresJson || '[]') || []; } catch (_e) { parsedBulls = []; }
+
+        let sheetCanvas = null;
+        if (saved.cardImageUrl) {
+          try {
+            sheetCanvas = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              img.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = img.naturalWidth;
+                c.height = img.naturalHeight;
+                c.getContext('2d').drawImage(img, 0, 0);
+                resolve(c);
+              };
+              img.onerror = reject;
+              img.src = saved.cardImageUrl;
+            });
+          } catch (_e) {
+            sheetCanvas = null;
+          }
+        }
+        if (!sheetCanvas) {
+          sheetCanvas = buildSyntheticSheetCanvas(saved, parsedBulls);
+        }
+
+        const w = sheetCanvas.width, h = sheetCanvas.height;
+        const scaleX = w / REF_SHEET_W_300, scaleY = h / REF_SHEET_H_300;
+        const pxPerMm = (300 / 25.4) * ((scaleX + scaleY) * 0.5);
+        const is50m = String(saved.stageKey || '').startsWith('50M');
+
+        // Re-detect centers & holes on the saved image, then overlay saved bull scores so nothing drifts
+        const reconstructed = analyse25BullSheet(sheetCanvas, saved.stageKey, 'Saved #' + saved.shooterNumber + ' (' + saved.stageKey + ')');
+        reconstructed.shooterNumber = Number(saved.shooterNumber);
+        reconstructed.countsForRanking = saved.countsForRanking !== false;
+        reconstructed._fromSavedCardKey = cardKey;
+        reconstructed.existingImageUrl = saved.cardImageUrl || '';
+        reconstructed.pxPerMm = pxPerMm;
+        reconstructed.is50m = is50m;
+        for (let i = 0; i < 25; i += 1) {
+          if (parsedBulls[i]) {
+            reconstructed.bulls[i].s = Number(parsedBulls[i].s ?? reconstructed.bulls[i].s);
+            reconstructed.bulls[i].x = Boolean(parsedBulls[i].x);
+            reconstructed.bulls[i].multiWarn = false;
+          }
+        }
+        recalcCard2550(reconstructed);
+        batch2550.push(reconstructed);
+        selectedCardUid2550 = reconstructed._uid;
+        sortBatch2550BestToLast();
+        selectedBullIdx2550 = 0;
+        renderBatchList2550();
+        renderInspector2550();
+        if (isShootClosed(activeShoot)) {
+          showToast('Viewing closed card #' + saved.shooterNumber + ' (' + saved.stageKey + '). Shoot is closed — use Tab 6 to re-open if needed.', 'warn');
+        } else {
+          showToast('Loaded #' + saved.shooterNumber + ' (' + saved.stageKey + ') for shooter query — inspect/adjust any bull & click Save Stage Scores!');
+        }
+      }
+
+      document.getElementById('savedStageList2550').addEventListener('click', (e) => {
+        const prtBtn = e.target.closest('[data-printsaved]');
+        if (prtBtn) {
+          e.stopPropagation();
+          const cKey = prtBtn.getAttribute('data-printsaved');
+          const saved = (activeCards || []).find((c) => (c.cardKey || (c.shootSlug + '__' + c.shooterNumber + '__' + c.stageKey)) === cKey);
+          if (saved) printNiimbot50x50Stickers([saved]);
+          return;
+        }
+        const row = e.target.closest('[data-savedkey]');
+        if (!row) return;
+        openSavedCardForQuery2550(row.getAttribute('data-savedkey'));
+      });
+
+      document.getElementById('btnPrintCurrentSticker2550').addEventListener('click', () => {
+        const card = batch2550[selectedCardIdx2550];
+        if (!card) {
+          showToast('Select a scored card first to print its 50x50mm NIIMBOT score sticker.', 'warn');
+          return;
+        }
+        printNiimbot50x50Stickers([card]);
+      });
+
+      document.getElementById('btnPrintStageStickers2550').addEventListener('click', () => {
+        // Combine unsaved batch for activeStageKey + saved cards for activeStageKey (deduped by shooterNumber)
+        const byShooter = new Map();
+        getSaved2550CardsSorted('STAGE').forEach((sc) => {
+          if (sc.shooterNumber) byShooter.set(Number(sc.shooterNumber), sc);
+        });
+        batch2550.filter((bc) => bc.stageKey === activeStageKey).forEach((bc) => {
+          byShooter.set(Number(bc.shooterNumber || Math.random()), bc);
+        });
+        const combined = Array.from(byShooter.values()).sort(
+          (a, b) => Number(b.totalScore || 0) - Number(a.totalScore || 0) || Number(b.xCount || 0) - Number(a.xCount || 0)
+        );
+        printNiimbot50x50Stickers(combined);
       });
 
       function renderInspector2550() {
@@ -2485,6 +3271,7 @@
         recalcCard2550(card);
         renderBatchList2550();
         renderInspector2550();
+        renderRunningLeaderboard();
       }
 
       function adminZoomPt(zCanvas, e) {
@@ -2556,6 +3343,7 @@
         recalcCard2550(card);
         renderBatchList2550();
         renderInspector2550();
+        renderRunningLeaderboard();
       });
 
       document.getElementById('cardShooterOverride2550').addEventListener('change', (e) => {
@@ -2563,16 +3351,24 @@
         if (!card) return;
         card.shooterNumber = Number(e.target.value);
         renderBatchList2550();
+        renderRunningLeaderboard();
       });
 
       document.getElementById('cardCompeting2550').addEventListener('change', (e) => {
         const card = batch2550[selectedCardIdx2550];
-        if (card) card.countsForRanking = e.target.value === 'YES';
+        if (card) {
+          card.countsForRanking = e.target.value === 'YES';
+          renderRunningLeaderboard();
+        }
       });
 
       document.getElementById('btnSaveBatch2550').addEventListener('click', async () => {
+        if (isShootClosed(activeShoot)) {
+          showToast('This shoot is closed & finalised. Click "Re-Open Shoot for Query" on Tab 6 first if you need to amend a card.', 'warn');
+          return;
+        }
         if (!batch2550.length) {
-          showToast('Drop and score at least one target sheet first.', 'warn');
+          showToast('Drop and score at least one target sheet (or click a Saved Card to query/edit) first.', 'warn');
           return;
         }
         const unassigned = batch2550.find((c) => !c.shooterNumber);
@@ -2584,22 +3380,25 @@
         showToast('Compressing target card WebP images & saving ' + batch2550.length + ' card(s)...');
         const payloadCards = [];
         for (const c of batch2550) {
-          const comp = await compressCanvasToWebp(c.canvas, 1100);
-          let imageUrl = comp.dataUrl;
-          if (isLiveWix && comp.blob) {
-            try {
-              const up = await callAdminRpc('getCardUploadUrl', {
-                fileName: activeShoot.shootSlug + '-' + c.shooterNumber + '-' + c.stageKey + '.webp',
-                mimeType: comp.mimeType
-              });
-              const putRes = await fetch(up.uploadUrl + '?filename=' + encodeURIComponent(up.fileName), {
-                method: 'PUT',
-                headers: { 'Content-Type': comp.mimeType },
-                body: comp.blob
-              });
-              const putJson = await putRes.json();
-              if (putJson?.file?.url) imageUrl = putJson.file.url;
-            } catch (_e) {}
+          let imageUrl = c.existingImageUrl || '';
+          if (!imageUrl) {
+            const comp = await compressCanvasToWebp(c.canvas, 1100);
+            imageUrl = comp.dataUrl;
+            if (isLiveWix && comp.blob) {
+              try {
+                const up = await callAdminRpc('getCardUploadUrl', {
+                  fileName: activeShoot.shootSlug + '-' + c.shooterNumber + '-' + c.stageKey + '.webp',
+                  mimeType: comp.mimeType
+                });
+                const putRes = await fetch(up.uploadUrl + '?filename=' + encodeURIComponent(up.fileName), {
+                  method: 'PUT',
+                  headers: { 'Content-Type': comp.mimeType },
+                  body: comp.blob
+                });
+                const putJson = await putRes.json();
+                if (putJson?.file?.url) imageUrl = putJson.file.url;
+              } catch (_e) {}
+            }
           }
           payloadCards.push({
             shooterNumber: c.shooterNumber,
@@ -2616,11 +3415,43 @@
         if (isLiveWix) {
           const res = await callAdminRpc('saveScoredCards', { shootSlug: activeShoot.shootSlug, cards: payloadCards });
           batch2550 = [];
+          selectedCardIdx2550 = -1;
+          selectedCardUid2550 = '';
           renderBatchList2550();
           renderInspector2550();
-          showToast('Saved ' + res.savedCount + ' official card(s) + WebP target images to Wix CMS!');
+          await selectShoot(activeShoot.shootSlug);
+          loadAdminSeasonRankings(true);
+          showToast('Saved ' + res.savedCount + ' card(s) — Live Leaderboard updated & cards remain open for query until shoot is closed!');
         } else {
-          showToast('Local Demo: Prepared ' + payloadCards.length + ' card(s) cleanly.');
+          payloadCards.forEach((pc) => {
+            const cKey = (activeShoot?.shootSlug || 'demo') + '__' + pc.shooterNumber + '__' + pc.stageKey;
+            const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(pc.shooterNumber));
+            const rec = {
+              cardKey: cKey,
+              shootSlug: activeShoot?.shootSlug || 'demo',
+              shooterNumber: pc.shooterNumber,
+              shooterName: sh?.fullName || ('Shooter #' + pc.shooterNumber),
+              club: sh?.club || 'Visitor',
+              stageKey: pc.stageKey,
+              countsForRanking: pc.countsForRanking,
+              totalScore: pc.totalScore,
+              xCount: pc.xCount,
+              firstMiss: pc.firstMiss,
+              bullScoresJson: JSON.stringify(pc.bullScores)
+            };
+            const exIdx = activeCards.findIndex((x) => x.cardKey === cKey);
+            if (exIdx >= 0) activeCards[exIdx] = rec;
+            else activeCards.push(rec);
+          });
+          batch2550 = [];
+          selectedCardIdx2550 = -1;
+          selectedCardUid2550 = '';
+          renderBatchList2550();
+          renderInspector2550();
+          renderSavedStageCards2550();
+          renderRunningLeaderboard();
+          renderAdminRankingsPane();
+          showToast('Saved ' + payloadCards.length + ' card(s) to shoot standings (open for query until shoot is closed).');
         }
       });
 
@@ -2752,9 +3583,26 @@
           }
         });
 
-        const sheet = { fileName, canvas, pxPerMm, shooterNumber, calibreMm, bulls, selectedBull: 'TL' };
+        const sheet = { _uid: 'g_' + (cardUidSeq++), fileName, canvas, pxPerMm, shooterNumber, calibreMm, bulls, selectedBull: 'TL' };
         autoSelectSmallestValidBull(sheet);
         return sheet;
+      }
+
+      function sortBatchGroupingBestToLast() {
+        const getVal = (g) => {
+          const sel = g.bulls && g.bulls[g.selectedBull];
+          return sel && !sel.isUnshot && Number(sel.ctcMm) > 0 ? Number(sel.ctcMm) : 9999;
+        };
+        batchGrouping.sort((a, b) => getVal(a) - getVal(b));
+        if (selectedGrpUid) {
+          const foundIdx = batchGrouping.findIndex((g) => g._uid === selectedGrpUid);
+          selectedGrpIdx = foundIdx >= 0 ? foundIdx : (batchGrouping.length ? 0 : -1);
+        } else if (selectedGrpIdx >= batchGrouping.length) {
+          selectedGrpIdx = batchGrouping.length - 1;
+        }
+        if (batchGrouping[selectedGrpIdx]) {
+          selectedGrpUid = batchGrouping[selectedGrpIdx]._uid;
+        }
       }
 
       function recalcGrpSheet(sheet) {
@@ -2792,20 +3640,35 @@
       fileInputGrp.addEventListener('change', (e) => handleFilesGrouping(e.target.files));
 
       async function handleFilesGrouping(fileList) {
+        if (isShootClosed(activeShoot)) {
+          showToast('This shoot is closed & finalised. Click "Re-Open Shoot for Query" on Tab 6 before scanning new grouping sheets.', 'warn');
+          return;
+        }
         const arr = Array.from(fileList || []);
         if (!arr.length) return;
+        let lastUid = '';
         for (const f of arr) {
           const canvas = await loadImageToPortraitCanvas(f);
-          batchGrouping.push(analyseGroupingSheet(canvas, f.name));
+          const gSheet = analyseGroupingSheet(canvas, f.name);
+          batchGrouping.push(gSheet);
+          lastUid = gSheet._uid;
         }
-        selectedGrpIdx = batchGrouping.length - 1;
+        selectedGrpUid = lastUid;
+        sortBatchGroupingBestToLast();
         renderGrpList();
         renderGrpInspector();
+        renderRunningLeaderboard();
       }
 
       function renderGrpList() {
+        sortBatchGroupingBestToLast();
         document.getElementById('grpBatchCount').textContent = String(batchGrouping.length);
-        document.getElementById('grpList').innerHTML = batchGrouping
+        const list = document.getElementById('grpList');
+        if (!batchGrouping.length) {
+          list.innerHTML = '<div style="font-size:0.78rem;color:var(--engraved-slate);padding:6px 2px;">No unsaved grouping sheets in batch.</div>';
+          return;
+        }
+        list.innerHTML = batchGrouping
           .map((g, idx) => {
             const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(g.shooterNumber));
             const sel = g.bulls[g.selectedBull];
@@ -2816,11 +3679,13 @@
               (anyShort ? ' is-short' : '') +
               '" data-gidx="' +
               idx +
-              '"><div style="display:flex;justify-content:space-between;font-weight:800;"><span>' +
+              '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800;"><span style="display:inline-flex;align-items:center;gap:6px;">' +
+              rankChipHtml(idx + 1) +
+              '<span>' +
               (sh ? '#' + sh.shooterNumber + ' ' + escapeHtml(sh.fullName) : g.shooterNumber ? '#' + g.shooterNumber : 'Select Shooter') +
-              '</span><span style="color:var(--range-emerald);">' +
+              '</span></span><span style="color:var(--range-emerald);">' +
               (sel && !sel.isUnshot ? sel.ctcMm.toFixed(2) + ' mm (' + sel.id + ')' : '--') +
-              '</span></div><div style="font-size:0.74rem;color:var(--engraved-slate);">' +
+              '</span></div><div style="font-size:0.74rem;color:var(--engraved-slate);margin-top:3px;">' +
               escapeHtml(g.fileName) +
               (anyShort ? ' \u2022 <span style="color:var(--caution-gold);">&lt;5 Shots Flagged</span>' : '') +
               '</div></div>'
@@ -2829,10 +3694,102 @@
           .join('');
       }
 
+      function renderSavedGrpCards() {
+        const sorted = (activeCards || [])
+          .filter((c) => c.stageKey === 'GROUPING' && Number(c.groupMm) > 0)
+          .slice()
+          .sort((a, b) => Number(a.groupMm) - Number(b.groupMm));
+        const cntEl = document.getElementById('savedGrpCount');
+        const listEl = document.getElementById('savedGrpList');
+        if (!cntEl || !listEl) return;
+        cntEl.textContent = String(sorted.length);
+        if (!sorted.length) {
+          listEl.innerHTML = '<div style="font-size:0.78rem;color:var(--engraved-slate);padding:6px 2px;">No saved grouping cards on this shoot yet.</div>';
+          return;
+        }
+        const closed = isShootClosed(activeShoot);
+        listEl.innerHTML = sorted
+          .map((c, idx) => {
+            const cKey = c.cardKey || (c.shootSlug + '__' + c.shooterNumber + '__GROUPING');
+            return (
+              '<div class="grp-card-btn" data-savedgrpkey="' +
+              escapeHtml(cKey) +
+              '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800;">' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;">' +
+              rankChipHtml(idx + 1) +
+              '<span>#' +
+              c.shooterNumber +
+              ' ' +
+              escapeHtml(c.shooterName || '') +
+              '</span></span>' +
+              '<span style="color:var(--range-emerald);">' +
+              Number(c.groupMm).toFixed(2) +
+              ' mm (' +
+              escapeHtml(c.selectedBull || 'TL') +
+              ')</span></div>' +
+              '<div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--engraved-slate);margin-top:3px;">' +
+              '<span>' +
+              (c.groupMoa ? Number(c.groupMoa).toFixed(2) + ' MOA' : '50m Grouping') +
+              '</span><span style="color:' +
+              (closed ? 'var(--filament-gold)' : 'var(--range-emerald)') +
+              ';font-weight:700;">' +
+              (closed ? 'Closed' : 'Click to Query &rarr;') +
+              '</span></div></div>'
+            );
+          })
+          .join('');
+      }
+
+      document.getElementById('savedGrpList').addEventListener('click', async (e) => {
+        const row = e.target.closest('[data-savedgrpkey]');
+        if (!row) return;
+        const cKey = row.getAttribute('data-savedgrpkey');
+        const saved = (activeCards || []).find((c) => (c.cardKey || (c.shootSlug + '__' + c.shooterNumber + '__GROUPING')) === cKey);
+        if (!saved || !saved.cardImageUrl) {
+          showToast('Saved grouping score #' + (saved?.shooterNumber || '') + ': ' + Number(saved?.groupMm || 0).toFixed(2) + ' mm (' + (saved?.selectedBull || 'TL') + ').', 'ok');
+          return;
+        }
+        try {
+          const cv = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth;
+              c.height = img.naturalHeight;
+              c.getContext('2d').drawImage(img, 0, 0);
+              resolve(c);
+            };
+            img.onerror = reject;
+            img.src = saved.cardImageUrl;
+          });
+          const sheet = analyseGroupingSheet(cv, 'Saved #' + saved.shooterNumber + ' Grouping');
+          sheet.shooterNumber = Number(saved.shooterNumber);
+          sheet.calibreMm = Number(saved.calibreMm || 5.5);
+          sheet.existingImageUrl = saved.cardImageUrl;
+          if (saved.allBullsJson) {
+            try {
+              const ab = JSON.parse(saved.allBullsJson);
+              if (ab && typeof ab === 'object') sheet.bulls = ab;
+            } catch (_e) {}
+          }
+          if (saved.selectedBull && sheet.bulls[saved.selectedBull]) sheet.selectedBull = saved.selectedBull;
+          batchGrouping.push(sheet);
+          selectedGrpUid = sheet._uid;
+          sortBatchGroupingBestToLast();
+          renderGrpList();
+          renderGrpInspector();
+          showToast('Loaded #' + saved.shooterNumber + ' Grouping Sheet into Caliper Inspector for query!');
+        } catch (_err) {
+          showToast('Could not reload grouping image from Wix Media.', 'warn');
+        }
+      });
+
       document.getElementById('grpList').addEventListener('click', (e) => {
         const el = e.target.closest('[data-gidx]');
         if (!el) return;
         selectedGrpIdx = Number(el.getAttribute('data-gidx'));
+        selectedGrpUid = batchGrouping[selectedGrpIdx]?._uid || '';
         renderGrpList();
         renderGrpInspector();
       });
@@ -3001,6 +3958,10 @@
       window.addEventListener('mouseup', () => { draggingGrpHandle = null; });
 
       document.getElementById('btnSaveGroupingBatch').addEventListener('click', async () => {
+        if (isShootClosed(activeShoot)) {
+          showToast('This shoot is closed & finalised. Click "Re-Open Shoot for Query" on Tab 6 first if you need to amend a card.', 'warn');
+          return;
+        }
         if (!batchGrouping.length) {
           showToast('Upload at least one 5-shot grouping scan first.', 'warn');
           return;
@@ -3014,22 +3975,24 @@
         for (const g of batchGrouping) {
           const b = g.bulls[g.selectedBull];
           if (!b || b.isUnshot) continue;
-          const comp = await compressCanvasToWebp(g.canvas, 1100);
-          let imageUrl = '';
-          if (isLiveWix && comp.blob) {
-            try {
-              const up = await callAdminRpc('getCardUploadUrl', {
-                fileName: activeShoot.shootSlug + '-' + g.shooterNumber + '-GROUPING.webp',
-                mimeType: comp.mimeType
-              });
-              const putRes = await fetch(up.uploadUrl + '?filename=' + encodeURIComponent(up.fileName), {
-                method: 'PUT',
-                headers: { 'Content-Type': comp.mimeType },
-                body: comp.blob
-              });
-              const putJson = await putRes.json();
-              if (putJson?.file?.url) imageUrl = putJson.file.url;
-            } catch (_e) {}
+          let imageUrl = g.existingImageUrl || '';
+          if (!imageUrl) {
+            const comp = await compressCanvasToWebp(g.canvas, 1100);
+            if (isLiveWix && comp.blob) {
+              try {
+                const up = await callAdminRpc('getCardUploadUrl', {
+                  fileName: activeShoot.shootSlug + '-' + g.shooterNumber + '-GROUPING.webp',
+                  mimeType: comp.mimeType
+                });
+                const putRes = await fetch(up.uploadUrl + '?filename=' + encodeURIComponent(up.fileName), {
+                  method: 'PUT',
+                  headers: { 'Content-Type': comp.mimeType },
+                  body: comp.blob
+                });
+                const putJson = await putRes.json();
+                if (putJson?.file?.url) imageUrl = putJson.file.url;
+              } catch (_e) {}
+            }
           }
           cards.push({
             shooterNumber: g.shooterNumber,
@@ -3049,12 +4012,331 @@
         if (isLiveWix) {
           const res = await callAdminRpc('saveScoredCards', { shootSlug: activeShoot.shootSlug, cards });
           batchGrouping = [];
+          selectedGrpIdx = -1;
+          selectedGrpUid = '';
           renderGrpList();
           renderGrpInspector();
-          showToast('Saved ' + res.savedCount + ' Grouping sheet(s) + WebP target cards!');
+          await selectShoot(activeShoot.shootSlug);
+          loadAdminSeasonRankings(true);
+          showToast('Saved ' + res.savedCount + ' Grouping sheet(s) + updated Live Leaderboard!');
         } else {
-          showToast('Local Demo: Prepared ' + cards.length + ' Grouping sheet(s) cleanly.');
+          cards.forEach((pc) => {
+            const cKey = (activeShoot?.shootSlug || 'demo') + '__' + pc.shooterNumber + '__GROUPING';
+            const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(pc.shooterNumber));
+            const rec = { ...pc, cardKey: cKey, shootSlug: activeShoot?.shootSlug || 'demo', shooterName: sh?.fullName || ('Shooter #' + pc.shooterNumber) };
+            const exIdx = activeCards.findIndex((x) => x.cardKey === cKey);
+            if (exIdx >= 0) activeCards[exIdx] = rec;
+            else activeCards.push(rec);
+          });
+          batchGrouping = [];
+          selectedGrpIdx = -1;
+          selectedGrpUid = '';
+          renderGrpList();
+          renderGrpInspector();
+          renderSavedGrpCards();
+          renderRunningLeaderboard();
+          renderAdminRankingsPane();
+          showToast('Saved ' + cards.length + ' Grouping sheet(s) cleanly.');
         }
+      });
+
+      // =====================================================================
+      // LIVE RUNNING SHOOT LEADERBOARD & PANE 5 SEASON RANKINGS (+ LOYALTY)
+      // =====================================================================
+      function computeLiveShootStandings() {
+        const mergedByKey = new Map();
+        (activeCards || []).forEach((c) => {
+          if (!c.shooterNumber || !c.stageKey) return;
+          mergedByKey.set(c.shooterNumber + '__' + c.stageKey, { ...c, isUnsaved: false });
+        });
+        (batch2550 || []).forEach((bc) => {
+          if (!bc.shooterNumber || !bc.stageKey) return;
+          const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(bc.shooterNumber));
+          mergedByKey.set(bc.shooterNumber + '__' + bc.stageKey, {
+            cardKey: (activeShoot?.shootSlug || 'shoot') + '__' + bc.shooterNumber + '__' + bc.stageKey,
+            shootSlug: activeShoot?.shootSlug || '',
+            shooterNumber: Number(bc.shooterNumber),
+            shooterName: sh?.fullName || ('Shooter #' + bc.shooterNumber),
+            club: sh?.club || 'Visitor',
+            stageKey: bc.stageKey,
+            countsForRanking: bc.countsForRanking !== false,
+            totalScore: Number(bc.totalScore || 0),
+            xCount: Number(bc.xCount || 0),
+            firstMiss: Number(bc.firstMiss || 25),
+            bullScoresJson: JSON.stringify(bc.bulls.map((b) => ({ t: b.t, s: b.s, x: b.x }))),
+            isUnsaved: true
+          });
+        });
+        (batchGrouping || []).forEach((bg) => {
+          if (!bg.shooterNumber) return;
+          const sel = bg.bulls && bg.bulls[bg.selectedBull];
+          if (!sel || sel.isUnshot) return;
+          const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === Number(bg.shooterNumber));
+          mergedByKey.set(bg.shooterNumber + '__GROUPING', {
+            cardKey: (activeShoot?.shootSlug || 'shoot') + '__' + bg.shooterNumber + '__GROUPING',
+            shootSlug: activeShoot?.shootSlug || '',
+            shooterNumber: Number(bg.shooterNumber),
+            shooterName: sh?.fullName || ('Shooter #' + bg.shooterNumber),
+            club: sh?.club || 'Visitor',
+            stageKey: 'GROUPING',
+            countsForRanking: !sel.disqualified && (!sel.suspectedShort || sel.confirmed5),
+            groupMm: Number(sel.ctcMm || 0),
+            selectedBull: bg.selectedBull,
+            isUnsaved: true
+          });
+        });
+
+        const byShooter = new Map();
+        for (const c of mergedByKey.values()) {
+          const sNum = Number(c.shooterNumber);
+          if (!byShooter.has(sNum)) {
+            const sh = consoleData.shooters.find((s) => Number(s.shooterNumber) === sNum);
+            byShooter.set(sNum, {
+              shooterNumber: sNum,
+              shooterName: sh?.fullName || c.shooterName || ('Shooter #' + sNum),
+              club: sh?.club || c.club || 'Visitor',
+              stages: {}
+            });
+          }
+          byShooter.get(sNum).stages[c.stageKey] = c;
+        }
+
+        const mt = activeShoot?.matchType || 'OPEN';
+        const stageOrder =
+          mt === 'OPEN'
+            ? ['25M_1', '25M_2', '25M_SNAP', '50M_1', '50M_2', '50M_SNAP']
+            : mt === 'SUB12'
+              ? ['SUB12_1', 'SUB12_2']
+              : mt === 'SUB20'
+                ? ['SUB20_1', 'SUB20_2']
+                : ['SUB12_1', 'SUB12_2', 'SUB20_1', 'SUB20_2'];
+
+        const rows = [];
+        for (const r of byShooter.values()) {
+          let tot = 0, xs = 0, bestFm = 0, cardsShot = 0, perfect250s = 0;
+          stageOrder.forEach((k) => {
+            const st = r.stages[k];
+            if (st) {
+              tot += Number(st.totalScore || 0);
+              xs += Number(st.xCount || 0);
+              bestFm = Math.max(bestFm, Number(st.firstMiss || 0));
+              cardsShot += 1;
+              if (Number(st.totalScore) === 250) perfect250s += 1;
+            }
+          });
+          const grp = r.stages.GROUPING;
+          if (cardsShot > 0 || grp) {
+            rows.push({
+              ...r,
+              cardsShot,
+              totalScore: tot,
+              totalX: xs,
+              bestFm,
+              perfect250s,
+              groupMm: grp ? Number(grp.groupMm || 0) : 0,
+              groupBull: grp ? (grp.selectedBull || 'TL') : ''
+            });
+          }
+        }
+
+        rows.sort(
+          (a, b) =>
+            b.totalScore - a.totalScore ||
+            b.totalX - a.totalX ||
+            b.bestFm - a.bestFm ||
+            (a.groupMm || 999) - (b.groupMm || 999)
+        );
+
+        const cfg = consoleData.seasonConfig || {};
+        const loyByShooter = adminRankBundle?.loyaltyByShooter || {};
+        return {
+          stageOrder,
+          rows: rows.map((row, idx) => {
+            const rank = idx + 1;
+            let shootPts = Number(cfg.ptsShootComplete || 15) + row.perfect250s * Number(cfg.ptsPerfect250 || 100);
+            if (row.cardsShot > 0) {
+              if (rank === 1) shootPts += Number(cfg.ptsPodium1 || 50);
+              else if (rank === 2) shootPts += Number(cfg.ptsPodium2 || 30);
+              else if (rank === 3) shootPts += Number(cfg.ptsPodium3 || 20);
+            }
+            const loy = loyByShooter[row.shooterNumber];
+            const earnedToDate = loy ? Number(loy.earnedToDate || 0) : shootPts;
+            return { ...row, rank, shootPts, loyaltyToDate: earnedToDate };
+          })
+        };
+      }
+
+      function buildLiveShootTableHtml(liveObj) {
+        const { stageOrder, rows } = liveObj;
+        const head =
+          '<tr><th style="width:52px;">Pos</th><th>Shooter</th>' +
+          stageOrder.map((k) => '<th style="text-align:right;">' + escapeHtml(k.replace('_', ' ')) + '</th>').join('') +
+          '<th style="text-align:right;">Running Total</th><th style="text-align:right;">5-Shot Group</th><th style="text-align:right;">Shoot Loyalty</th><th style="text-align:right;">Loyalty To Date</th></tr>';
+        if (!rows.length) {
+          const colSpan = stageOrder.length + 6;
+          return {
+            head,
+            body: '<tr><td colspan="' + colSpan + '" style="text-align:center;color:var(--engraved-slate);padding:20px;">No cards scored on this shoot yet &mdash; standings rank Best to Last automatically as cards are scanned!</td></tr>'
+          };
+        }
+        const body = rows
+          .map((r) => {
+            const stageCells = stageOrder
+              .map((k) => {
+                const st = r.stages[k];
+                if (!st) return '<td style="text-align:right;color:var(--engraved-slate);">&mdash;</td>';
+                const cKey = st.cardKey || ((activeShoot?.shootSlug || '') + '__' + r.shooterNumber + '__' + k);
+                return (
+                  '<td style="text-align:right;">' +
+                  '<button type="button" class="adm-btn adm-btn-sm" data-querycard="' +
+                  escapeHtml(cKey) +
+                  '" style="min-height:28px;padding:2px 8px;font-size:0.74rem;' +
+                  (st.isUnsaved ? 'border-color:var(--caution-gold);color:var(--caution-gold);' : '') +
+                  '" title="Click to inspect / query this card">' +
+                  st.totalScore +
+                  ' <small style="color:var(--filament-gold);">(' +
+                  st.xCount +
+                  'X)</small></button></td>'
+                );
+              })
+              .join('');
+            return (
+              '<tr><td>' +
+              rankChipHtml(r.rank) +
+              '</td><td><strong>#' +
+              r.shooterNumber +
+              ' ' +
+              escapeHtml(r.shooterName) +
+              '</strong> <span style="font-size:0.72rem;color:var(--engraved-slate);">(' +
+              escapeHtml(r.club) +
+              ')</span></td>' +
+              stageCells +
+              '<td style="text-align:right;font-weight:800;font-size:0.95rem;color:var(--chalk-white);">' +
+              r.totalScore +
+              ' <span style="color:var(--badger-ember);font-size:0.78rem;">(' +
+              r.totalX +
+              'X)</span></td>' +
+              '<td style="text-align:right;color:var(--range-emerald);font-weight:700;">' +
+              (r.groupMm > 0 ? r.groupMm.toFixed(2) + ' mm' : '&mdash;') +
+              '</td>' +
+              '<td style="text-align:right;color:var(--badger-ember);font-weight:800;">+' +
+              r.shootPts +
+              ' pts</td>' +
+              '<td style="text-align:right;color:var(--filament-gold);font-weight:800;">' +
+              r.loyaltyToDate +
+              ' pts</td></tr>'
+            );
+          })
+          .join('');
+        return { head, body };
+      }
+
+      function renderRunningLeaderboard() {
+        const liveObj = computeLiveShootStandings();
+        const tbl = buildLiveShootTableHtml(liveObj);
+        const hEl = document.getElementById('runningLbHead2550');
+        const bEl = document.getElementById('runningLbBody2550');
+        if (hEl && bEl) {
+          hEl.innerHTML = tbl.head;
+          bEl.innerHTML = tbl.body;
+        }
+        if (currentAdminRankSub === 'LIVE_SHOOT') {
+          const ahEl = document.getElementById('adminRankHead');
+          const abEl = document.getElementById('adminRankBody');
+          if (ahEl && abEl) {
+            ahEl.innerHTML = tbl.head;
+            abEl.innerHTML = tbl.body;
+          }
+        }
+      }
+
+      async function loadAdminSeasonRankings(force) {
+        if (!force && adminRankBundle) {
+          renderAdminRankingsPane();
+          return;
+        }
+        const yr = Number(document.getElementById('adminRankYearSelect')?.value) || Number(activeShoot?.seasonYear) || new Date().getFullYear();
+        if (isLiveWix) {
+          try {
+            adminRankBundle = await callAdminRpc('getLeaderboards', { seasonYear: yr, shootSlug: activeShoot?.shootSlug || '' });
+          } catch (_e) {}
+        }
+        renderRunningLeaderboard();
+        renderAdminRankingsPane();
+      }
+
+      function renderAdminRankingsPane() {
+        const headEl = document.getElementById('adminRankHead');
+        const bodyEl = document.getElementById('adminRankBody');
+        const titleEl = document.getElementById('adminRankHeading');
+        const pillEl = document.getElementById('adminRankStatusPill');
+        if (!headEl || !bodyEl) return;
+
+        if (currentAdminRankSub === 'LIVE_SHOOT') {
+          titleEl.textContent = (activeShoot?.title || 'Active Shoot') + ' \u2014 Running Leaderboard & Loyalty';
+          pillEl.textContent = isShootClosed(activeShoot) ? 'Shoot Closed (Final)' : 'Live Provisional \u00b7 Open for Query';
+          pillEl.className = 'status-pill ' + (isShootClosed(activeShoot) ? 'is-closed' : 'is-open');
+          const tbl = buildLiveShootTableHtml(computeLiveShootStandings());
+          headEl.innerHTML = tbl.head;
+          bodyEl.innerHTML = tbl.body;
+          return;
+        }
+
+        const b = adminRankBundle;
+        const yr = Number(document.getElementById('adminRankYearSelect')?.value) || new Date().getFullYear();
+        pillEl.textContent = yr + ' Season Standings';
+        pillEl.className = 'status-pill is-open';
+
+        if (!b) {
+          titleEl.textContent = yr + ' Season Standings & Loyalty Points';
+          headEl.innerHTML = '<tr><th>Rank</th><th>Shooter</th><th style="text-align:right;">Season Score</th><th style="text-align:right;">Loyalty Pts To Date</th></tr>';
+          bodyEl.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--engraved-slate);padding:20px;">Connect live to load full ' + yr + ' Season Rankings &amp; Badger Marksman Rewards balances.</td></tr>';
+          return;
+        }
+
+        if (currentAdminRankSub === 'GROUPING') {
+          titleEl.textContent = yr + ' Season 5-Shot Grouping & Loyalty Points';
+          const rows = b.grouping || [];
+          headEl.innerHTML = '<tr><th style="width:52px;">Rank</th><th>Shooter</th><th style="text-align:right;">Groups</th><th style="text-align:right;">Avg Best CTC</th><th style="text-align:right;">Smallest 5-Shot</th><th style="text-align:right;">Loyalty Pts To Date</th></tr>';
+          bodyEl.innerHTML = rows.length
+            ? rows.map((r) => '<tr><td>' + rankChipHtml(r.rank) + '</td><td><strong>#' + r.shooterNumber + ' ' + escapeHtml(r.shooterName) + '</strong> <span style="font-size:0.72rem;color:var(--engraved-slate);">(' + escapeHtml(r.club || '') + ')</span></td><td style="text-align:right;">' + r.shootsAttended + '</td><td style="text-align:right;font-weight:800;">' + Number(r.avgBestMm).toFixed(2) + ' mm</td><td style="text-align:right;color:var(--range-emerald);font-weight:700;">' + Number(r.smallestMm).toFixed(2) + ' mm</td><td style="text-align:right;color:var(--filament-gold);font-weight:800;">' + Number(r.loyaltyPointsToDate || 0) + ' pts</td></tr>').join('')
+            : '<tr><td colspan="6" style="text-align:center;color:var(--engraved-slate);padding:20px;">No grouping sheets scored in ' + yr + ' yet.</td></tr>';
+          return;
+        }
+
+        const mapLabel = { OPEN: 'Open Championship', SUB12: 'Sub-12 FPE', SUB20: 'Sub-20 FPE' };
+        titleEl.textContent = yr + ' ' + (mapLabel[currentAdminRankSub] || 'Season') + ' & Loyalty Points';
+        const rows = currentAdminRankSub === 'SUB12' ? (b.sub12 || []) : currentAdminRankSub === 'SUB20' ? (b.sub20 || []) : (b.open || []);
+        headEl.innerHTML = '<tr><th style="width:52px;">Rank</th><th>Shooter</th><th style="text-align:right;">Shoots (Counted)</th><th style="text-align:right;">Season Score</th><th style="text-align:right;">Match Avg</th><th style="text-align:right;">Best Card</th><th style="text-align:right;">Loyalty Pts To Date</th></tr>';
+        bodyEl.innerHTML = rows.length
+          ? rows.map((r) => '<tr><td>' + rankChipHtml(r.rank) + '</td><td><strong>#' + r.shooterNumber + ' ' + escapeHtml(r.shooterName) + '</strong> <span style="font-size:0.72rem;color:var(--engraved-slate);">(' + escapeHtml(r.club || '') + ')</span></td><td style="text-align:right;">' + r.shootsAttended + ' (' + r.shootsCounted + '/' + r.bestNTarget + ')</td><td style="text-align:right;font-weight:800;color:var(--chalk-white);">' + r.seasonScore + ' <span style="color:var(--badger-ember);font-size:0.78rem;">(' + r.seasonX + 'X)</span></td><td style="text-align:right;">' + Number(r.avgMatchScore || 0).toFixed(1) + '</td><td style="text-align:right;">' + (r.personalBestCard || 0) + '</td><td style="text-align:right;color:var(--filament-gold);font-weight:800;">' + Number(r.loyaltyPointsToDate || 0) + ' pts</td></tr>').join('')
+          : '<tr><td colspan="7" style="text-align:center;color:var(--engraved-slate);padding:20px;">No shoots scored for this class in ' + yr + ' yet.</td></tr>';
+      }
+
+      document.getElementById('adminRankSubTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-arank]');
+        if (!btn) return;
+        currentAdminRankSub = btn.getAttribute('data-arank');
+        document.querySelectorAll('#adminRankSubTabs [data-arank]').forEach((b) => b.classList.toggle('adm-btn-primary', b === btn));
+        loadAdminSeasonRankings(false);
+      });
+
+      document.getElementById('adminRankYearSelect').addEventListener('change', () => {
+        adminRankBundle = null;
+        loadAdminSeasonRankings(true);
+      });
+
+      document.getElementById('btnRefreshAdminRankings').addEventListener('click', () => {
+        loadAdminSeasonRankings(true);
+        showToast('Refreshed standings & Badger Marksman Rewards totals.');
+      });
+
+      ['runningLbBody2550', 'adminRankBody'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-querycard]');
+          if (!btn) return;
+          openSavedCardForQuery2550(btn.getAttribute('data-querycard'));
+        });
       });
 
       // =====================================================================
@@ -3137,7 +4419,13 @@
           return;
         }
         if (!isLiveWix) {
-          showToast('Connect live (via /truescore-admin or your Standalone TRUESCORE_ADMIN_KEY above) to publish & dispatch Badger Marksman Rewards.', 'warn');
+          if (activeShoot) activeShoot.status = 'PUBLISHED';
+          updateShootStatusBadges();
+          renderSavedStageCards2550();
+          renderSavedGrpCards();
+          renderRunningLeaderboard();
+          renderAdminRankingsPane();
+          showToast('Local Demo: Shoot marked Closed & Finalised (cards locked). Connect live to dispatch Badger Marksman Rewards!');
           return;
         }
         const chks = Array.from(document.querySelectorAll('.loy-chk:checked')).map((el) => Number(el.value));
@@ -3146,8 +4434,38 @@
           awardLoyalty: true,
           selectedShooterNumbers: chks.length ? chks : null
         });
+        consoleData = await callAdminRpc('loadConsole', {});
+        populateConsoleUI();
+        await selectShoot(activeShoot.shootSlug);
+        loadAdminSeasonRankings(true);
         const awardedCnt = (res.loyaltyResults || []).filter((x) => x.awarded).length;
-        showToast('Published official shoot results & dispatched Badger Marksman Rewards to ' + awardedCnt + ' shooter(s)!');
+        showToast('Closed official shoot, locked cards & dispatched Badger Marksman Rewards to ' + awardedCnt + ' shooter(s)!');
+      });
+
+      document.getElementById('btnReopenShootQuery').addEventListener('click', async () => {
+        if (!activeShoot || isSandboxShootObj(activeShoot)) return;
+        if (isLiveWix) {
+          await callAdminRpc('saveShoot', {
+            _id: activeShoot._id,
+            shootSlug: activeShoot.shootSlug,
+            title: activeShoot.title,
+            shootDate: activeShoot.shootDate,
+            matchType: activeShoot.matchType || 'OPEN',
+            activeLanes: activeShoot.activeLanes || 11,
+            status: 'SCORING'
+          });
+          consoleData = await callAdminRpc('loadConsole', {});
+          populateConsoleUI();
+          await selectShoot(activeShoot.shootSlug);
+        } else {
+          activeShoot.status = 'SCORING';
+          updateShootStatusBadges();
+          renderSavedStageCards2550();
+          renderSavedGrpCards();
+          renderRunningLeaderboard();
+          renderAdminRankingsPane();
+        }
+        showToast('Re-opened shoot for query — cards can now be inspected, adjusted & re-saved.');
       });
 
       function updateStandaloneAuthUI(connected) {
@@ -3240,8 +4558,15 @@
 
       // Boot initial state & actively probe Wix Velo parent (immune to $w.onReady race)
       populateConsoleUI();
+      updateShootStatusBadges();
       renderStagePills();
       renderBenchBoard();
+      renderBatchList2550();
+      renderSavedStageCards2550();
+      renderGrpList();
+      renderSavedGrpCards();
+      renderRunningLeaderboard();
+      renderAdminRankingsPane();
       window.addEventListener('resize', notifyResize);
 
       if (window.parent === window) {

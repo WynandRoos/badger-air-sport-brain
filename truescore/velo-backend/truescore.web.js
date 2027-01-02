@@ -379,7 +379,142 @@ function isSandboxShoot(shoot) {
   );
 }
 
-function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig, seasonYear }) {
+async function loadAllWixLoyaltyAccountsSafe() {
+  try {
+    const elevatedSearch = elevate(accounts.searchAccounts);
+    const all = [];
+    let cursor = '';
+    for (let page = 0; page < 10; page += 1) {
+      const paging = cursor ? { limit: 100, cursor } : { limit: 100 };
+      const res = await elevatedSearch({ cursorPaging: paging });
+      const batch = res?.accounts || [];
+      for (const acc of batch) all.push(acc);
+      if (!res?.pagingMetadata?.hasNext || !res?.pagingMetadata?.cursors?.next || batch.length === 0) {
+        break;
+      }
+      cursor = res.pagingMetadata.cursors.next;
+    }
+    return all;
+  } catch (_e) {
+    return [];
+  }
+}
+
+function buildLoyaltyTotalsMap({ shooters, shoots, cards, seasonConfig, wixLoyaltyAccounts }) {
+  const cfg = seasonConfig || {};
+  const ptsComplete = Number(cfg.ptsShootComplete || 15);
+  const pts1 = Number(cfg.ptsPodium1 || 50);
+  const pts2 = Number(cfg.ptsPodium2 || 30);
+  const pts3 = Number(cfg.ptsPodium3 || 20);
+  const ptsPb = Number(cfg.ptsPersonalBest || 20);
+  const pts250 = Number(cfg.ptsPerfect250 || 100);
+
+  const byContact = new Map();
+  const byMember = new Map();
+  const byEmail = new Map();
+  for (const acc of wixLoyaltyAccounts || []) {
+    if (!acc) continue;
+    const balance = Number(acc.points?.balance || 0);
+    const earned = Number(acc.points?.earned || 0) + Math.max(0, Number(acc.points?.adjusted || 0));
+    const wixEarned = Math.max(balance, earned);
+    const info = { balance, wixEarned };
+    const cid = String(acc.contactId || acc.contact?._id || '').trim();
+    const mid = String(acc.memberId || '').trim();
+    const em = String(acc.contact?.email || '').trim().toLowerCase();
+    if (cid) byContact.set(cid, info);
+    if (mid) byMember.set(mid, info);
+    if (em) byEmail.set(em, info);
+  }
+
+  // Compute TrueScore competition points earned across official shoots
+  const shootPointsByShooter = new Map();
+  const addShootPts = (sNum, pts) => {
+    if (!sNum || !pts) return;
+    shootPointsByShooter.set(sNum, (shootPointsByShooter.get(sNum) || 0) + pts);
+  };
+
+  const officialShoots = (shoots || [])
+    .filter((s) => !isSandboxShoot(s))
+    .slice()
+    .sort((a, b) => String(a.shootDate || '').localeCompare(String(b.shootDate || '')));
+  const cardsByShoot = new Map();
+  for (const c of cards || []) {
+    const slug = c.shootSlug || c.shootId;
+    if (!slug || /^sandbox[-_]/i.test(String(slug))) continue;
+    if (!cardsByShoot.has(slug)) cardsByShoot.set(slug, []);
+    cardsByShoot.get(slug).push(c);
+  }
+
+  const openHistory = new Map(); // sNum -> [matchScore, ...]
+  const dummyShootersMap = new Map((shooters || []).map((s) => [Number(s.shooterNumber), s]));
+
+  for (const sh of officialShoots) {
+    const mCards = cardsByShoot.get(sh.shootSlug) || [];
+    if (!mCards.length) continue;
+    const participants = new Set(mCards.map((c) => Number(c.shooterNumber)).filter(Boolean));
+    for (const sNum of participants) {
+      addShootPts(sNum, ptsComplete);
+    }
+    for (const mc of mCards) {
+      if (mc.stageKey !== 'GROUPING' && Number(mc.totalScore) === 250) {
+        addShootPts(Number(mc.shooterNumber), pts250);
+      }
+    }
+    const mr = buildSingleMatchResults(sh, mCards, dummyShootersMap, cfg, null);
+    const isPublished = String(sh.status || '').toUpperCase() === 'PUBLISHED' || Boolean(sh.loyaltyAwarded);
+    if (isPublished) {
+      const podiumLists = [mr.open, mr.sub12, mr.sub20, (mr.grouping || []).filter((g) => g.competing)];
+      for (const rows of podiumLists) {
+        if (rows[0]) addShootPts(rows[0].shooterNumber, pts1);
+        if (rows[1]) addShootPts(rows[1].shooterNumber, pts2);
+        if (rows[2]) addShootPts(rows[2].shooterNumber, pts3);
+      }
+    }
+    for (const row of mr.open || []) {
+      const sNum = row.shooterNumber;
+      const hist = openHistory.get(sNum) || [];
+      if (isPublished && hist.length >= 2) {
+        const prevBest = Math.max(...hist);
+        if (row.totalScore > prevBest) addShootPts(sNum, ptsPb);
+      }
+      hist.push(row.totalScore);
+      openHistory.set(sNum, hist);
+    }
+  }
+
+  const out = new Map();
+  const allNums = new Set([
+    ...(shooters || []).map((s) => Number(s.shooterNumber)).filter(Boolean),
+    ...shootPointsByShooter.keys()
+  ]);
+
+  for (const sNum of allNums) {
+    const sh = dummyShootersMap.get(sNum);
+    const cid = String(sh?.contactId || '').trim();
+    const mid = String(sh?.wixMemberId || '').trim();
+    const em = String(sh?.email || '').trim().toLowerCase();
+    const wixInfo = (cid && byContact.get(cid)) || (mid && byMember.get(mid)) || (em && byEmail.get(em)) || null;
+    const shootPts = Number(shootPointsByShooter.get(sNum) || 0);
+    if (wixInfo) {
+      out.set(sNum, {
+        earnedToDate: Math.max(wixInfo.wixEarned, shootPts),
+        balance: wixInfo.balance,
+        shootPoints: shootPts,
+        source: 'WIX_LOYALTY'
+      });
+    } else {
+      out.set(sNum, {
+        earnedToDate: shootPts,
+        balance: shootPts,
+        shootPoints: shootPts,
+        source: 'SHOOT_POINTS'
+      });
+    }
+  }
+  return out;
+}
+
+function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig, seasonYear, loyaltyByShooter = null }) {
   const yr = Number(seasonYear) || new Date().getFullYear();
   const sandboxSlugs = new Set((shoots || []).filter(isSandboxShoot).map((s) => s.shootSlug));
   const officialShoots = (shoots || []).filter((s) => !isSandboxShoot(s));
@@ -539,6 +674,7 @@ function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig
       const personalBestMatch = sorted.length > 0 ? sorted[0].totalScore : 0;
       const personalBestCard = Math.max(...b.matchEntries.map((e) => e.bestSingleCard || 0));
 
+      const loy = loyaltyByShooter ? loyaltyByShooter.get(b.shooterNumber) : null;
       list.push({
         shooterNumber: b.shooterNumber,
         shooterName: b.shooterName,
@@ -554,6 +690,9 @@ function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig
         avgMatchScore,
         personalBestMatch,
         personalBestCard,
+        loyaltyPointsToDate: Number(loy?.earnedToDate || 0),
+        loyaltyBalance: Number(loy?.balance || 0),
+        loyaltySource: loy?.source || 'SHOOT_POINTS',
         matches: b.matchEntries.sort((x, y) => String(y.shootDate).localeCompare(String(x.shootDate)))
       });
     }
@@ -578,6 +717,7 @@ function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig
       Math.round((topN.reduce((s, e) => s + e.groupMm, 0) / topN.length) * 100) / 100;
     const smallestMm = sorted[0].groupMm;
     const qualified = b.matchEntries.length >= Math.min(grpMinShoots, Math.max(1, yearShoots.filter((ys) => String(ys.stagesJson || '').includes('GROUPING')).length));
+    const loy = loyaltyByShooter ? loyaltyByShooter.get(b.shooterNumber) : null;
     groupingList.push({
       shooterNumber: b.shooterNumber,
       shooterName: b.shooterName,
@@ -590,6 +730,9 @@ function computeRankingsFromData({ shoots, cards, shootersByNumber, seasonConfig
       qualified,
       avgBestMm,
       smallestMm,
+      loyaltyPointsToDate: Number(loy?.earnedToDate || 0),
+      loyaltyBalance: Number(loy?.balance || 0),
+      loyaltySource: loy?.source || 'SHOOT_POINTS',
       matches: b.matchEntries.sort((x, y) => String(y.shootDate).localeCompare(String(x.shootDate)))
     });
   }
@@ -787,10 +930,28 @@ async function syncGuestsForShootEvent(shoot, targetEventId, relayNumber = 1, pr
 }
 
 let lastEventAutoSyncMs = 0;
+let eventSyncInFlight = null;
+const EVENT_SYNC_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const LEADERBOARD_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes warm Velo cache
+const leaderboardSeasonCache = new Map();
+
+function invalidateTrueScoreCache() {
+  leaderboardSeasonCache.clear();
+}
+
+function triggerBackgroundEventSync() {
+  const now = Date.now();
+  if (eventSyncInFlight || now - lastEventAutoSyncMs < EVENT_SYNC_TTL_MS) return;
+  eventSyncInFlight = autoSyncUpcomingWixEvents({ force: false })
+    .catch(() => {})
+    .finally(() => {
+      eventSyncInFlight = null;
+    });
+}
 
 async function autoSyncUpcomingWixEvents({ force = false } = {}) {
   const now = Date.now();
-  if (!force && now - lastEventAutoSyncMs < 45000) return [];
+  if (!force && now - lastEventAutoSyncMs < EVENT_SYNC_TTL_MS) return [];
   lastEventAutoSyncMs = now;
 
   try {
@@ -903,66 +1064,125 @@ async function autoSyncUpcomingWixEvents({ force = false } = {}) {
 }
 
 export const getPublicLeaderboardBundle = webMethod(Permissions.Anyone, async (payload = {}) => {
-  await autoSyncUpcomingWixEvents();
+  // Never block public mobile visitors on Wix Events + Open-Meteo sync; run in background!
+  triggerBackgroundEventSync();
   const currentYear = new Date().getFullYear();
   const seasonYear = Number(payload.seasonYear) || currentYear;
   const requestedShootSlug = String(payload.shootSlug || '').trim();
 
-  const [seasonConfig, shoots, shooters, cards] = await Promise.all([
-    getSeasonConfig(seasonYear),
-    queryAllItems(COL_SHOOTS),
-    queryAllItems(COL_SHOOTERS),
-    queryAllItems(COL_CARDS, (q) => q.eq('seasonYear', seasonYear))
-  ]);
+  const nowMs = Date.now();
+  let cachedEntry = leaderboardSeasonCache.get(seasonYear);
+  const ttlMs = cachedEntry?.hasLiveScoringShoot ? 15 * 1000 : LEADERBOARD_CACHE_TTL_MS;
+  if (!cachedEntry || nowMs - cachedEntry.ts > ttlMs) {
+    const [seasonConfig, shoots, shooters, cards, wixLoyaltyAccounts] = await Promise.all([
+      getSeasonConfig(seasonYear),
+      queryAllItems(COL_SHOOTS),
+      queryAllItems(COL_SHOOTERS),
+      queryAllItems(COL_CARDS, (q) => q.eq('seasonYear', seasonYear)),
+      loadAllWixLoyaltyAccountsSafe()
+    ]);
 
-  const shootersByNumber = new Map();
-  for (const sh of shooters) {
-    shootersByNumber.set(Number(sh.shooterNumber), sh);
+    const shootersByNumber = new Map();
+    for (const sh of shooters) {
+      shootersByNumber.set(Number(sh.shooterNumber), sh);
+    }
+
+    const loyaltyByShooter = buildLoyaltyTotalsMap({
+      shooters,
+      shoots,
+      cards,
+      shootersByNumber,
+      seasonConfig,
+      wixLoyaltyAccounts
+    });
+
+    const seasonData = computeRankingsFromData({
+      shoots,
+      cards,
+      shootersByNumber,
+      seasonConfig,
+      seasonYear,
+      loyaltyByShooter
+    });
+
+    const yearSet = new Set([currentYear, seasonYear]);
+    for (const s of shoots) {
+      if (!isSandboxShoot(s) && Number(s.seasonYear)) yearSet.add(Number(s.seasonYear));
+    }
+    const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+    const hasLiveScoringShoot = seasonData.shoots.some((s) => String(s.status || '').toUpperCase() === 'SCORING');
+
+    cachedEntry = {
+      ts: nowMs,
+      hasLiveScoringShoot,
+      shoots,
+      cards,
+      shootersByNumber,
+      seasonConfig,
+      loyaltyByShooter,
+      seasonData,
+      availableYears: availableYears.length > 0 ? availableYears : [seasonYear]
+    };
+    leaderboardSeasonCache.set(seasonYear, cachedEntry);
   }
 
-  const seasonData = computeRankingsFromData({
-    shoots,
-    cards,
-    shootersByNumber,
-    seasonConfig,
-    seasonYear
-  });
-
-  const yearSet = new Set([currentYear, seasonYear]);
-  for (const s of shoots) {
-    if (!isSandboxShoot(s) && Number(s.seasonYear)) yearSet.add(Number(s.seasonYear));
-  }
-  const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+  const { shoots, cards, shootersByNumber, seasonConfig, loyaltyByShooter, seasonData, availableYears } = cachedEntry;
   const validRequestedSlug =
     requestedShootSlug &&
     !/^sandbox[-_]/i.test(requestedShootSlug) &&
     !shoots.some((s) => s.shootSlug === requestedShootSlug && isSandboxShoot(s))
       ? requestedShootSlug
       : '';
+
+  const liveScoringShoot =
+    seasonData.shoots.find(
+      (s) =>
+        String(s.status || '').toUpperCase() === 'SCORING' &&
+        cards.some((c) => (c.shootSlug || c.shootId) === s.shootSlug)
+    ) ||
+    seasonData.shoots.find((s) => String(s.status || '').toUpperCase() === 'SCORING') ||
+    null;
+
+  const shootsWithCards = seasonData.shoots.filter((s) =>
+    cards.some((c) => (c.shootSlug || c.shootId) === s.shootSlug)
+  );
+
   const activeShootSlug =
-    validRequestedSlug || (seasonData.shoots.length > 0 ? seasonData.shoots[0].shootSlug : '');
+    validRequestedSlug ||
+    (liveScoringShoot ? liveScoringShoot.shootSlug : '') ||
+    (shootsWithCards.length > 0 ? shootsWithCards[0].shootSlug : '') ||
+    (seasonData.shoots.length > 0 ? seasonData.shoots[0].shootSlug : '');
 
   let matchDetail = null;
   if (activeShootSlug) {
     const matchCards = cards.filter((c) => (c.shootSlug || c.shootId) === activeShootSlug);
     const shootMeta = shoots.find((s) => s.shootSlug === activeShootSlug || s._id === activeShootSlug) || null;
-    matchDetail = buildSingleMatchResults(shootMeta, matchCards, shootersByNumber);
+    matchDetail = buildSingleMatchResults(shootMeta, matchCards, shootersByNumber, seasonConfig, loyaltyByShooter);
+  }
+
+  const loyaltySummaryObj = {};
+  for (const [sNum, lInfo] of loyaltyByShooter.entries()) {
+    loyaltySummaryObj[sNum] = lInfo;
   }
 
   return {
-    availableYears: availableYears.length > 0 ? availableYears : [seasonYear],
+    availableYears,
     ...seasonData,
+    liveShootSlug: liveScoringShoot ? liveScoringShoot.shootSlug : '',
     activeShootSlug,
-    matchDetail
+    matchDetail,
+    loyaltyByShooter: loyaltySummaryObj
   };
 });
 
-function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber) {
+function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber, seasonConfig = null, loyaltyByShooter = null) {
+  const cfg = seasonConfig || {};
   const byShooter = new Map();
   for (const c of matchCards) {
     const sNum = Number(c.shooterNumber);
     if (!byShooter.has(sNum)) {
       const prof = shootersByNumber.get(sNum);
+      const loy = loyaltyByShooter ? loyaltyByShooter.get(sNum) : null;
       byShooter.set(sNum, {
         shooterNumber: sNum,
         shooterName: c.shooterName || prof?.fullName || `Shooter #${sNum}`,
@@ -971,6 +1191,9 @@ function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber) {
         rifleModel: c.rifleModel || prof?.defaultRifle || '',
         pelletSlug: c.pelletSlug || prof?.defaultPellet || '',
         countsForRanking: c.countsForRanking !== false,
+        loyaltyPointsToDate: Number(loy?.earnedToDate || 0),
+        loyaltyBalance: Number(loy?.balance || 0),
+        loyaltySource: loy?.source || 'SHOOT_POINTS',
         stages: {}
       });
     }
@@ -981,6 +1204,7 @@ function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber) {
       totalScore: Number(c.totalScore || 0),
       xCount: Number(c.xCount || 0),
       firstMiss: Number(c.firstMiss || 25),
+      bullScores: safeJsonParse(c.bullScoresJson, []),
       groupMm: Number(c.groupMm || 0),
       groupMoa: Number(c.groupMoa || 0),
       selectedBull: c.selectedBull || '',
@@ -1078,13 +1302,43 @@ function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber) {
     return a.groupMm - b.groupMm;
   });
 
+  const rankedOpen = sortPoints(openRows);
+  const rankedSub12 = sortPoints(sub12Rows);
+  const rankedSub20 = sortPoints(sub20Rows);
+  const rankedGuests = sortPoints(guestRows);
+  const rankedGrouping = groupingRows.map((x, i) => ({ rank: x.competing ? i + 1 : null, ...x }));
+
+  // Projected / Shoot Marksman Points for this shoot (+15 Complete, +50/+30/+20 Podium, +100 250-Club)
+  const matchPtsMap = new Map();
+  const addMatchPts = (sNum, pts) => {
+    if (!sNum || !pts) return;
+    matchPtsMap.set(sNum, (matchPtsMap.get(sNum) || 0) + pts);
+  };
+  for (const r of byShooter.values()) {
+    addMatchPts(r.shooterNumber, Number(cfg.ptsShootComplete || 15));
+    for (const stVal of Object.values(r.stages || {})) {
+      if (stVal.stageKey !== 'GROUPING' && Number(stVal.totalScore) === 250) {
+        addMatchPts(r.shooterNumber, Number(cfg.ptsPerfect250 || 100));
+      }
+    }
+  }
+  const podiumLists = [rankedOpen, rankedSub12, rankedSub20, rankedGrouping.filter((g) => g.competing)];
+  for (const tbl of podiumLists) {
+    if (tbl[0]) addMatchPts(tbl[0].shooterNumber, Number(cfg.ptsPodium1 || 50));
+    if (tbl[1]) addMatchPts(tbl[1].shooterNumber, Number(cfg.ptsPodium2 || 30));
+    if (tbl[2]) addMatchPts(tbl[2].shooterNumber, Number(cfg.ptsPodium3 || 20));
+  }
+  const attachMatchPts = (arr) =>
+    arr.map((row) => ({ ...row, matchLoyaltyPoints: Number(matchPtsMap.get(row.shooterNumber) || 0) }));
+
   return {
     shoot: shootMeta,
-    open: sortPoints(openRows),
-    sub12: sortPoints(sub12Rows),
-    sub20: sortPoints(sub20Rows),
-    guests: sortPoints(guestRows),
-    grouping: groupingRows.map((x, i) => ({ rank: x.competing ? i + 1 : null, ...x }))
+    isProvisional: Boolean(shootMeta && String(shootMeta.status || '').toUpperCase() !== 'PUBLISHED'),
+    open: attachMatchPts(rankedOpen),
+    sub12: attachMatchPts(rankedSub12),
+    sub20: attachMatchPts(rankedSub20),
+    guests: attachMatchPts(rankedGuests),
+    grouping: attachMatchPts(rankedGrouping)
   };
 }
 
@@ -1093,7 +1347,7 @@ function buildSingleMatchResults(shootMeta, matchCards, shootersByNumber) {
 // ============================================================================
 
 export const getMyShooterAndLoyaltyHub = webMethod(Permissions.Anyone, async () => {
-  await autoSyncUpcomingWixEvents();
+  triggerBackgroundEventSync();
   const { member, isAdmin } = await getCurrentMemberWithRole();
   if (!member) {
     const upcomingShoots = await queryAllItems(COL_SHOOTS, (q) => q.eq('status', 'REGISTRATION'));
@@ -1105,21 +1359,32 @@ export const getMyShooterAndLoyaltyHub = webMethod(Permissions.Anyone, async () 
   const email = String(member.loginEmail || '').trim().toLowerCase();
   const fullName = `${member.contactDetails?.firstName || member.profile?.nickname || ''} ${member.contactDetails?.lastName || ''}`.trim();
 
-  // 1. Fetch or auto-match Shooter record
-  const allShooters = await queryAllItems(COL_SHOOTERS);
-  let myShooter = allShooters.find((s) => s.wixMemberId === memberId);
+  // 1. Fast indexed lookup for already-linked members; only scan full table if unlinked
+  const directRes = await wixData
+    .query(COL_SHOOTERS)
+    .eq('wixMemberId', memberId)
+    .limit(1)
+    .find({ suppressAuth: true });
+  let myShooter = directRes.items?.[0] || null;
+  let allShooters = null;
 
-  if (!myShooter && email) {
+  if (!myShooter) {
+    allShooters = await queryAllItems(COL_SHOOTERS);
+    myShooter = allShooters.find((s) => s.wixMemberId === memberId) || null;
+  }
+
+  if (!myShooter && email && allShooters) {
     const emailMatch = allShooters.find((s) => String(s.email || '').trim().toLowerCase() === email);
     if (emailMatch && !emailMatch.wixMemberId) {
       emailMatch.wixMemberId = memberId;
       emailMatch.contactId = contactId || emailMatch.contactId || '';
       emailMatch.claimStatus = 'LINKED';
       myShooter = await wixData.update(COL_SHOOTERS, emailMatch, { suppressAuth: true });
+      invalidateTrueScoreCache();
     }
   }
 
-  if (!myShooter && fullName) {
+  if (!myShooter && fullName && allShooters) {
     const normMemberName = normalizeName(fullName);
     const exactNameMatches = allShooters.filter(
       (s) => !s.wixMemberId && normalizeName(s.fullName) === normMemberName
@@ -1131,6 +1396,7 @@ export const getMyShooterAndLoyaltyHub = webMethod(Permissions.Anyone, async () 
       m.email = email || m.email || '';
       m.claimStatus = 'LINKED';
       myShooter = await wixData.update(COL_SHOOTERS, m, { suppressAuth: true });
+      invalidateTrueScoreCache();
     }
   }
 
@@ -1174,7 +1440,7 @@ export const getMyShooterAndLoyaltyHub = webMethod(Permissions.Anyone, async () 
 
   const unclaimedCandidates = myShooter
     ? []
-    : allShooters
+    : (allShooters || [])
         .filter((s) => !s.wixMemberId && s.claimStatus !== 'LINKED')
         .map((s) => ({
           _id: s._id,
@@ -1263,6 +1529,7 @@ export const createOrUpdateMyShooterProfile = webMethod(Permissions.SiteMember, 
     rec.riflesJson = riflesJson;
     if (phone) rec.phone = phone;
     const saved = await wixData.update(COL_SHOOTERS, rec, { suppressAuth: true });
+    invalidateTrueScoreCache();
     saved.rifles = incomingRifles;
     return saved;
   }
@@ -1657,6 +1924,7 @@ async function _adminCreateOrUpdateShoot(payload = {}) {
   const saved = record._id
     ? await wixData.update(COL_SHOOTS, record, { suppressAuth: true })
     : await wixData.insert(COL_SHOOTS, record, { suppressAuth: true });
+  invalidateTrueScoreCache();
 
   if (saved.wixEventId) {
     try {
@@ -1963,6 +2231,11 @@ async function _adminSaveScoredCards({ shootSlug, cards = [] } = {}) {
   const shootRes = await wixData.query(COL_SHOOTS).eq('shootSlug', shootSlug).limit(1).find({ suppressAuth: true });
   const shoot = shootRes.items?.[0];
   if (!shoot) throw new Error('Shoot not found.');
+  if (String(shoot.status || '').toUpperCase() === 'PUBLISHED') {
+    throw new Error(
+      'This shoot is closed & finalised. Click "Re-Open Shoot for Query" on Tab 5 / Rankings if you need to amend a card.'
+    );
+  }
 
   const [shooters, regs, existingCards] = await Promise.all([
     queryAllItems(COL_SHOOTERS),
@@ -2083,6 +2356,7 @@ async function _adminSaveScoredCards({ shootSlug, cards = [] } = {}) {
     shoot.status = 'SCORING';
     await wixData.update(COL_SHOOTS, shoot, { suppressAuth: true });
   }
+  invalidateTrueScoreCache();
 
   return { ok: true, savedCount: saved.length };
 }
@@ -2270,6 +2544,7 @@ async function _adminPublishShootAndAwardLoyalty({ shootSlug, awardLoyalty = tru
 
     shoot.status = 'PUBLISHED';
     await wixData.update(COL_SHOOTS, shoot, { suppressAuth: true });
+    invalidateTrueScoreCache();
 
     return {
       ok: true,
@@ -2305,6 +2580,7 @@ async function _adminDeleteSandboxShoot(shootSlug) {
     if (c._id) await wixData.remove(COL_CARDS, c._id, { suppressAuth: true });
   }
   await wixData.remove(COL_SHOOTS, shoot._id, { suppressAuth: true });
+  invalidateTrueScoreCache();
   return { ok: true, deletedCards: cards.length, deletedRegistrations: regs.length };
 }
 
