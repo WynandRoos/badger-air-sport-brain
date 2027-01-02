@@ -582,7 +582,8 @@
       <div class="ts-controls-top">
         <label for="seasonYearSelect" style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">Season</label>
         <select id="seasonYearSelect" class="ts-select" aria-label="Select Season Year">
-          <option value="2026" selected>2026 Season</option>
+          <option value="2027" selected>2027 Season</option>
+          <option value="2026">2026 Season</option>
           <option value="2025">2025 Season</option>
         </select>
         <a href="https://www.badgerairsport.co.za/shooter-profile" target="_top" class="ts-btn ts-btn-primary">My Shooter Profile &amp; Book Slot &rarr;</a>
@@ -656,7 +657,7 @@
     <!-- Main Standings Table -->
     <section class="ts-table-bay">
       <div class="ts-bay-head">
-        <h3 id="tableHeading">2026 Open Club Championship</h3>
+        <h3 id="tableHeading">2027 Open Club Championship</h3>
         <span class="ts-rule-pill" id="ruleBadge">Best 8 Shoots Count &bull; .22 Plug</span>
       </div>
       <div class="ts-table-scroll">
@@ -710,58 +711,39 @@
       let pendingRpc = {};
       let rpcSeq = 1;
 
+      const DEFAULT_SEASON_YEAR = Math.max(2027, new Date().getFullYear());
       let currentTab = 'OPEN';
       let currentMatchSub = 'AUTO';
       let currentBundle = null;
 
-      // Embedded preview data (used until Velo responds or when opened locally)
+      // Embedded preview data (defaults cleanly to the 2027 Season)
       const FALLBACK_BUNDLE = {
-        availableYears: [2026, 2025],
-        seasonYear: 2026,
+        availableYears: [2027, 2026, 2025],
+        seasonYear: 2027,
         seasonConfig: { openBestN: 8, sub12BestN: 4, sub20BestN: 4, groupingBestN: 6, groupingMinShoots: 3 },
         shoots: [
           {
-            shootSlug: '2026-12-open',
-            title: 'December 2026 Club Shoot',
-            shootDate: '2026-12-16',
+            shootSlug: '2027-01-open',
+            title: 'Monthly Club Shoot - January',
+            shootDate: '2027-01-30',
             matchType: 'OPEN',
-            weatherSummary: '22.9°C (18.8-25.8°C) · Wind 4.1 km/h WNW (gusts 27 km/h) · 852.1 hPa · Air Density 0.996 kg/m³ (81.3%)',
-            weatherJson: JSON.stringify({ tempC: 22.9, tempMinC: 18.8, tempMaxC: 25.8, windKmh: 4.1, windGustKmh: 27, windDir: 'WNW', windRating: 'Calm', stationPressureHpa: 852.1, humidityPct: 56, airDensityKgM3: 0.996, relAirDensityPct: 81.3, densityAltitudeM: 2107, mirageRating: 'High Scope Mirage' })
-          },
-          { shootSlug: '2026-11-open', title: 'November 2026 Club Shoot', shootDate: '2026-11-29', matchType: 'OPEN', weatherSummary: '24.6°C · Wind 10.1 km/h SSW (gusts 34.2 km/h) · 849.1 hPa · Air Density 0.990 kg/m³' },
-          { shootSlug: '2026-08-sub12', title: 'August 2026 Sub-12 & Sub-20 Shoot', shootDate: '2026-08-08', matchType: 'SUB12_SUB20', weatherSummary: '15.0°C · Wind 5.3 km/h NNW (gusts 23.4 km/h) · 853.8 hPa · Air Density 1.028 kg/m³' }
+            status: 'REGISTRATION'
+          }
         ],
-        open: [
-          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', pelletSlug: 'JSB Exact Jumbo 18.13gr', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11792, seasonX: 438, avgMatchScore: 1471.4, personalBestMatch: 1478, personalBestCard: 250, loyaltyPointsToDate: 685, loyaltyBalance: 485, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 746, x25: 32, score50: 731, x50: 27, totalScore: 1477, totalX: 59 }] },
-          { rank: 2, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Daystate Red Wolf .22', pelletSlug: 'JSB Monster Redesigned', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11748, seasonX: 412, avgMatchScore: 1466.1, personalBestMatch: 1474, personalBestCard: 249, loyaltyPointsToDate: 495, loyaltyBalance: 495, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 743, x25: 29, score50: 730, x50: 25, totalScore: 1473, totalX: 54 }] },
-          { rank: 3, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', pelletSlug: 'JTS Dead Center 18.1gr', shootsAttended: 8, shootsCounted: 8, bestNTarget: 8, seasonScore: 11710, seasonX: 405, avgMatchScore: 1463.8, personalBestMatch: 1475, personalBestCard: 248, loyaltyPointsToDate: 340, loyaltyBalance: 340, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 741, x25: 32, score50: 734, x50: 28, totalScore: 1475, totalX: 60 }] },
-          { rank: 4, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms XTi-50', pelletSlug: 'JSB Exact', shootsAttended: 9, shootsCounted: 8, bestNTarget: 8, seasonScore: 11620, seasonX: 389, avgMatchScore: 1451.0, personalBestMatch: 1462, personalBestCard: 249, loyaltyPointsToDate: 410, loyaltyBalance: 310, matches: [{ shootSlug: '2026-12-open', shootDate: '2026-12-16', score25: 733, x25: 25, score50: 720, x50: 20, totalScore: 1453, totalX: 45 }] }
-        ],
-        sub12: [
-          { rank: 1, shooterNumber: 1001, shooterName: 'Alan Vaudrey', club: 'NCC', division: 'Snr', rifleModel: 'Air Arms S400 .177', pelletSlug: 'JSB Exact 8.44gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 982, seasonX: 42, avgMatchScore: 491.0, personalBestMatch: 494, personalBestCard: 248, loyaltyPointsToDate: 410, loyaltyBalance: 310, matches: [] }
-        ],
-        sub20: [
-          { rank: 1, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', division: 'Snr', rifleModel: 'Weihrauch HW100 .177', pelletSlug: 'JSB Heavy 10.34gr', shootsAttended: 2, shootsCounted: 2, bestNTarget: 4, seasonScore: 988, seasonX: 47, avgMatchScore: 494.0, personalBestMatch: 496, personalBestCard: 249, loyaltyPointsToDate: 495, loyaltyBalance: 495, matches: [] }
-        ],
-        grouping: [
-          { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', division: 'Snr', rifleModel: 'FX Impact M4 .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 6.45, smallestMm: 5.20, loyaltyPointsToDate: 685, loyaltyBalance: 485, matches: [] },
-          { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', division: 'Snr', rifleModel: 'RTI Prophet II .22', shootsAttended: 3, shootsCounted: 3, qualified: true, avgBestMm: 7.12, smallestMm: 5.85, loyaltyPointsToDate: 340, loyaltyBalance: 340, matches: [] }
-        ],
-        activeShootSlug: '2026-12-open',
+        open: [],
+        sub12: [],
+        sub20: [],
+        grouping: [],
+        activeShootSlug: '2027-01-open',
         matchDetail: {
           shoot: {
-            shootSlug: '2026-12-open',
-            title: 'December 2026 Club Shoot',
-            shootDate: '2026-12-16',
+            shootSlug: '2027-01-open',
+            title: 'Monthly Club Shoot - January',
+            shootDate: '2027-01-30',
             matchType: 'OPEN',
-            weatherSummary: '22.9°C (18.8-25.8°C) · Wind 4.1 km/h WNW (gusts 27 km/h) · 852.1 hPa · Air Density 0.996 kg/m³ (81.3%)',
-            weatherJson: JSON.stringify({ tempC: 22.9, tempMinC: 18.8, tempMaxC: 25.8, windKmh: 4.1, windGustKmh: 27, windDir: 'WNW', windRating: 'Calm', stationPressureHpa: 852.1, humidityPct: 56, airDensityKgM3: 0.996, relAirDensityPct: 81.3, densityAltitudeM: 2107, mirageRating: 'High Scope Mirage' })
+            status: 'REGISTRATION'
           },
-          open: [
-            { rank: 1, shooterNumber: 1007, shooterName: 'Bertie Rietveld', club: 'NCC', s25: 746, x25: 32, s50: 731, x50: 27, totalScore: 1477, totalX: 59, matchLoyaltyPoints: 165, loyaltyPointsToDate: 685, loyaltyBalance: 485, stages: { '25M_1': { stageKey: '25M_1', totalScore: 249, xCount: 10, bullScores: Array.from({ length: 25 }, (_, i) => ({ t: i + 1, s: i === 11 ? 9 : 10, x: i < 10 })) }, '25M_2': { stageKey: '25M_2', totalScore: 250, xCount: 11, bullScores: Array.from({ length: 25 }, (_, i) => ({ t: i + 1, s: 10, x: i < 11 })) }, '25M_SNAP': { stageKey: '25M_SNAP', totalScore: 247, xCount: 11 }, '50M_1': { stageKey: '50M_1', totalScore: 243, xCount: 13 }, '50M_2': { stageKey: '50M_2', totalScore: 245, xCount: 9 }, '50M_SNAP': { stageKey: '50M_SNAP', totalScore: 243, xCount: 5 } } },
-            { rank: 2, shooterNumber: 1055, shooterName: 'Raymond Ming', club: 'Visitor', s25: 741, x25: 32, s50: 734, x50: 28, totalScore: 1475, totalX: 60, matchLoyaltyPoints: 45, loyaltyPointsToDate: 340, loyaltyBalance: 340, stages: { '25M_1': { totalScore: 246, xCount: 7 }, '25M_2': { totalScore: 247, xCount: 14 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 11 }, '50M_2': { totalScore: 246, xCount: 8 }, '50M_SNAP': { totalScore: 242, xCount: 9 } } },
-            { rank: 3, shooterNumber: 1029, shooterName: 'Hendrik Viljoen', club: 'NCC', s25: 743, x25: 29, s50: 730, x50: 25, totalScore: 1473, totalX: 54, matchLoyaltyPoints: 35, loyaltyPointsToDate: 495, loyaltyBalance: 495, stages: { '25M_1': { totalScore: 248, xCount: 9 }, '25M_2': { totalScore: 247, xCount: 9 }, '25M_SNAP': { totalScore: 248, xCount: 11 }, '50M_1': { totalScore: 246, xCount: 9 }, '50M_2': { totalScore: 243, xCount: 10 }, '50M_SNAP': { totalScore: 241, xCount: 6 } } }
-          ],
+          open: [],
           sub12: [],
           sub20: [],
           guests: [],
@@ -800,7 +782,7 @@
         const msg = ev.data || {};
         if (msg.type === 'ts-velo-ready') {
           isLiveWix = true;
-          await fetchBundle(0, '');
+          await fetchBundle(DEFAULT_SEASON_YEAR, '');
         } else if (msg.type === 'ts-public-rpc-result' && pendingRpc[msg.requestId]) {
           isLiveWix = true;
           const { resolve, reject } = pendingRpc[msg.requestId];
@@ -810,7 +792,7 @@
         }
       });
 
-      const RANK_CACHE_KEY = 'bas_ts_pub_rank_v1';
+      const RANK_CACHE_KEY = 'bas_ts_pub_rank_2027_v2';
       const PUBLIC_HTTP_RANKINGS_URL = 'https://www.badgerairsport.co.za/_functions/truescoreRankings';
 
       function readCachedBundle() {
@@ -818,14 +800,16 @@
           const raw = localStorage.getItem(RANK_CACHE_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.data && Array.isArray(parsed.data.open)) return parsed.data;
+          if (parsed && parsed.data && Array.isArray(parsed.data.open) && Number(parsed.data.seasonYear) === DEFAULT_SEASON_YEAR) {
+            return parsed.data;
+          }
         } catch (_e) {}
         return null;
       }
 
       function writeCachedBundle(bundle) {
         try {
-          if (bundle && Array.isArray(bundle.open)) {
+          if (bundle && Array.isArray(bundle.open) && Number(bundle.seasonYear) === DEFAULT_SEASON_YEAR) {
             localStorage.setItem(RANK_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: bundle }));
           }
         } catch (_e) {}
@@ -870,8 +854,10 @@
       function populateSelectors() {
         if (!currentBundle) return;
         const yrSel = document.getElementById('seasonYearSelect');
-        const curYr = Number(currentBundle.seasonYear);
-        yrSel.innerHTML = (currentBundle.availableYears || [2026, 2025])
+        const curYr = Number(currentBundle.seasonYear) || DEFAULT_SEASON_YEAR;
+        const yrSet = new Set([DEFAULT_SEASON_YEAR, ...(currentBundle.availableYears || [2027, 2026, 2025])]);
+        yrSel.innerHTML = Array.from(yrSet)
+          .sort((a, b) => b - a)
           .map((y) => '<option value="' + y + '"' + (Number(y) === curYr ? ' selected' : '') + '>' + y + ' Season</option>')
           .join('');
 
@@ -1355,11 +1341,12 @@
 
         const totLoy = getShooterLoyaltyPts(shooter);
         const balLoy = Number(shooter.loyaltyBalance ?? currentBundle?.loyaltyByShooter?.[sNum]?.balance ?? totLoy);
+        const curSeasonYr = Number(currentBundle?.seasonYear) || DEFAULT_SEASON_YEAR;
         const loyStripHtml =
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--bore-black);border:1px solid var(--hairline-slate);border-radius:10px;padding:10px 14px;margin-bottom:14px;">' +
-          '<div><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">Badger Marksman Rewards Earned To Date</div>' +
+          '<div><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">' + curSeasonYr + ' Season Loyalty Earned</div>' +
           '<div style="font-size:1.15rem;font-weight:800;color:var(--filament-gold);">' + totLoy + ' pts' +
-          (balLoy !== totLoy ? ' <span style="font-size:0.78rem;color:var(--engraved-slate);">(' + balLoy + ' pts redeemable balance)</span>' : '') +
+          (balLoy > 0 && balLoy !== totLoy ? ' <span style="font-size:0.78rem;color:var(--engraved-slate);">(' + balLoy + ' pts Marksman wallet balance)</span>' : '') +
           '</div></div>' +
           (matchRow && matchRow.matchLoyaltyPoints ? '<div style="text-align:right;"><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--engraved-slate);">This Shoot</div><div style="font-size:1.05rem;font-weight:800;color:var(--badger-ember);">+' + matchRow.matchLoyaltyPoints + ' pts</div></div>' : '') +
           '</div>';
@@ -1486,7 +1473,7 @@
       window.addEventListener('resize', notifyResize);
 
       if (window.location.protocol !== 'file:') {
-        fetchDirectHttpBundle(0, '')
+        fetchDirectHttpBundle(DEFAULT_SEASON_YEAR, '')
           .then((res) => {
             if (res && !liveLoadedOnce) {
               liveLoadedOnce = true;
@@ -1502,7 +1489,7 @@
       function probePublicVelo() {
         if (isLiveWix || window.parent === window) return;
         window.parent.postMessage({ type: 'ts-iframe-ready' }, '*');
-        callPublicRpc('getLeaderboards', { seasonYear: 0, shootSlug: '' })
+        callPublicRpc('getLeaderboards', { seasonYear: DEFAULT_SEASON_YEAR, shootSlug: '' })
           .then((res) => {
             if (res) {
               isLiveWix = true;
