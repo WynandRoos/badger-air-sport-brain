@@ -974,9 +974,10 @@
               <div class="field">
                 <label for="chCalibre">Barrel Calibre</label>
                 <select id="chCalibre" class="select">
-                  <option value="4.5">4.5mm (.177) &mdash; Licence-Exempt</option>
-                  <option value="5.0">5.0mm (.20) &mdash; Licence-Exempt</option>
-                  <option value="5.5" selected>5.5mm (.22) &mdash; &gt;8J Needs Licence</option>
+                  <option value="4.5">4.5mm (.177) &mdash; Licence-Exempt (&lt;5.6mm)</option>
+                  <option value="5.0">5.0mm (.20) &mdash; Licence-Exempt (&lt;5.6mm)</option>
+                  <option value="5.5" selected>5.5mm (.22) &mdash; Licence-Exempt (&lt;5.6mm)</option>
+                  <option value="6.35">6.35mm (.25) / &ge;5.6mm &mdash; &gt;8J Needs Licence</option>
                 </select>
               </div>
             </div>
@@ -2802,10 +2803,10 @@
           badgesHtml += '<span class="chip">Open / Unlimited Class (&gt; 20.0 FPE)</span>';
         }
 
-        if (Number(calibreMm) >= 5.5 && currentChrony.joules > 8.0) {
-          badgesHtml += '<span class="chip chip-warn">5.5mm &gt; 8 Joules (SAPS Licence Threshold)</span>';
+        if (Number(calibreMm) >= 5.6 && currentChrony.joules > 8.0) {
+          badgesHtml += '<span class="chip chip-warn">&ge;5.6mm &amp; &gt;8 Joules (SAPS Licence Threshold)</span>';
         } else {
-          badgesHtml += '<span class="chip chip-ok">SA Act 60 Licence-Exempt</span>';
+          badgesHtml += '<span class="chip chip-ok">SA Act 60 Licence-Exempt (&lt;5.6mm or &le;8J)</span>';
         }
 
         if (currentChrony.sdFps <= 3.5) {
