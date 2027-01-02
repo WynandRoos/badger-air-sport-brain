@@ -884,7 +884,7 @@
       }
     }
 
-    function searchImpactDisk(mapArr, dim, roiR, pxX, pxY, kRad, actThr, minFrac) {
+    function searchImpactDisk(mapArr, dim, roiR, pxX, pxY, kRad, actThr, minFrac, excludeList, minSepMm) {
       const tapsC = [], tapsF = [];
       for (let ky = -kRad; ky <= kRad; ky += 3) {
         for (let kx = -kRad; kx <= kRad; kx += 3) {
@@ -896,12 +896,22 @@
           if (kx * kx + ky * ky <= kRad * kRad) tapsF.push(ky * dim + kx);
         }
       }
+      const hasExcl = Array.isArray(excludeList) && excludeList.length > 0;
+      const sepMm = minSepMm || 3.65;
+      function isExcluded(cx2, cy2) {
+        if (!hasExcl) return false;
+        for (let e = 0; e < excludeList.length; e++) {
+          if (Math.hypot((cx2 - excludeList[e].ox) / pxX, (cy2 - excludeList[e].oy) / pxY) < sepMm) return true;
+        }
+        return false;
+      }
       const nC = tapsC.length || 1, nF = tapsF.length || 1;
       let c1 = { sc: 0, ox: 0, oy: 0 }, c2 = { sc: 0, ox: 0, oy: 0 };
       for (let cy2 = -roiR + kRad; cy2 <= roiR - kRad; cy2 += 3) {
         const rBase = (cy2 + roiR) * dim + roiR;
         for (let cx2 = -roiR + kRad; cx2 <= roiR - kRad; cx2 += 3) {
           if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
+          if (hasExcl && isExcluded(cx2, cy2)) continue;
           const bIdx = rBase + cx2;
           let sum = 0, act = 0;
           for (let t = 0; t < nC; t++) {
@@ -927,6 +937,7 @@
           const rBase = (cy2 + roiR) * dim + roiR;
           for (let cx2 = Math.max(-roiR + kRad, sx0 - 3); cx2 <= Math.min(roiR - kRad, sx0 + 3); cx2++) {
             if (Math.hypot(cx2 / pxX, cy2 / pxY) > 18.4) continue;
+            if (hasExcl && isExcluded(cx2, cy2)) continue;
             const bIdx = rBase + cx2;
             let sum = 0, act = 0;
             for (let t = 0; t < nF; t++) {
@@ -943,6 +954,59 @@
       return { sc: bSc, ox: bx, oy: by };
     }
 
+    function refineBwImpactOffset(seedOx, seedOy, anom, nLArr, dim, roiR, pxX, pxY, avgPxMm, useSat, minDarkCorePx) {
+      let hOx = seedOx, hOy = seedOy;
+      const refR = Math.ceil(2.25 * avgPxMm);
+      let darkW = 0, darkX = 0, darkY = 0, darkCnt = 0;
+      if (!useSat) {
+        for (let ky = -refR; ky <= refR; ky++) {
+          for (let kx = -refR; kx <= refR; kx++) {
+            if (kx * kx + ky * ky > refR * refR) continue;
+            const ox2 = Math.round(hOx) + kx, oy2 = Math.round(hOy) + ky;
+            if (ox2 < -roiR || ox2 > roiR || oy2 < -roiR || oy2 > roiR) continue;
+            const rMm2 = Math.hypot(ox2 / pxX, oy2 / pxY);
+            if (rMm2 >= 10.3 && rMm2 <= 15.7) continue;
+            const nl2 = nLArr[(oy2 + roiR) * dim + (ox2 + roiR)];
+            if (nl2 < 105) {
+              const wt = (125.0 - nl2) * (125.0 - nl2);
+              darkW += wt; darkX += ox2 * wt; darkY += oy2 * wt; darkCnt++;
+            }
+          }
+        }
+      }
+      if (darkCnt >= minDarkCorePx && darkW > 0) {
+        hOx = darkX / darkW;
+        hOy = darkY / darkW;
+      } else {
+        let peakVal = 0;
+        for (let ky = -refR; ky <= refR; ky++) {
+          for (let kx = -refR; kx <= refR; kx++) {
+            if (kx * kx + ky * ky > refR * refR) continue;
+            const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
+            if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] > peakVal) {
+              peakVal = anom[ay * dim + ax];
+            }
+          }
+        }
+        let wSum = 0, wxS = 0, wyS = 0;
+        const coreCut = useSat ? Math.max(16.0, peakVal * 0.35) : 7.0;
+        for (let ky = -refR; ky <= refR; ky++) {
+          for (let kx = -refR; kx <= refR; kx++) {
+            if (kx * kx + ky * ky > refR * refR) continue;
+            const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
+            if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] >= coreCut) {
+              const wt = anom[ay * dim + ax] * anom[ay * dim + ax];
+              wSum += wt; wxS += (Math.round(hOx) + kx) * wt; wyS += (Math.round(hOy) + ky) * wt;
+            }
+          }
+        }
+        if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
+      }
+      return { ox: hOx, oy: hOy, darkCnt: darkCnt };
+    }
+
+    const rawBullItems = [];
+
     for (let bi = 0; bi < bullCalibs.length; bi++) {
       const cal = bullCalibs[bi];
       const bullNum = cal.bullNum, lock = cal.lock;
@@ -954,6 +1018,9 @@
 
       let hasShot = false, hitX = bCx, hitY = bCy;
       let centerWhiteFrac = undefined;
+      let primarySc = 0, primaryCoreCnt = 0, minCoreFloor = 4;
+      let nearBlobArea = 0, nearElongation = 1.0, lobeSecond = null;
+      const extraRawCands = [];
 
       if (lock.isBlueBull) {
         const roiR = Math.ceil(19.6 * Math.max(pxX, pxY));
@@ -975,6 +1042,7 @@
         }
 
         const minVoidPx = Math.max(4, Math.round(0.75 * avgPxMm * avgPxMm));
+        minCoreFloor = minVoidPx;
         if (voidPts.length >= minVoidPx) {
           const clR2 = Math.pow(2.8 * avgPxMm, 2);
           let bestAnchor = voidPts[0], bestWeight = -1;
@@ -1001,7 +1069,97 @@
             }
           }
           if (coreCnt >= minVoidPx && sumW > 0) {
-            hasShot = true; hitX = sumX / sumW; hitY = sumY / sumW;
+            hasShot = true;
+            hitX = sumX / sumW;
+            hitY = sumY / sumW;
+            primaryCoreCnt = coreCnt;
+            primarySc = 28.0 + (coreCnt / Math.max(1, minVoidPx)) * 8.0;
+
+            // Measure keyhole elongation within 5.3mm & extract any separated 2nd/3rd void clusters (> 3.65mm away)
+            let sxx = 0, syy = 0, sxy = 0, wNear = 0;
+            const nearPts = [];
+            let remPts = [];
+            for (let j = 0; j < voidPts.length; j++) {
+              const vp = voidPts[j];
+              const dMm = Math.hypot((vp.gx - hitX) / pxX, (vp.gy - hitY) / pxY);
+              if (dMm <= 5.3) {
+                const wt = Math.pow(Math.max(1, darkVoidThr + 20 - vp.pl), 2);
+                const dx = vp.gx - hitX, dy = vp.gy - hitY;
+                sxx += dx * dx * wt; syy += dy * dy * wt; sxy += dx * dy * wt; wNear += wt;
+                nearPts.push(vp);
+              }
+              if (dMm > 3.65) remPts.push(vp);
+            }
+            nearBlobArea = nearPts.length;
+            if (wNear > 0 && nearPts.length >= minVoidPx) {
+              sxx /= wNear; syy /= wNear; sxy /= wNear;
+              const tr = sxx + syy;
+              const disc = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) * 0.25 + sxy * sxy));
+              nearElongation = Math.sqrt(Math.max(0.25, tr * 0.5 + disc) / Math.max(0.25, tr * 0.5 - disc));
+              if (nearElongation >= 1.46) {
+                let bestLobe = null, bestLobeW = 0;
+                const lobeR2 = Math.pow(1.35 * avgPxMm, 2);
+                const stepL = Math.max(1, Math.floor(nearPts.length / 60));
+                for (let li = 0; li < nearPts.length; li += stepL) {
+                  const lp = nearPts[li];
+                  const dMm = Math.hypot((lp.gx - hitX) / pxX, (lp.gy - hitY) / pxY);
+                  if (dMm < 2.35 || dMm > 3.65) continue;
+                  let lw = 0;
+                  for (let lj = 0; lj < nearPts.length; lj++) {
+                    const dx2 = nearPts[lj].gx - lp.gx, dy2 = nearPts[lj].gy - lp.gy;
+                    if (dx2 * dx2 + dy2 * dy2 <= lobeR2) lw += Math.max(1, darkVoidThr + 18 - nearPts[lj].pl);
+                  }
+                  if (lw > bestLobeW) { bestLobeW = lw; bestLobe = lp; }
+                }
+                if (bestLobe && bestLobeW > minVoidPx * 12) {
+                  lobeSecond = { hitX: bestLobe.gx, hitY: bestLobe.gy };
+                }
+              }
+            }
+
+            const minCandVoid = Math.max(4, Math.round(minVoidPx * 0.55));
+            for (let exStep = 0; exStep < 3 && remPts.length >= minCandVoid; exStep++) {
+              let anc2 = remPts[0], wBest2 = -1;
+              const st2 = Math.max(1, Math.floor(remPts.length / 70));
+              for (let i2 = 0; i2 < remPts.length; i2 += st2) {
+                const p0 = remPts[i2];
+                let wA2 = 0;
+                for (let j2 = 0; j2 < remPts.length; j2++) {
+                  const dx = remPts[j2].gx - p0.gx, dy = remPts[j2].gy - p0.gy;
+                  if (dx * dx + dy * dy <= clR2) {
+                    const d = Math.max(1, darkVoidThr + 18 - remPts[j2].pl);
+                    wA2 += d * d;
+                  }
+                }
+                if (wA2 > wBest2) { wBest2 = wA2; anc2 = p0; }
+              }
+              let sw2 = 0, sx2 = 0, sy2 = 0, cnt2 = 0, minPl2 = 255;
+              for (let j2 = 0; j2 < remPts.length; j2++) {
+                const dx = remPts[j2].gx - anc2.gx, dy = remPts[j2].gy - anc2.gy;
+                if (dx * dx + dy * dy <= refR2) {
+                  const wt = Math.pow(Math.max(1, darkVoidThr + 20 - remPts[j2].pl), 2);
+                  sw2 += wt; sx2 += remPts[j2].gx * wt; sy2 += remPts[j2].gy * wt; cnt2++;
+                  if (remPts[j2].pl < minPl2) minPl2 = remPts[j2].pl;
+                }
+              }
+              if (cnt2 < minCandVoid || sw2 <= 0) break;
+              const gx2 = sx2 / sw2, gy2 = sy2 / sw2;
+              extraRawCands.push({
+                hitX: gx2,
+                hitY: gy2,
+                coreCnt: cnt2,
+                minPl: minPl2,
+                sc: 20.0 + (cnt2 / Math.max(1, minVoidPx)) * 8.0,
+                inBlackBand: false
+              });
+              const nextRem = [];
+              for (let j2 = 0; j2 < remPts.length; j2++) {
+                if (Math.hypot((remPts[j2].gx - gx2) / pxX, (remPts[j2].gy - gy2) / pxY) > 3.65) {
+                  nextRem.push(remPts[j2]);
+                }
+              }
+              remPts = nextRem;
+            }
           }
         }
 
@@ -1043,13 +1201,13 @@
           }
           const kRB = Math.max(3, Math.round(2.0 * avgPxMm));
           const fbDisk = searchImpactDisk(flapB, dimB, roiR, pxX, pxY, kRB, 7.0, 0.08);
+          primarySc = fbDisk.sc;
           if (fbDisk.sc > 5.0) {
             hasShot = true; hitX = Math.round(bCx) + fbDisk.ox; hitY = Math.round(bCy) + fbDisk.oy;
           }
         }
       } else {
         // Clean-Sheet v9 Polar Azimuthal Self-Template + Multiplicative Von Kries WB Scorer:
-        // Immune to outdoor blue-sky white balance on black toner; detects dark holes, colored pinholes & white Sub-12 flaps!
         const roiR = Math.ceil(19.2 * Math.max(pxX, pxY));
         const dim = roiR * 2 + 1;
         const nLArr = new Float32Array(dim * dim);
@@ -1075,7 +1233,7 @@
               ctrTot++;
               if (nl > 212 && Math.abs(nr - nb) < 28) ctrCleanWhite++;
             }
-            if ((nb - nr) > 25 && (nb - ng) > 12) continue; // Ignore blue ballpoint pen marks
+            if ((nb - nr) > 25 && (nb - ng) > 12) continue;
             const maxC = Math.max(nr, ng, nb);
             const minC = Math.min(nr, ng, nb);
             const chr = maxC - minC;
@@ -1089,7 +1247,7 @@
         }
         centerWhiteFrac = ctrTot > 0 ? (ctrCleanWhite / ctrTot) : 1.0;
 
-        const radBins = 128; // 0.15mm radial bins (0..19.2mm)
+        const radBins = 128;
         const radMed = new Float32Array(radBins);
         const valsBuf = new Float32Array(72);
         for (let rb = 0; rb < radBins; rb++) {
@@ -1146,7 +1304,10 @@
             const brightFlap = (eMax < 245 && rMm <= 14.6) ? Math.max(0, nl - (eMax + 9.5)) * 1.45 : 0;
 
             if (rMm >= 10.25 && rMm <= 15.75) {
-              impactMap[mIdx] = (rMm >= 11.4 && rMm <= 14.6) ? brightFlap : 0;
+              const deepBandVoid = (rMm >= 11.45 && rMm <= 14.55 && eMin > 26)
+                ? Math.max(0, (eMin - 18.0) - nl) * 1.45
+                : 0;
+              impactMap[mIdx] = (rMm >= 11.4 && rMm <= 14.6) ? Math.max(brightFlap, deepBandVoid) : 0;
             } else {
               let tanGrad = 0;
               if (rMm >= 1.25 && (eMax - eMin) < 48) {
@@ -1170,83 +1331,354 @@
         const useSat = cDisk.sc > 18.0 && cDisk.sc > fDisk.sc * 0.45;
         const anom = useSat ? satMap : impactMap;
         const bestSc = useSat ? cDisk.sc : fDisk.sc;
-        let hOx = useSat ? cDisk.ox : fDisk.ox, hOy = useSat ? cDisk.oy : fDisk.oy;
+        const seed0Ox = useSat ? cDisk.ox : fDisk.ox, seed0Oy = useSat ? cDisk.oy : fDisk.oy;
 
-        const refR = Math.ceil(2.25 * avgPxMm);
-        let darkW = 0, darkX = 0, darkY = 0, darkCnt = 0;
-        if (!useSat) {
-          for (let ky = -refR; ky <= refR; ky++) {
-            for (let kx = -refR; kx <= refR; kx++) {
-              if (kx * kx + ky * ky > refR * refR) continue;
-              const ox2 = Math.round(hOx) + kx, oy2 = Math.round(hOy) + ky;
-              if (ox2 < -roiR || ox2 > roiR || oy2 < -roiR || oy2 > roiR) continue;
-              const rMm2 = Math.hypot(ox2 / pxX, oy2 / pxY);
-              if (rMm2 >= 10.3 && rMm2 <= 15.7) continue;
-              const nl2 = nLArr[(oy2 + roiR) * dim + (ox2 + roiR)];
-              if (nl2 < 105) {
-                const wt = (125.0 - nl2) * (125.0 - nl2);
-                darkW += wt; darkX += ox2 * wt; darkY += oy2 * wt; darkCnt++;
-              }
-            }
-          }
-        }
         const minDarkCorePx = Math.max(4, Math.round(0.45 * avgPxMm * avgPxMm));
-        if (darkCnt >= minDarkCorePx && darkW > 0) {
-          hOx = darkX / darkW;
-          hOy = darkY / darkW;
-        } else {
-          let peakVal = 0;
-          for (let ky = -refR; ky <= refR; ky++) {
-            for (let kx = -refR; kx <= refR; kx++) {
-              if (kx * kx + ky * ky > refR * refR) continue;
-              const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
-              if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] > peakVal) {
-                peakVal = anom[ay * dim + ax];
-              }
-            }
-          }
-          let wSum = 0, wxS = 0, wyS = 0;
-          const coreCut = useSat ? Math.max(16.0, peakVal * 0.35) : 7.0;
-          for (let ky = -refR; ky <= refR; ky++) {
-            for (let kx = -refR; kx <= refR; kx++) {
-              if (kx * kx + ky * ky > refR * refR) continue;
-              const ay = Math.round(hOy) + ky + roiR, ax = Math.round(hOx) + kx + roiR;
-              if (ax >= 0 && ax < dim && ay >= 0 && ay < dim && anom[ay * dim + ax] >= coreCut) {
-                const wt = anom[ay * dim + ax] * anom[ay * dim + ax];
-                wSum += wt; wxS += (Math.round(hOx) + kx) * wt; wyS += (Math.round(hOy) + ky) * wt;
-              }
-            }
-          }
-          if (wSum > 0) { hOx = wxS / wSum; hOy = wyS / wSum; }
-        }
+        minCoreFloor = minDarkCorePx;
+        const ref0 = refineBwImpactOffset(seed0Ox, seed0Oy, anom, nLArr, dim, roiR, pxX, pxY, avgPxMm, useSat, minDarkCorePx);
+        const hOx = ref0.ox, hOy = ref0.oy;
+        primarySc = bestSc;
+        primaryCoreCnt = ref0.darkCnt;
 
         hasShot = useSat ? (bestSc > 18.0) : (bestSc > 4.2);
         hitX = Math.round(bCx) + hOx;
         hitY = Math.round(bCy) + hOy;
+
+        if (hasShot) {
+          // Check dark-void keyhole elongation within 5.1mm of primary shot
+          if (!useSat && ref0.darkCnt >= minDarkCorePx) {
+            const kSpan = Math.ceil(5.1 * avgPxMm);
+            let sxx = 0, syy = 0, sxy = 0, wNear = 0, nDarkNear = 0;
+            for (let ky = -kSpan; ky <= kSpan; ky++) {
+              const oy2 = Math.round(hOy) + ky;
+              if (oy2 < -roiR || oy2 > roiR) continue;
+              for (let kx = -kSpan; kx <= kSpan; kx++) {
+                const ox2 = Math.round(hOx) + kx;
+                if (ox2 < -roiR || ox2 > roiR) continue;
+                const dMm = Math.hypot((ox2 - hOx) / pxX, (oy2 - hOy) / pxY);
+                if (dMm > 5.1) continue;
+                const rMm2 = Math.hypot(ox2 / pxX, oy2 / pxY);
+                if (rMm2 >= 10.3 && rMm2 <= 15.7) continue;
+                const nl2 = nLArr[(oy2 + roiR) * dim + (ox2 + roiR)];
+                if (nl2 < 105) {
+                  const wt = (125.0 - nl2) * (125.0 - nl2);
+                  const dx = ox2 - hOx, dy = oy2 - hOy;
+                  sxx += dx * dx * wt; syy += dy * dy * wt; sxy += dx * dy * wt;
+                  wNear += wt; nDarkNear++;
+                }
+              }
+            }
+            nearBlobArea = nDarkNear;
+            if (wNear > 0 && nDarkNear >= minDarkCorePx) {
+              sxx /= wNear; syy /= wNear; sxy /= wNear;
+              const tr = sxx + syy;
+              const disc = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) * 0.25 + sxy * sxy));
+              nearElongation = Math.sqrt(Math.max(0.25, tr * 0.5 + disc) / Math.max(0.25, tr * 0.5 - disc));
+            }
+          }
+
+          // Search for any separated 2nd / 3rd shots (>= 3.70mm from accepted peaks)
+          const excl = [{ ox: hOx, oy: hOy }];
+          const actThr2 = useSat ? 16.0 : 7.0;
+          const minFrac2 = useSat ? 0.09 : 0.08;
+          for (let exStep = 0; exStep < 3; exStep++) {
+            const dNext = searchImpactDisk(anom, dim, roiR, pxX, pxY, kRad, actThr2, minFrac2, excl, 3.55);
+            if (dNext.sc < (useSat ? 15.0 : 7.5)) break;
+            const refNext = refineBwImpactOffset(dNext.ox, dNext.oy, anom, nLArr, dim, roiR, pxX, pxY, avgPxMm, useSat, minDarkCorePx);
+            let tooNearPrev = false;
+            for (let ei2 = 0; ei2 < excl.length; ei2++) {
+              if (Math.hypot((refNext.ox - excl[ei2].ox) / pxX, (refNext.oy - excl[ei2].oy) / pxY) < 3.20) {
+                tooNearPrev = true;
+                break;
+              }
+            }
+            excl.push({ ox: refNext.ox, oy: refNext.oy });
+            if (tooNearPrev) continue;
+            const rMmCand = Math.hypot(refNext.ox / pxX, refNext.oy / pxY);
+            extraRawCands.push({
+              hitX: Math.round(bCx) + refNext.ox,
+              hitY: Math.round(bCy) + refNext.oy,
+              coreCnt: refNext.darkCnt,
+              sc: dNext.sc,
+              inBlackBand: rMmCand >= 10.1 && rMmCand <= 15.9
+            });
+          }
+        }
       }
 
-      const vis10 = (!is50m && lock.isBlueBull)
-        ? countVisible10RingSpokes(R, B, L, wW, wH, bCx, bCy, pxX, pxY, true, wLum, wBlueDiff)
-        : undefined;
-      const sc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, hitX, hitY, hasShot, is50m, pRad, vis10, centerWhiteFrac);
-      bulls.push({
-        bull: bullNum,
-        cxPx: bCx,
-        cyPx: bCy,
+      rawBullItems.push({
+        bullNum: bullNum,
+        bCx: bCx,
+        bCy: bCy,
         pxX: pxX,
         pxY: pxY,
-        pxPerMm: avgPxMm,
+        avgPxMm: avgPxMm,
+        wLum: wLum,
+        wBlueDiff: wBlueDiff,
+        isBlueBull: lock.isBlueBull,
+        hasShot: hasShot,
         hitX: hitX,
         hitY: hitY,
-        hasShot: hasShot,
-        isBlueBull: lock.isBlueBull,
-        visible10Spokes: vis10,
         centerWhiteFrac: centerWhiteFrac,
-        score: sc.score,
-        isX: sc.isX
+        primarySc: primarySc,
+        primaryCoreCnt: primaryCoreCnt,
+        minCoreFloor: minCoreFloor,
+        nearBlobArea: nearBlobArea,
+        nearElongation: nearElongation,
+        lobeSecond: lobeSecond,
+        extraRawCands: extraRawCands
       });
     }
+
+    // Pass 2: Card-level self-calibration for zero-regression single shots + accurate Multi-Shot & No-Shot classification!
+    const validScList = rawBullItems
+      .filter(function (it) { return it.hasShot && it.primarySc > 0; })
+      .map(function (it) { return it.primarySc; })
+      .sort(function (a, b) { return a - b; });
+    const maxSheetSc = validScList.length ? validScList[validScList.length - 1] : 0;
+    const refSheetSc = validScList.length >= 6
+      ? validScList[Math.floor(validScList.length * 0.65)]
+      : (maxSheetSc || 25.0);
+
+    const darkCoreList = rawBullItems
+      .filter(function (it) { return it.hasShot && it.primaryCoreCnt >= it.minCoreFloor; })
+      .map(function (it) { return it.primaryCoreCnt; })
+      .sort(function (a, b) { return a - b; });
+    const darkBullCount = darkCoreList.length;
+    const medDarkCore = darkBullCount >= 6
+      ? darkCoreList[Math.floor(darkBullCount * 0.5)]
+      : 0;
+    const blobAreaList = rawBullItems
+      .filter(function (it) { return it.hasShot && it.nearBlobArea >= it.minCoreFloor; })
+      .map(function (it) { return it.nearBlobArea; })
+      .sort(function (a, b) { return a - b; });
+    const medBlobArea = blobAreaList.length >= 6
+      ? blobAreaList[Math.floor(blobAreaList.length * 0.5)]
+      : 0;
+
+    for (let bi = 0; bi < rawBullItems.length; bi++) {
+      const it = rawBullItems[bi];
+      const bCx = it.bCx, bCy = it.bCy, pxX = it.pxX, pxY = it.pxY, avgPxMm = it.avgPxMm;
+      let hasShot = it.hasShot;
+      let hitX = it.hitX, hitY = it.hitY;
+
+      // Guard against paper/toner grain hallucinating a hit on a genuinely unshot bull
+      if (hasShot && it.primaryCoreCnt < it.minCoreFloor) {
+        if (!it.isBlueBull) {
+          if (maxSheetSc < 10.5 && it.primarySc < 9.5) {
+            hasShot = false;
+          } else if (validScList.length >= 8 && refSheetSc >= 22.0 && it.primarySc < Math.max(6.2, refSheetSc * 0.14)) {
+            hasShot = false;
+          }
+        } else if (validScList.length >= 8 && darkBullCount >= 12 && it.primarySc < 8.8) {
+          hasShot = false;
+        }
+      }
+
+      const vis10 = (!is50m && it.isBlueBull)
+        ? countVisible10RingSpokes(R, B, L, wW, wH, bCx, bCy, pxX, pxY, true, it.wLum, it.wBlueDiff)
+        : undefined;
+
+      if (!hasShot) {
+        bulls.push({
+          bull: it.bullNum,
+          cxPx: bCx,
+          cyPx: bCy,
+          pxX: pxX,
+          pxY: pxY,
+          pxPerMm: avgPxMm,
+          hitX: bCx,
+          hitY: bCy,
+          hasShot: false,
+          noShotConfirmed: false,
+          multiWarn: false,
+          shotStatus: 'NO_SHOT',
+          shotCount: 0,
+          penalty: 0,
+          rawSingleScore: 0,
+          rawSingleIsX: false,
+          extraHits: [],
+          secondCandidate: null,
+          statusReason: 'No shot detected on target (scored 0)',
+          isBlueBull: it.isBlueBull,
+          visible10Spokes: vis10,
+          centerWhiteFrac: it.centerWhiteFrac,
+          score: 0,
+          isX: false
+        });
+        continue;
+      }
+
+      const sc0 = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, hitX, hitY, true, is50m, pRad, vis10, it.centerWhiteFrac);
+      const clearExtras = [];
+      const uncertainExtras = [];
+
+      for (let ci = 0; ci < it.extraRawCands.length; ci++) {
+        const cand = it.extraRawCands[ci];
+        if (it.isBlueBull) {
+          const clearCoreMin = medDarkCore > 0 ? Math.max(it.minCoreFloor, Math.round(medDarkCore * 0.40)) : it.minCoreFloor * 2;
+          const warnCoreMin = medDarkCore > 0 ? Math.max(it.minCoreFloor, Math.round(medDarkCore * 0.22)) : it.minCoreFloor;
+          if (cand.coreCnt >= clearCoreMin) clearExtras.push(cand);
+          else if (cand.coreCnt >= warnCoreMin) uncertainExtras.push(cand);
+        } else {
+          const isDarkHoleCard = darkBullCount >= 10 && medDarkCore >= it.minCoreFloor * 2;
+          if (isDarkHoleCard && !cand.inBlackBand) {
+            const reqCore = Math.max(it.minCoreFloor, Math.round(medDarkCore * 0.36));
+            if (cand.coreCnt >= reqCore && cand.sc >= Math.max(11.5, refSheetSc * 0.34)) {
+              clearExtras.push(cand);
+            } else if (cand.sc >= Math.max(12.5, refSheetSc * 0.44)) {
+              uncertainExtras.push(cand);
+            }
+          } else {
+            if (cand.sc >= Math.max(15.5, refSheetSc * 0.54)) {
+              clearExtras.push(cand);
+            } else if (cand.sc >= Math.max(11.0, refSheetSc * 0.38)) {
+              uncertainExtras.push(cand);
+            }
+          }
+        }
+      }
+
+      if (clearExtras.length >= 1) {
+        const allHits = [{
+          hitX: hitX,
+          hitY: hitY,
+          distMm: Math.hypot((hitX - bCx) / pxX, (hitY - bCy) / pxY),
+          score: sc0.score,
+          isX: sc0.isX
+        }];
+        for (let ei = 0; ei < clearExtras.length; ei++) {
+          const eh = clearExtras[ei];
+          const eSc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, eh.hitX, eh.hitY, true, is50m, pRad, vis10, it.centerWhiteFrac);
+          allHits.push({
+            hitX: eh.hitX,
+            hitY: eh.hitY,
+            distMm: Math.hypot((eh.hitX - bCx) / pxX, (eh.hitY - bCy) / pxY),
+            score: eSc.score,
+            isX: eSc.isX
+          });
+        }
+        allHits.sort(function (a, b) {
+          return a.score - b.score || Number(a.isX) - Number(b.isX) || b.distMm - a.distMm;
+        });
+        const lowest = allHits[0];
+        const extraCnt = allHits.length - 1;
+        const penScore = Math.max(0, lowest.score - extraCnt);
+        const descHits = allHits.slice().reverse().map(function (h) { return h.score + (h.isX ? 'X' : ''); }).join(' & ');
+
+        bulls.push({
+          bull: it.bullNum,
+          cxPx: bCx,
+          cyPx: bCy,
+          pxX: pxX,
+          pxY: pxY,
+          pxPerMm: avgPxMm,
+          hitX: lowest.hitX,
+          hitY: lowest.hitY,
+          hasShot: true,
+          noShotConfirmed: false,
+          multiWarn: false,
+          shotStatus: 'CLEAR_MULTI',
+          shotCount: allHits.length,
+          penalty: extraCnt,
+          rawSingleScore: lowest.score,
+          rawSingleIsX: lowest.isX,
+          extraHits: allHits.slice(1),
+          secondCandidate: null,
+          statusReason: allHits.length + ' clear shots (' + descHits + ') -> lowest ' + lowest.score + ' minus ' + extraCnt + ' = ' + penScore,
+          isBlueBull: it.isBlueBull,
+          visible10Spokes: vis10,
+          centerWhiteFrac: it.centerWhiteFrac,
+          score: penScore,
+          isX: false
+        });
+      } else {
+        const isKeyholeDouble =
+          (medBlobArea > 0 && it.nearBlobArea > medBlobArea * 1.58 && it.nearElongation >= 1.48) ||
+          (medBlobArea > 0 && it.nearBlobArea > medBlobArea * 2.25);
+        const hasSecondWarn = uncertainExtras.length > 0;
+        const isUncertain = isKeyholeDouble || hasSecondWarn;
+        let secCand = null;
+        if (hasSecondWarn) {
+          const uc = uncertainExtras[0];
+          const uSc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, uc.hitX, uc.hitY, true, is50m, pRad, vis10, it.centerWhiteFrac);
+          secCand = { hitX: uc.hitX, hitY: uc.hitY, score: uSc.score, isX: uSc.isX };
+        } else if (it.lobeSecond) {
+          const lSc = evaluateBenchrestPlug(bCx, bCy, pxX, pxY, it.lobeSecond.hitX, it.lobeSecond.hitY, true, is50m, pRad, vis10, it.centerWhiteFrac);
+          secCand = { hitX: it.lobeSecond.hitX, hitY: it.lobeSecond.hitY, score: lSc.score, isX: lSc.isX };
+        }
+
+        bulls.push({
+          bull: it.bullNum,
+          cxPx: bCx,
+          cyPx: bCy,
+          pxX: pxX,
+          pxY: pxY,
+          pxPerMm: avgPxMm,
+          hitX: hitX,
+          hitY: hitY,
+          hasShot: true,
+          noShotConfirmed: false,
+          multiWarn: isUncertain,
+          shotStatus: isUncertain ? 'UNCERTAIN_MULTI' : 'SINGLE',
+          shotCount: 1,
+          penalty: 0,
+          rawSingleScore: sc0.score,
+          rawSingleIsX: sc0.isX,
+          extraHits: [],
+          secondCandidate: secCand,
+          statusReason: isKeyholeDouble
+            ? 'Enlarged / oblong hole — possible 2 overlapping shots. Please confirm.'
+            : hasSecondWarn
+              ? 'Possible secondary mark detected — confirm 1 shot or apply 2-shot (-1).'
+              : '',
+          isBlueBull: it.isBlueBull,
+          visible10Spokes: vis10,
+          centerWhiteFrac: it.centerWhiteFrac,
+          score: sc0.score,
+          isX: sc0.isX
+        });
+      }
+    }
     return { canvas: extracted.canvas, bulls: bulls, isOfficial50m: isOfficial50m };
+  }
+
+  function recomputeBenchrestBull(b, is50m, plugRadiusMm) {
+    if (!b.hasShot) {
+      b.score = 0;
+      b.isX = false;
+      b.rawSingleScore = 0;
+      b.rawSingleIsX = false;
+      b.shotCount = 0;
+      b.penalty = 0;
+      b.shotStatus = 'NO_SHOT';
+      return b;
+    }
+    const pxX = b.pxX || b.pxPerMm, pxY = b.pxY || b.pxPerMm;
+    const sc = evaluateBenchrestPlug(b.cxPx, b.cyPx, pxX, pxY, b.hitX, b.hitY, true, is50m, plugRadiusMm, b.visible10Spokes, b.centerWhiteFrac);
+    b.rawSingleScore = sc.score;
+    b.rawSingleIsX = sc.isX;
+    if ((b.shotCount || 1) >= 2) {
+      let minRaw = sc.score;
+      if (Array.isArray(b.extraHits)) {
+        for (let i = 0; i < b.extraHits.length; i++) {
+          const eh = b.extraHits[i];
+          const eSc = evaluateBenchrestPlug(b.cxPx, b.cyPx, pxX, pxY, eh.hitX, eh.hitY, true, is50m, plugRadiusMm, b.visible10Spokes, b.centerWhiteFrac);
+          eh.score = eSc.score;
+          eh.isX = eSc.isX;
+          if (eh.score < minRaw) minRaw = eh.score;
+        }
+      }
+      const pen = b.penalty || (b.shotCount - 1);
+      b.score = Math.max(0, minRaw - pen);
+      b.isX = false;
+      b.shotStatus = 'CLEAR_MULTI';
+    } else {
+      b.score = sc.score;
+      b.isX = sc.isX;
+      b.shotStatus = b.multiWarn ? 'UNCERTAIN_MULTI' : 'SINGLE';
+    }
+    return b;
   }
   function scoreGroupingExtracted(extracted, calibreMm) {
     const R = extracted.R, G = extracted.G, B = extracted.B, L = extracted.L;
@@ -2321,6 +2753,7 @@
     extractFixedFrameRegion: extractFixedFrameRegion,
     countVisible10RingSpokes: countVisible10RingSpokes,
     evaluateBenchrestPlug: evaluateBenchrestPlug,
+    recomputeBenchrestBull: recomputeBenchrestBull,
     scoreBenchrestExtracted: scoreBenchrestExtracted,
     scoreGroupingExtracted: scoreGroupingExtracted,
     analyzeLiveCameraFrame: analyzeLiveCameraFrame,
